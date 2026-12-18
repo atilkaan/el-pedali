@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#141210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>El Pedalı · Telefon</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#141210;--panel:#1f1b18;--line:#3a332d;--ink:#f3ece4;--dim:#a99f94;--pedal:#ff6b1a;--pedal2:#c94c08;--ok:#5be37d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.stage{position:relative;flex:1 1 auto;min-height:48dvh;background:#000;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mirror{transform:scaleX(-1)}
+.top{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+h1{font:900 30px/1 "Big Shoulders Display",Impact,sans-serif;margin:0;color:var(--pedal);text-shadow:0 2px 8px #000}
+.chip{background:#000b;border:1px solid #fff3;border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.chip b{color:var(--ok)}
+.flip{pointer-events:auto;min-width:44px;min-height:44px;border-radius:99px;background:#000b;border:1px solid #fff3;color:#fff;font-size:20px}
+.gauge{position:absolute;right:12px;bottom:12px;top:64px;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.tube{flex:1;width:28px;border-radius:14px;background:#000b;border:1px solid #fff4;position:relative;overflow:hidden}
+.tube i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,var(--pedal2),var(--pedal))}
+.num{font:900 40px/1 "Big Shoulders Display",Impact,sans-serif;color:var(--pedal);text-shadow:0 2px 8px #000}
+.eff{position:absolute;left:12px;bottom:12px;font-size:14px;background:#000b;border-radius:10px;padding:6px 10px;pointer-events:none}
+.start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#2a1407,#000 70%)}
+.start p{color:var(--dim);max-width:32ch;margin:12px auto}
+.start svg{width:110px;height:auto}
+.panel{background:var(--panel);border-top:1px solid var(--line);padding:12px 12px 14px;display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:46px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:#2b2520;color:var(--ink);touch-action:manipulation}
+button.sel{background:var(--pedal);border-color:var(--pedal);color:#1a0c02}
+button.big{font-size:18px;min-height:56px;padding:10px 28px;background:var(--pedal);border-color:var(--pedal);color:#1a0c02}
+button.on{background:var(--ok);border-color:var(--ok);color:#06200e}
+select{font:16px "IBM Plex Sans",sans-serif;background:#0d0b0a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:46px;width:100%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.lbl{font-size:12px;color:var(--dim);margin-bottom:-4px}
+.small{font-size:12px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--pedal);min-height:30px}
+@media(orientation:landscape) and (max-height:500px){body{flex-direction:row}.stage{min-height:100dvh}.panel{width:46%;overflow:auto;max-height:100dvh;border-top:0;border-left:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <video id="video" playsinline muted autoplay class="mirror"></video>
+  <canvas id="overlay" class="mirror"></canvas>
+  <div class="top">
+    <div><h1>El Pedalı</h1><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chip" id="stHand">El: —</span><span class="chip" id="stFps">— fps</span></div></div>
+    <button class="flip" id="btnFlip" aria-label="Kamerayı çevir">⟲</button>
+  </div>
+  <div class="gauge"><div class="tube"><i id="bar"></i></div><div class="num" id="val">0</div></div>
+  <div class="eff" id="effInfo">—</div>
+  <div class="start" id="startScr">
+    <div>
+      <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#ff6b1a" stroke="#7a2e04" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
+      <p>Telefonu karşına koy, elini kameraya göster. Elini yukarı kaldırınca pedala basmış gibi olur.</p>
+      <button class="big" id="btnStart">Başlat</button>
+      <p class="small" id="loadInfo">Kamera ve ses izni istenecek. Görüntü telefonundan çıkmaz.</p>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="lbl">Efekt</div>
+  <div class="seg" id="effSeg">
+    <button data-v="wah">Wah</button><button data-v="volume">Volume</button><button data-v="filter">Filtre</button><button data-v="delay">Delay</button>
+  </div>
+  <div class="row">
+    <div><div class="lbl" style="margin-bottom:4px">Hareket</div>
+      <select id="mode">
+        <option value="height">Elin yüksekliği</option>
+        <option value="pinch">Parmak aralığı (çimdik)</option>
+        <option value="tilt">Yana yatırma</option>
+        <option value="open">Yumruk ↔ açık el</option>
+      </select></div>
+    <div><div class="lbl" style="margin-bottom:4px">Ses</div>
+      <select id="src"><option value="test">Test gitarı</option><option value="mic">Mikrofon / gitar</option><option value="off">Sessiz</option></select></div>
+  </div>
+  <div class="seg three">
+    <button id="btnHeel">Topuk = 0</button><button id="btnToe">Uç = 127</button><button id="btnAuto">Oto 3 sn</button>
+  </div>
+  <div class="row" style="align-items:center">
+    <div><div class="lbl" style="margin-bottom:0">Yumuşatma</div><input type="range" id="smooth" min="0" max="0.95" step="0.05" value="0.6"></div>
+    <div><div class="lbl" style="margin-bottom:0">Ses seviyesi</div><input type="range" id="master" min="0" max="1.5" step="0.01" value="0.9"></div>
+  </div>
+  <div class="small" id="calInfo"></div>
+</div>
+
+<script type="module">
+{
+const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const $ = id => document.getElementById(id);
+const video = $('video'), cvs = $('overlay'), ctx = cvs.getContext('2d');
+
+const DEF = { height:[0.2,0.8], pinch:[0.15,1.1], tilt:[-45,45], open:[0.9,2.0] };
+const S = { mode:'height', effect:'wah', src:'test', smooth:0.6, master:0.9, facing:'user', ranges:structuredClone(DEF) };
+try { Object.assign(S, JSON.parse(localStorage.getItem('elpedali-tel') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('elpedali-tel', JSON.stringify(S)); } catch {} };
+
+$('mode').value = S.mode; $('src').value = S.src; $('smooth').value = S.smooth; $('master').value = S.master;
+const segSync = () => [...$('effSeg').children].forEach(b => b.classList.toggle('sel', b.dataset.v === S.effect));
+segSync();
+$('effSeg').onclick = e => { const v = e.target.dataset?.v; if (!v) return; S.effect = v; save(); segSync(); applyEffect(); };
+$('mode').onchange = e => { S.mode = e.target.value; save(); showCal(); };
+$('src').onchange = async e => { S.src = e.target.value; save(); await setSource(); };
+$('smooth').oninput = e => { S.smooth = +e.target.value; save(); };
+$('master').oninput = e => { S.master = +e.target.value; save(); if (A) A.out.gain.value = S.master; };
+
+// ---- hand → number ----
+const d = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function rawFrom(lm, mode) {
+  const size = d(lm[0], lm[9]) || 1e-6;
+  if (mode === 'height') return 1 - lm[9].y;
+  if (mode === 'pinch') return d(lm[4], lm[8]) / size;
+  if (mode === 'tilt') { const a = Math.atan2(lm[9].x-lm[0].x, -(lm[9].y-lm[0].y)) * 180/Math.PI; return S.facing === 'user' ? -a : a; }
+  if (mode === 'open') return ([8,12,16,20].reduce((s,i)=>s+d(lm[i],lm[0]),0)/4) / size;
+}
+
+// ---- calibration ----
+let lastRaw = null, autoCal = null;
+function showCal() { const [a,b] = S.ranges[S.mode]; $('calInfo').textContent = `Aralık ${a.toFixed(2)} → ${b.toFixed(2)} · elini konuma getirip “Topuk” ve “Uç”a bas, ya da “Oto”ya basıp elini uçtan uca oynat.`; }
+const setEnd = i => { if (lastRaw == null) return flash('Önce elini göster'); S.ranges[S.mode][i] = lastRaw; save(); showCal(); buzz(); };
+$('btnHeel').onclick = () => setEnd(0);
+$('btnToe').onclick = () => setEnd(1);
+$('btnAuto').onclick = () => { autoCal = { lo:Infinity, hi:-Infinity, until:performance.now()+3000 }; $('btnAuto').textContent = 'Oynat…'; $('btnAuto').classList.add('sel'); };
+function tickAuto(raw, now) {
+  if (!autoCal) return;
+  if (raw != null) { autoCal.lo = Math.min(autoCal.lo, raw); autoCal.hi = Math.max(autoCal.hi, raw); }
+  if (now > autoCal.until) {
+    if (autoCal.hi - autoCal.lo > 1e-3) { const p = (autoCal.hi-autoCal.lo)*0.05; S.ranges[S.mode] = [autoCal.lo+p, autoCal.hi-p]; save(); }
+    autoCal = null; $('btnAuto').textContent = 'Oto 3 sn'; $('btnAuto').classList.remove('sel'); showCal(); buzz();
+  }
+}
+const buzz = () => { try { navigator.vibrate?.(30); } catch {} };
+const flash = t => { $('calInfo').textContent = t; setTimeout(showCal, 1500); };
+showCal();
+
+// ---- value ----
+let value = 0;
+function update(raw) {
+  if (raw == null) return;
+  const [a,b] = S.ranges[S.mode];
+  const t = Math.min(1, Math.max(0, (raw-a)/((b-a)||1e-6)));
+  value = value*S.smooth + t*(1-S.smooth);
+  if (Math.abs(value-t) < 0.002) value = t;
+}
+function render() {
+  $('val').textContent = Math.round(value*127);
+  $('bar').style.height = (value*100).toFixed(1) + '%';
+  driveAudio(value);
+}
+
+// ---- drawing ----
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw(lm) {
+  const dpr = Math.min(2, devicePixelRatio||1);
+  const w = cvs.width = cvs.clientWidth*dpr, h = cvs.height = cvs.clientHeight*dpr;
+  const vw = video.videoWidth||640, vh = video.videoHeight||480, sc = Math.max(w/vw, h/vh);
+  const ox = (w-vw*sc)/2, oy = (h-vh*sc)/2, P = p => [ox+p.x*vw*sc, oy+p.y*vh*sc];
+  ctx.clearRect(0,0,w,h);
+  if (S.mode === 'height') for (const r of S.ranges.height) { const y = oy+(1-r)*vh*sc; ctx.strokeStyle='#ff6b1a99'; ctx.lineWidth=2*dpr; ctx.setLineDash([10*dpr,8*dpr]); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); ctx.setLineDash([]); }
+  if (!lm) return;
+  ctx.lineWidth = 3*dpr; ctx.strokeStyle = '#ffffffcc';
+  for (const [a,b] of BONES) { const [x1,y1]=P(lm[a]),[x2,y2]=P(lm[b]); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+  const hot = { height:[9], pinch:[4,8], tilt:[0,9], open:[8,12,16,20] }[S.mode];
+  for (let i=0;i<21;i++) { const [x,y]=P(lm[i]), on=hot.includes(i); ctx.fillStyle = on?'#ff6b1a':'#fff'; ctx.beginPath(); ctx.arc(x,y,(on?9:4)*dpr,0,7); ctx.fill(); }
+  if (S.mode === 'pinch') { const [x1,y1]=P(lm[4]),[x2,y2]=P(lm[8]); ctx.strokeStyle='#ff6b1a'; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+}
+
+// ---- camera + tracking ----
+let lmk = null, stream = null, running = false;
+async function loadModel() {
+  $('loadInfo').textContent = 'El takip modeli yükleniyor… (ilk seferde ~10 MB)';
+  const { HandLandmarker, FilesetResolver } = await import(`${MP_BASE}/vision_bundle.mjs`);
+  const fs = await FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+  const o = dl => ({ baseOptions:{ modelAssetPath:MODEL_URL, delegate:dl }, runningMode:'VIDEO', numHands:1, minHandDetectionConfidence:0.5, minTrackingConfidence:0.5 });
+  try { lmk = await HandLandmarker.createFromOptions(fs, o('GPU')); } catch { lmk = await HandLandmarker.createFromOptions(fs, o('CPU')); }
+}
+async function openCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:S.facing, width:{ideal:640}, height:{ideal:480} }, audio:false });
+  video.srcObject = stream; await video.play();
+  for (const el of [video, cvs]) el.classList.toggle('mirror', S.facing === 'user');
+}
+$('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; save(); if (running) try { await openCam(); } catch (e) { flash('Kamera değiştirilemedi'); } };
+
+let wake = null;
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) { keepAwake(); A?.ac.resume(); } });
+
+$('btnStart').onclick = async () => {
+  $('btnStart').disabled = true;
+  try {
+    await startAudio();                       // must happen inside the tap on iOS
+    $('loadInfo').textContent = 'Kamera açılıyor…';
+    await openCam();
+    if (!lmk) await loadModel();
+    $('startScr').style.display = 'none'; running = true; keepAwake();
+    requestAnimationFrame(loop);
+  } catch (e) {
+    $('btnStart').disabled = false;
+    $('loadInfo').textContent = 'Başlatılamadı: ' + (e.message || e) + '. Ayarlardan bu siteye kamera izni ver ve sayfayı yenile.';
+  }
+};
+
+let lastT = -1, fpsT = performance.now(), frames = 0;
+function loop(now) {
+  if (video.readyState >= 2 && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    let res; try { res = lmk.detectForVideo(video, now); } catch { res = {}; }
+    const lm = res.landmarks?.[0];
+    const raw = lm ? rawFrom(lm, S.mode) : null;
+    if (raw != null) lastRaw = raw;
+    tickAuto(raw, now); update(raw); draw(lm);
+    $('stHand').innerHTML = lm ? 'El: <b>görüldü</b>' : 'El: yok';
+    frames++;
+    if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames*1000/(now-fpsT)) + ' fps'; frames = 0; fpsT = now; }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ---- audio ----
+let A = null;
+async function startAudio() {
+  if (A) return;
+  const ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:'interactive' });
+  // iOS: play a silent buffer inside the tap to unlock output
+  const sb = ac.createBufferSource(); sb.buffer = ac.createBuffer(1, 1, 22050); sb.connect(ac.destination); sb.start();
+  await ac.resume();
+  const inp = ac.createGain(), out = ac.createGain(); out.gain.value = S.master; out.connect(ac.destination);
+  const wah = ac.createBiquadFilter(); wah.type='bandpass'; wah.Q.value=5;
+  const wg = ac.createGain(); wg.gain.value = 3.2;
+  const lp = ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=2;
+  const vol = ac.createGain();
+  const dly = ac.createDelay(1.5); dly.delayTime.value = 0.36;
+  const fb = ac.createGain(), wet = ac.createGain(); dly.connect(fb).connect(dly); dly.connect(wet);
+  A = { ac, inp, out, wah, wg, lp, vol, dly, fb, wet, src:null };
+  await setSource(); applyEffect();
+}
+function testGuitar(ac) {
+  const out = ac.createGain();
+  const chords = [[82.4,123.5,164.8,196,246.9,329.6],[130.8,164.8,196,261.6,329.6],[98,123.5,146.8,196,246.9,392],[146.8,220,293.7,370]];
+  let step = 0, stop = false;
+  const pluck = (f, t) => {
+    const len = Math.floor(ac.sampleRate*1.6), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
+    const N = Math.round(ac.sampleRate/f), ring = new Float32Array(N).map(() => Math.random()*2-1);
+    for (let i=0,p=0; i<len; i++, p=(p+1)%N) { const n=(p+1)%N; ch[i]=ring[p]; ring[p]=0.996*0.5*(ring[p]+ring[n]); }
+    const s = ac.createBufferSource(); s.buffer = buf; const g = ac.createGain(); g.gain.value = 0.22; s.connect(g).connect(out); s.start(t);
+  };
+  const sched = () => { if (stop) return; const t = ac.currentTime+0.05, c = chords[step++ % 4]; c.forEach((f,i) => pluck(f, t+i*0.018)); c.slice().reverse().forEach((f,i) => pluck(f, t+0.9+i*0.012)); setTimeout(sched, 1800); };
+  sched();
+  return { node:out, stop:() => { stop = true; } };
+}
+async function setSource() {
+  if (!A) return;
+  if (A.src) { A.src.stop?.(); A.src.node.disconnect(); A.src.stream?.getTracks().forEach(t => t.stop()); A.src = null; }
+  if (S.src === 'test') A.src = testGuitar(A.ac);
+  else if (S.src === 'mic') {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+      A.src = { node: A.ac.createMediaStreamSource(st), stream: st };
+      flash('Mikrofon açık · geri beslemeyi önlemek için kulaklık tak');
+    } catch (e) { flash('Mikrofon açılamadı: ' + (e.message || e)); }
+  }
+  A.src?.node.connect(A.inp);
+}
+function applyEffect() {
+  if (!A) return;
+  for (const n of [A.inp, A.wah, A.wg, A.lp, A.vol]) n.disconnect();
+  const e = S.effect;
+  if (e === 'wah') A.inp.connect(A.wah).connect(A.wg).connect(A.out);
+  else if (e === 'filter') A.inp.connect(A.lp).connect(A.out);
+  else if (e === 'volume') A.inp.connect(A.vol).connect(A.out);
+  else { A.inp.connect(A.out); A.inp.connect(A.dly); }
+  A.wet.disconnect(); A.wet.connect(A.out);
+  if (e !== 'delay') { A.fb.gain.value = 0; A.wet.gain.value = 0; }
+}
+function driveAudio(v) {
+  const name = { wah:'Wah', volume:'Volume', filter:'Filtre', delay:'Delay' }[S.effect];
+  if (!A) { $('effInfo').textContent = name; return; }
+  const now = A.ac.currentTime, k = 0.015; let info = name;
+  if (S.effect === 'wah') { const f = 380*Math.pow(2400/380, v); A.wah.frequency.setTargetAtTime(f, now, k); info += ` · ${Math.round(f)} Hz`; }
+  if (S.effect === 'filter') { const f = 180*Math.pow(12000/180, v); A.lp.frequency.setTargetAtTime(f, now, k); info += ` · ${Math.round(f)} Hz`; }
+  if (S.effect === 'volume') { A.vol.gain.setTargetAtTime(v*v, now, k); info += ` · %${Math.round(v*100)}`; }
+  if (S.effect === 'delay') { A.wet.gain.setTargetAtTime(v*0.8, now, k); A.fb.gain.setTargetAtTime(v*0.6, now, k); info += ` · %${Math.round(v*100)}`; }
+  $('effInfo').textContent = info;
+}
+}
+</script>
+</body>
+</html>

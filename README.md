@@ -1,0 +1,77 @@
+# El Pedalı 🎸✋
+
+Kameradaki elini gitar için **ekspresyon pedalına** çevirir. Bu, @teodoro.verdossi'nin reel'indeki fikrin aynısı ("using my hand as an expression pedal", Python + MIDI).
+
+Elinin hareketi 0–127 arası bir değere dönüşür. Bu değer iki şekilde kullanılabilir:
+- **Doğrudan ses:** Web sürümü gitar sesine wah, volume, filtre ya da delay uygular.
+- **MIDI CC:** Değer DAW'ına, amp sim eklentine (Neural DSP, Guitar Rig, AmpliTube…) ya da MIDI destekli pedalboard'una gönderilir.
+
+El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü hiçbir yere gönderilmez.
+
+## Hareket türleri
+
+| Hareket | Ne yapıyorsun |
+|---|---|
+| Elin yüksekliği | Elini yukarı kaldır → pedal basılı (127), indir → topuk (0) |
+| Başparmak–işaret aralığı | Parmakları aç/kapat (çimdik) |
+| Elin yana yatması | Elini sağa/sola eğ |
+| Yumruk ↔ açık el | Yumruk = 0, açık el = 127 |
+
+**Kalibrasyon:** Elini topuk konumuna getirip **H** tuşuna, parmak ucu konumuna getirip **T** tuşuna bas. Ya da **A** tuşuna basıp 3 saniye boyunca elini uçtan uca hareket ettir. Ayarlar kaydedilir.
+
+---
+
+## 1) Web sürümü (en kolayı: kurulum yok)
+
+1. **Mac:** `baslat-web-mac.command` dosyasına çift tıkla. İlk seferde sağ tık → Aç demen gerekebilir.
+   **Windows:** `baslat-web-windows.bat` dosyasına çift tıkla. Bunun için Python kurulu olmalı.
+2. Chrome'da `http://localhost:8765` açılır. **Kamerayı başlat**'a bas ve izin ver.
+3. **Sesi başlat**'a bas:
+   - Giriş olarak ses kartını seç (gitar takılı olan). Denemek için **Test sesi** de var.
+   - Kulaklık kullan, yoksa mikrofon geri besleme yapar.
+4. MIDI için **MIDI'yi aç**'a bas ve portu seç.
+
+> `web/index.html` dosyasını doğrudan Chrome'a sürükleyip de açabilirsin. Kamera/MIDI izni sorun çıkarırsa başlat dosyasını kullan.
+
+## 2) Python sürümü (reel'deki gibi: Python + MIDI)
+
+Gereken: Python 3.10+ (https://python.org).
+
+- **Mac:** `kur-python-mac.command` dosyasına çift tıkla. İlk seferde paketleri kurar.
+  - **"El Pedali"** adında sanal bir MIDI portu açar.
+  - DAW'ında MIDI girişi olarak bu portu seç.
+- **Windows:**
+  1. Önce **loopMIDI**'yi kur (https://www.tobias-erichsen.de/software/loopmidi.html).
+  2. loopMIDI'de `loopMIDI` adında bir port oluştur.
+  3. Sonra `kur-python-windows.bat` dosyasına çift tıkla.
+
+Elle çalıştırmak için:
+
+```bash
+cd python
+pip install -r requirements.txt
+python el_pedali.py                      # sanal port "El Pedali", CC 11
+python el_pedali.py --list-ports         # portları listele
+python el_pedali.py --port IAC --cc 4    # Mac IAC Driver'a CC 4 gönder
+python el_pedali.py --mode pinch --hand right --smooth 0.7
+```
+
+Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** sıfırla · **M** hareket türü · **I** ters çevir · **Q** çıkış
+
+## DAW / eklentide bağlama (örnekler)
+
+- **Ableton Live:**
+  1. Preferences → Link/MIDI bölümünde "El Pedali" portunun *Remote* ayarını aç.
+  2. Ctrl/Cmd+M ile MIDI Map moduna geç.
+  3. Wah'ın Frequency düğmesine tıkla ve elini oynat.
+- **Logic Pro:** Controller Assignments → Learn ile parametreyi seç, sonra elini oynat.
+- **Reaper:** Parametreye sağ tıkla → Learn ile elini oynat.
+- **Neural DSP / Guitar Rig / AmpliTube:** Eklentinin MIDI Learn özelliğini wah ya da volume pedalına uygula.
+- **MIDI pedalboard (Line 6 HX, Boss GT, Kemper vb.):** Expression için genelde **CC 11** ya da **CC 4** kullanılır. Kanalı cihazının kanalına ayarla.
+
+## Sorun giderme
+
+- **El algılanmıyor:** Işığı artır. Elin kadraja tam girsin.
+- **Değer titriyor:** *Yumuşatma*'yı artır (0.7–0.85).
+- **Ters çalışıyor:** *Ters çevir* seçeneğini işaretle ya da **I** tuşuna bas.
+- **Mac'te kamera izni:** Sistem Ayarları → Gizlilik → Kamera bölümünden Terminal'e izin ver.
