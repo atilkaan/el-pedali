@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141210">
+<title>El Pedalı Stüdyo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div class="top">
+      <div>
+        <h1>El Pedalı</h1>
+        <div class="chips"><span class="chip" id="stHands">Eller: —</span><span class="chip" id="stFps">— fps</span><span class="chip" id="stLat">— ms</span></div>
+      </div>
+      <div class="topbtns">
+        <button class="round" id="btnFlip" aria-label="Kamerayı çevir">⟲</button>
+        <button class="round rec" id="btnRec" aria-label="Video kaydet"><span></span></button>
+      </div>
+    </div>
+    <div class="gauges" id="gauges"></div>
+    <div class="board" id="board"></div>
+    <div class="toast" id="toast"></div>
+    <div class="recbar" id="recbar">● KAYIT <span id="recTime">0:00</span></div>
+    <div class="start" id="startScr">
+      <div>
+        <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#ff6b1a" stroke="#7a2e04" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
+        <h2>Stüdyo</h2>
+        <p>Sağ elin pedal, sol elin footswitch. Yumruk = efekt aç/kapa, 1-2-3 parmak = preset, 4 parmak = looper.</p>
+        <button class="big" id="btnStart">Başlat</button>
+        <p class="small" id="loadInfo">Kamera ve ses izni istenecek. Görüntü cihazından çıkmaz.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+    </nav>
+
+    <div class="tab" id="t-pedals">
+      <div class="presets" id="presets"></div>
+      <div class="row">
+        <button id="btnBypass">Tümü açık</button>
+        <select id="addPedal" aria-label="Pedal ekle"><option value="">+ Pedal ekle</option></select>
+      </div>
+      <div id="chain"></div>
+    </div>
+
+    <div class="tab" id="t-looper">
+      <div class="loopview">
+        <div class="loopstate" id="loopState">Boş</div>
+        <div class="loopbar"><i id="loopPos"></i></div>
+        <div class="small" id="loopInfo">Kayda bas, çal, tekrar bas: döngü başlar. Sonra her basış üstüne kat ekler (overdub).</div>
+      </div>
+      <div class="grid4">
+        <button class="big2" id="lpStep">● Kayıt</button>
+        <button class="big2" id="lpPlay">▶ / ■</button>
+        <button class="big2" id="lpUndo">↶ Geri al</button>
+        <button class="big2" id="lpClear">✕ Sil</button>
+      </div>
+      <label>Döngü sesi <input type="range" id="loopVol" min="0" max="1.5" step="0.01"></label>
+      <p class="small">El hareketi: Sol elinle <b>4 parmak</b> (başparmak içeride) göster = kayıt / döngü / overdub. Davul çalıyorsa döngü uzunluğu vuruşa oturtulur.</p>
+    </div>
+
+    <div class="tab" id="t-drums">
+      <div class="row">
+        <button class="big2" id="drPlay">▶ Davul</button>
+        <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="seg" id="patterns"></div>
+      <div class="row">
+        <label>Tempo <input type="range" id="bpm" min="50" max="220" step="1"></label>
+        <input type="number" id="bpmNum" min="50" max="220" aria-label="BPM">
+        <button id="tap">Tap</button>
+      </div>
+      <label>Davul sesi <input type="range" id="drVol" min="0" max="1.2" step="0.01"></label>
+      <p class="small">Delay pedalında “Tempo” seçersen yankılar bu tempoya oturur.</p>
+    </div>
+
+    <div class="tab" id="t-tuner">
+      <div class="tuner">
+        <div class="note" id="tnNote">—</div>
+        <div class="needle"><i id="tnNeedle"></i><b></b></div>
+        <div class="small" id="tnInfo">Ses girişini “Mikrofon / gitar” yap ve tek tel çal.</div>
+      </div>
+      <div class="strings" id="strings"></div>
+      <label class="check"><input type="checkbox" id="tnMute"> Akort ederken efekt sesini sustur</label>
+    </div>
+
+    <div class="tab" id="t-hands">
+      <div class="row">
+        <label>Hareket komutları (footswitch) eli
+          <select id="gHand"><option value="L">Sol el</option><option value="R">Sağ el</option><option value="off">Kapalı</option></select></label>
+        <label>Yumruk neyi açıp kapatsın
+          <select id="footTarget"></select></label>
+      </div>
+      <div class="legend">
+        <span><b>✊</b> Yumruk: efekt aç/kapa</span><span><b>☝</b> 1 parmak: Preset 1</span><span><b>✌</b> 2 parmak: Preset 2</span><span><b>3</b> parmak: Preset 3</span><span><b>4</b> parmak: Looper</span><span><b>🖐</b> Açık el: hazır</span>
+      </div>
+      <div class="row">
+        <button id="btnCal">Kalibre et (3 sn)</button>
+        <button id="btnCalReset">Varsayılan aralıklar</button>
+      </div>
+      <label>Yumuşatma <input type="range" id="smooth" min="0" max="0.95" step="0.05"></label>
+      <label class="check"><input type="checkbox" id="swap"> Sağ/sol eli ters algılıyor (düzelt)</label>
+      <div class="live" id="live"></div>
+    </div>
+
+    <div class="tab" id="t-io">
+      <h3>Ses</h3>
+      <div class="row">
+        <label>Giriş <select id="srcSel"></select></label>
+        <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>
+      </div>
+      <label>Giriş kazancı <input type="range" id="inGain" min="0" max="4" step="0.01"></label>
+      <label>Ana ses <input type="range" id="master" min="0" max="1.5" step="0.01"></label>
+      <label class="check"><input type="checkbox" id="monitor"> Efektli sesi dinle (kapatırsan sadece kayıt/MIDI)</label>
+      <p class="small" id="latInfo">USB-C ses kartı (ör. iRig HD, Focusrite) takınca “Giriş” listesinde çıkar; telefon mikrofonundan çok daha temiz ve az gecikmeli. Kulaklık kullan.</p>
+      <h3>MIDI</h3>
+      <div class="row">
+        <button id="btnMidi">MIDI'yi aç</button>
+        <label>Çıkış <select id="midiOut"><option value="">—</option></select></label>
+        <label>Kanal <input type="number" id="midiCh" min="1" max="16"></label>
+      </div>
+      <div id="midiMap"></div>
+      <div class="row"><button id="midiAdd">+ CC ekle</button></div>
+      <p class="small" id="midiInfo">Yumruk = CC 80 (0/127), preset = Program Change 1–3, looper = CC 81. Android'de USB MIDI kabloyla pedalboard'a bağlanır.</p>
+    </div>
+  </section>
+</div>
+
+<dialog id="recDlg">
+  <h3>Videon hazır</h3>
+  <video id="recVideo" controls playsinline></video>
+  <div class="row">
+    <button class="big2" id="recShare">Paylaş</button>
+    <a class="btn big2" id="recDl" download>İndir</a>
+    <button class="big2" id="recClose">Kapat</button>
+  </div>
+  <p class="small" id="recInfo"></p>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

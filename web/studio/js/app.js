@@ -1,0 +1,386 @@
+import { PEDALS, scale, unscale } from './pedals.js';
+import { Engine } from './audio.js';
+import { PATTERNS } from './drums.js';
+import { detect } from './tuner.js';
+import { Hands, loadLandmarker, SOURCES, KINDS, DEF_RANGES } from './hand.js';
+import { Midi } from './midi.js';
+import { Recorder } from './recorder.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let uid = Date.now();
+const nid = () => 'p' + (uid++).toString(36);
+
+// ---------- state ----------
+const pedal = (type, on, params = {}, src = 'none', param) => {
+  const def = PEDALS[type], p = Object.fromEntries(Object.entries(def.params).map(([k, d]) => [k, params[k] ?? d.def]));
+  return { id: nid(), type, on, params: p, expr: { src, param: param || def.expr, inv: false } };
+};
+const PRESETS = () => [
+  { name: 'Temiz', chain: [pedal('wah', false, {}, 'A.y'), pedal('chorus', true, { mix: 0.4 }), pedal('delay', true, { mix: 0.25 }), pedal('reverb', true, { mix: 0.35 })] },
+  { name: 'Crunch', chain: [pedal('wah', true, {}, 'A.y'), pedal('drive', true, { drive: 0.45 }), pedal('delay', false), pedal('reverb', true, { mix: 0.2 })] },
+  { name: 'Lead', chain: [pedal('whammy', false, {}, 'A.y'), pedal('drive', true, { drive: 0.8, tone: 0.6 }), pedal('delay', true, { mix: 0.35, sync: '0.75' }, 'A.x', 'mix'), pedal('reverb', true, { mix: 0.35 })] },
+];
+const DEF = () => {
+  const presets = PRESETS();
+  return {
+    presets, preset: 1, chain: structuredClone(presets[1].chain), bypass: false,
+    gHand: 'L', foot: 'all', smooth: 0.6, swap: false, ranges: structuredClone(DEF_RANGES), facing: 'user',
+    src: 'test', device: '', inGain: 1, master: 0.9, monitor: true, latMode: 'interactive', loopVol: 1,
+    bpm: 100, pattern: 'rock', drVol: 0.7, tab: 'pedals',
+    midi: { out: '', ch: 1, map: [{ src: 'A.y', cc: 11 }, { src: 'A.x', cc: 1 }] },
+  };
+};
+let S = DEF();
+try { const saved = JSON.parse(localStorage.getItem('elpedali-studio') || 'null'); if (saved) S = { ...S, ...saved, midi: { ...S.midi, ...saved.midi } }; } catch {}
+S.chain = S.chain.filter(c => PEDALS[c.type]);
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elpedali-studio', JSON.stringify(S)); } catch {} }, 300); };
+
+const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder();
+hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; hands.swap = S.swap;
+const live = {}; // id -> current 0..1 expression value
+
+// ---------- toast ----------
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1200); try { navigator.vibrate?.(25); } catch {} }
+
+// ---------- tabs ----------
+function showTab(t) { S.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === t); document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); }
+$('tabs').onclick = e => e.target.dataset.t && showTab(e.target.dataset.t);
+showTab(S.tab);
+
+// ---------- pedal chain UI ----------
+$('addPedal').innerHTML += Object.entries(PEDALS).map(([k, d]) => `<option value="${k}">${d.name}</option>`).join('');
+$('addPedal').onchange = e => { if (!e.target.value) return; S.chain.push(pedal(e.target.value, true)); e.target.value = ''; chainChanged(); };
+const srcOpts = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>El yok (sabit)</option>` + Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
+function paramCtl(c, k, p) {
+  const v = c.params[k];
+  if (p.opts) return `<label>${p.l}<select data-k="${k}">${p.opts.map(([o, n]) => `<option value="${o}"${o === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  const u = unscale(p, v);
+  return `<label class="live-p">${p.l} <span data-out="${k}">${fmt(p, v)}</span><input type="range" min="0" max="1" step="0.001" value="${u}" data-k="${k}"></label>`;
+}
+const fmt = (p, v) => p.u === 'ms' ? Math.round(v) + ' ms' : p.u === 'Hz' ? (+v).toFixed(1) + ' Hz' : Math.round(unscale(p, v) * 100) + '%';
+function renderChain() {
+  $('chain').innerHTML = S.chain.map((c, i) => {
+    const d = PEDALS[c.type], numeric = Object.entries(d.params).filter(([, p]) => !p.opts);
+    return `<div class="pd ${c.on ? '' : 'off'}" style="--c:${d.color}" data-i="${i}">
+      <div class="hd"><span class="nm">${d.name}</span>
+        <button data-a="up" aria-label="Yukarı">↑</button><button data-a="down" aria-label="Aşağı">↓</button><button data-a="del" aria-label="Sil">✕</button>
+        <button class="sw ${c.on ? 'on' : ''}" data-a="on">${c.on ? 'AÇIK' : 'KAPALI'}</button></div>
+      <div class="ps">${Object.entries(d.params).map(([k, p]) => paramCtl(c, k, p)).join('')}</div>
+      <div class="ex">✋ <select data-e="src" aria-label="El kontrolü">${srcOpts(c.expr.src)}</select>
+        → <select data-e="param" aria-label="Kontrol edilen ayar">${numeric.map(([k, p]) => `<option value="${k}"${k === c.expr.param ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
+        <label class="check"><input type="checkbox" data-e="inv"${c.expr.inv ? ' checked' : ''}> ters</label></div>
+    </div>`;
+  }).join('') || '<p class="small">Zincir boş. Yukarıdan pedal ekle.</p>';
+  renderBoard(); renderGauges(); renderFoot();
+}
+$('chain').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const i = +e.target.closest('.pd').dataset.i, ch = S.chain;
+  if (a === 'on') { ch[i].on = !ch[i].on; applyOn(); renderChain(); save(); return; }
+  if (a === 'up' && i > 0) [ch[i - 1], ch[i]] = [ch[i], ch[i - 1]];
+  if (a === 'down' && i < ch.length - 1) [ch[i + 1], ch[i]] = [ch[i], ch[i + 1]];
+  if (a === 'del') ch.splice(i, 1);
+  chainChanged();
+});
+$('chain').addEventListener('input', e => {
+  const el = e.target, card = el.closest('.pd'); if (!card) return;
+  const i = +card.dataset.i, c = S.chain[i], d = PEDALS[c.type];
+  if (el.dataset.k) {
+    const p = d.params[el.dataset.k], v = p.opts ? el.value : scale(p, +el.value);
+    c.params[el.dataset.k] = v; eng.setParam(i, el.dataset.k, v);
+    const out = card.querySelector(`[data-out="${el.dataset.k}"]`); if (out) out.textContent = fmt(p, v);
+  }
+  if (el.dataset.e === 'src') { c.expr.src = el.value; renderGauges(); }
+  if (el.dataset.e === 'param') { eng.setParam(i, c.expr.param, c.params[c.expr.param]); c.expr.param = el.value; }
+  if (el.dataset.e === 'inv') c.expr.inv = el.checked;
+  save();
+});
+function chainChanged() { eng.build(S.chain); applyOn(); renderChain(); save(); }
+function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); $('btnBypass').textContent = S.bypass ? 'BYPASS (hepsi kapalı)' : 'Tümü açık'; $('btnBypass').classList.toggle('warn', S.bypass); renderBoard(); }
+$('btnBypass').onclick = () => { S.bypass = !S.bypass; applyOn(); save(); };
+
+function renderBoard() { $('board').innerHTML = S.chain.map(c => `<span class="${c.on && !S.bypass ? 'on' : ''}" style="--c:${PEDALS[c.type].color}">${PEDALS[c.type].name}</span>`).join(''); }
+function renderGauges() {
+  $('gauges').innerHTML = S.chain.filter(c => c.expr.src !== 'none').slice(0, 4).map(c => `<div class="gauge" style="--c:${PEDALS[c.type].color}" data-g="${c.id}"><b>0</b><div class="tube"><i></i></div>${PEDALS[c.type].name}</div>`).join('');
+}
+
+// presets
+function renderPresets() {
+  $('presets').innerHTML = S.presets.map((p, i) => `<button data-p="${i}" class="${S.preset === i ? 'sel' : ''}">${i + 1} · ${esc(p.name)}<small>${i + 1} parmak</small></button>`).join('') + `<button data-p="save">Kaydet<small>seçili presete</small></button>`;
+}
+$('presets').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p === 'save') { S.presets[S.preset].chain = structuredClone(S.chain); save(); toast(`Preset ${S.preset + 1} kaydedildi`); return; }
+  loadPreset(+b.dataset.p);
+};
+function loadPreset(i) {
+  S.preset = i; S.chain = structuredClone(S.presets[i].chain).map(c => ({ ...c, id: nid() }));
+  chainChanged(); renderPresets(); toast(`${i + 1} · ${S.presets[i].name}`);
+  if (midi.out) midi.pc(S.midi.ch, i);
+}
+renderPresets(); renderChain();
+
+// footswitch target
+function renderFoot() {
+  const cur = S.foot;
+  $('footTarget').innerHTML = `<option value="all">Tüm efektler (bypass)</option>` + S.chain.map(c => `<option value="${c.type}"${c.type === cur ? ' selected' : ''}>${PEDALS[c.type].name}</option>`).join('');
+  if (cur === 'all') $('footTarget').value = 'all';
+}
+$('footTarget').onchange = e => { S.foot = e.target.value; save(); };
+function footswitch() {
+  let msg;
+  if (S.foot === 'all') { S.bypass = !S.bypass; msg = S.bypass ? 'BYPASS' : 'Efektler AÇIK'; }
+  else { const c = S.chain.find(x => x.type === S.foot); if (!c) return; c.on = !c.on; msg = `${PEDALS[c.type].name} ${c.on ? 'AÇIK' : 'KAPALI'}`; }
+  applyOn(); renderChain(); save(); toast(msg);
+  if (midi.out) midi.cc(S.midi.ch, 80, S.bypass ? 0 : 127);
+}
+
+// ---------- gestures ----------
+hands.onGesture = (lab, g) => {
+  if (S.gHand === 'off' || lab !== S.gHand || !running) return;
+  if (g === 'fist') footswitch();
+  else if (g === '1' || g === '2' || g === '3') { const i = +g - 1; if (i !== S.preset || true) loadPreset(i); }
+  else if (g === 'four') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
+};
+$('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
+
+// ---------- hands tab ----------
+$('smooth').value = S.smooth; $('smooth').oninput = e => { S.smooth = hands.smooth = +e.target.value; save(); };
+$('swap').checked = S.swap; $('swap').onchange = e => { S.swap = hands.swap = e.target.checked; save(); };
+$('btnCal').onclick = () => { hands.startCal(); $('btnCal').textContent = 'Ellerini her yöne oynat…'; $('btnCal').classList.add('sel'); };
+hands.onCal = () => { S.ranges = hands.ranges; save(); $('btnCal').textContent = 'Kalibre et (3 sn)'; $('btnCal').classList.remove('sel'); toast('Kalibre edildi'); };
+$('btnCalReset').onclick = () => { S.ranges = hands.ranges = structuredClone(DEF_RANGES); save(); toast('Varsayılan'); };
+$('live').innerHTML = '<span></span>' + Object.values(KINDS).map(k => `<span>${k}</span>`).join('') +
+  ['L', 'R'].map(h => `<span>${h === 'L' ? 'Sol' : 'Sağ'}</span>` + Object.keys(KINDS).map(k => `<div class="b"><i id="lv-${h}-${k}"></i></div>`).join('')).join('');
+
+// ---------- looper ----------
+const loopLabel = s => ({ empty: 'Boş', rec: 'Kayıt…', play: 'Çalıyor', dub: 'Overdub', stopped: 'Durdu' }[s] || 'Boş');
+$('lpStep').onclick = () => eng.loopStep();
+$('lpPlay').onclick = () => eng.loop(eng.loopState?.state === 'play' || eng.loopState?.state === 'dub' ? 'stop' : 'play');
+$('lpUndo').onclick = () => eng.loop('undo');
+$('lpClear').onclick = () => eng.loop('clear');
+$('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };
+eng.onLoop = st => {
+  $('loopState').textContent = loopLabel(st.state) + (st.len ? ` · ${(st.len / st.sr).toFixed(1)} sn` : '');
+  $('loopPos').style.width = st.len ? (st.pos / st.len * 100) + '%' : st.state === 'rec' ? '100%' : '0';
+  $('loopPos').style.background = st.state === 'rec' ? 'var(--red)' : st.state === 'dub' ? '#f2c230' : 'var(--pedal)';
+  $('lpStep').textContent = { empty: '● Kayıt', rec: '■ Bitir', play: '+ Overdub', dub: '■ Overdub bitir', stopped: '● Kayıt' }[st.state];
+  $('lpStep').classList.toggle('warn', st.state === 'rec' || st.state === 'dub');
+  $('lpUndo').disabled = !st.canUndo;
+};
+
+// ---------- drums ----------
+$('patterns').innerHTML = Object.entries(PATTERNS).map(([k, p]) => `<button data-pt="${k}">${p.name}</button>`).join('');
+const syncPat = () => [...$('patterns').children].forEach(b => b.classList.toggle('sel', b.dataset.pt === S.pattern));
+syncPat();
+$('patterns').onclick = e => { const k = e.target.dataset.pt; if (!k) return; S.pattern = k; if (eng.drums) eng.drums.pattern = k; syncPat(); save(); };
+const setBpm = v => { S.bpm = Math.max(50, Math.min(220, Math.round(v))); $('bpm').value = $('bpmNum').value = S.bpm; eng.setTempo(S.bpm); save(); };
+$('bpm').oninput = e => setBpm(+e.target.value); $('bpmNum').onchange = e => setBpm(+e.target.value); setBpm(S.bpm);
+let taps = [];
+$('tap').onclick = () => { const t = performance.now(); taps = taps.filter(x => t - x < 2500); taps.push(t); if (taps.length > 1) setBpm(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))); };
+$('drVol').value = S.drVol; $('drVol').oninput = e => { S.drVol = +e.target.value; if (eng.drums) eng.drums.volume = S.drVol; save(); };
+$('drPlay').onclick = () => {
+  if (!eng.drums) return toast('Önce Başlat');
+  if (eng.drums.running) eng.drums.stop(); else { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(); }
+  $('drPlay').textContent = eng.drums.running ? '■ Durdur' : '▶ Davul'; $('drPlay').classList.toggle('on', eng.drums.running);
+};
+
+// ---------- tuner ----------
+const STR = [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]];
+$('strings').innerHTML = STR.map(([n, o]) => `<span data-s="${n}${o}">${n}${o}</span>`).join('');
+$('tnMute').onchange = e => eng.monitor && (eng.monitor.gain.value = e.target.checked ? 0 : S.monitor ? 1 : 0);
+let tunerT = 0;
+function tunerTick(now) {
+  if (S.tab !== 'tuner' || !eng.ac || now - tunerT < 90) return; tunerT = now;
+  const r = detect(eng.tunerTap, eng.ac.sampleRate);
+  if (!r) { $('tnNote').textContent = '—'; $('tnNote').classList.remove('ok'); return; }
+  const ok = Math.abs(r.cents) <= 5;
+  $('tnNote').textContent = r.note; $('tnNote').classList.toggle('ok', ok);
+  $('tnNeedle').style.left = (50 + Math.max(-50, Math.min(50, r.cents))) + '%';
+  $('tnInfo').textContent = `${r.freq.toFixed(1)} Hz · ${r.note}${r.octave} · ${r.cents > 0 ? '+' : ''}${r.cents} cent`;
+  for (const s of $('strings').children) s.classList.toggle('hit', s.dataset.s === r.note + r.octave);
+}
+
+// ---------- audio / io tab ----------
+async function listInputs() {
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch {}
+  $('srcSel').innerHTML = `<option value="test">Test gitarı (dahili)</option><option value="mic:">Mikrofon / gitar (varsayılan)</option>` +
+    devs.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => `<option value="mic:${esc(d.deviceId)}">${esc(d.label || 'Ses girişi ' + (i + 1))}</option>`).join('') + `<option value="off">Sessiz</option>`;
+  const cur = S.src === 'mic' ? 'mic:' + S.device : S.src;
+  $('srcSel').value = [...$('srcSel').options].some(o => o.value === cur) ? cur : S.src === 'mic' ? 'mic:' : S.src;
+}
+listInputs(); navigator.mediaDevices?.addEventListener?.('devicechange', listInputs);
+$('srcSel').onchange = async e => {
+  const v = e.target.value; S.src = v.startsWith('mic') ? 'mic' : v; S.device = v.startsWith('mic:') ? v.slice(4) : ''; save();
+  try { await eng.setSource(S.src, S.device); if (S.src === 'mic') { listInputs(); toast('Kulaklık tak!'); } } catch (err) { toast('Giriş açılamadı'); }
+  showLat();
+};
+$('inGain').value = S.inGain; $('inGain').oninput = e => { S.inGain = +e.target.value; if (eng.inGain) eng.inGain.gain.value = S.inGain; save(); };
+$('master').value = S.master; $('master').oninput = e => { S.master = +e.target.value; if (eng.master) eng.master.gain.value = S.master; save(); };
+$('monitor').checked = S.monitor; $('monitor').onchange = e => { S.monitor = e.target.checked; if (eng.monitor) eng.monitor.gain.value = S.monitor ? 1 : 0; save(); };
+$('latMode').value = S.latMode; $('latMode').onchange = e => { S.latMode = e.target.value; save(); toast('Sayfayı yenileyince geçerli'); };
+function showLat() { const l = eng.latencyMs(); $('stLat').textContent = l == null ? '— ms' : `~${l} ms`; }
+
+// ---------- MIDI ----------
+$('midiCh').value = S.midi.ch; $('midiCh').onchange = e => { S.midi.ch = Math.max(1, Math.min(16, +e.target.value || 1)); save(); };
+function renderMidiOuts() {
+  const o = midi.outputs();
+  $('midiOut').innerHTML = o.length ? o.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') : '<option value="">Çıkış yok</option>';
+  if (midi.out) $('midiOut').value = midi.out.id;
+  $('midiInfo').textContent = midi.out ? `Gönderiliyor: ${midi.out.name} · kanal ${S.midi.ch}` : 'MIDI cihazı yok. Bilgisayarda IAC/loopMIDI, telefonda USB MIDI kablo.';
+}
+$('btnMidi').onclick = async () => {
+  if (!midi.supported) return toast('Bu tarayıcıda MIDI yok (Chrome kullan)');
+  try { await midi.open(S.midi.out); midi.onChange = renderMidiOuts; renderMidiOuts(); $('btnMidi').classList.add('on'); $('btnMidi').textContent = 'MIDI açık'; }
+  catch { toast('MIDI izni verilmedi'); }
+};
+$('midiOut').onchange = e => { midi.pick(e.target.value); S.midi.out = e.target.value; save(); renderMidiOuts(); };
+function renderMidiMap() {
+  $('midiMap').innerHTML = S.midi.map.map((m, i) => `<div class="mm" data-m="${i}"><select data-mf="src">${Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === m.src ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    CC <input type="number" min="0" max="127" value="${m.cc}" data-mf="cc"><button data-mf="del" aria-label="Sil">✕</button></div>`).join('');
+}
+$('midiMap').addEventListener('input', e => { const row = e.target.closest('.mm'); if (!row) return; const m = S.midi.map[+row.dataset.m]; if (e.target.dataset.mf === 'src') m.src = e.target.value; if (e.target.dataset.mf === 'cc') m.cc = Math.max(0, Math.min(127, +e.target.value || 0)); save(); });
+$('midiMap').addEventListener('click', e => { if (e.target.dataset.mf !== 'del') return; S.midi.map.splice(+e.target.closest('.mm').dataset.m, 1); renderMidiMap(); save(); });
+$('midiAdd').onclick = () => { S.midi.map.push({ src: 'L.y', cc: 4 }); renderMidiMap(); save(); };
+renderMidiMap();
+
+// ---------- camera ----------
+const video = $('video'), cvs = $('overlay'), ctx = cvs.getContext('2d');
+let stream = null, lmk = null, running = false;
+const mirrored = () => S.facing === 'user';
+async function openCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  video.srcObject = stream; await video.play();
+  for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored());
+}
+$('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; save(); if (running) try { await openCam(); } catch { toast('Kamera değiştirilemedi'); } };
+
+let wake = null;
+const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) { keepAwake(); eng.ac?.resume(); } });
+
+$('btnStart').onclick = async () => {
+  $('btnStart').disabled = true;
+  try {
+    $('loadInfo').textContent = 'Ses başlatılıyor…';
+    await eng.start(S.latMode);
+    eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
+    eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
+    eng.build(S.chain); applyOn();
+    if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'test'; await eng.setSource('test'); }
+    $('loadInfo').textContent = 'Kamera açılıyor…';
+    await openCam();
+    lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t);
+    $('startScr').style.display = 'none'; running = true; keepAwake(); listInputs(); showLat();
+    requestAnimationFrame(loop);
+  } catch (e) {
+    $('btnStart').disabled = false;
+    $('loadInfo').textContent = 'Başlatılamadı: ' + (e.message || e) + '. Kamera iznini ver ve sayfayı yenile.';
+  }
+};
+
+// ---------- drawing ----------
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const HAND_COL = { R: '#ff6b1a', L: '#4f9dff' };
+function drawHands(c, P, s, flip = false) {
+  for (const h of hands.lms) {
+    const col = HAND_COL[h.lab];
+    c.lineWidth = 3 * s; c.strokeStyle = '#ffffffcc';
+    for (const [a, b] of BONES) { const [x1, y1] = P(h.lm[a]), [x2, y2] = P(h.lm[b]); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+    for (let i = 0; i < 21; i++) { const [x, y] = P(h.lm[i]); c.fillStyle = i === 9 ? col : '#fff'; c.beginPath(); c.arc(x, y, (i === 9 ? 10 : 3.5) * s, 0, 7); c.fill(); }
+    const [x, y] = P(h.lm[0]); c.font = `700 ${16 * s}px "IBM Plex Sans",sans-serif`; c.fillStyle = col;
+    const gest = { fist: '✊', '1': '1', '2': '2', '3': '3', four: '4', palm: '' }[h.f.gesture] ?? '';
+    const txt = (h.lab === 'R' ? 'SAĞ' : 'SOL') + (S.gHand === h.lab && gest ? '  ' + gest : '');
+    c.save(); c.translate(x, y + 28 * s); if (flip) c.scale(-1, 1); c.textAlign = 'center'; c.fillText(txt, 0, 0); c.restore();
+  }
+}
+function drawStage() {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cvs.width = cvs.clientWidth * dpr, h = cvs.height = cvs.clientHeight * dpr;
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480, sc = Math.max(w / vw, h / vh), ox = (w - vw * sc) / 2, oy = (h - vh * sc) / 2;
+  ctx.clearRect(0, 0, w, h);
+  drawHands(ctx, p => [ox + p.x * vw * sc, oy + p.y * vh * sc], dpr, mirrored());
+}
+function drawRecOverlay(c, W, H, P) {
+  drawHands(c, P, 2);
+  c.fillStyle = '#ff6b1a'; c.font = '900 64px "Big Shoulders Display",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
+  // pedal chips
+  let x = 36, y = H - 60; c.font = '700 26px "IBM Plex Sans",sans-serif';
+  for (const p of S.chain) {
+    const d = PEDALS[p.type], on = p.on && !S.bypass, tw = c.measureText(d.name).width + 28;
+    if (x + tw > W - 140) { x = 36; y -= 52; }
+    c.fillStyle = on ? d.color : '#000a'; c.beginPath(); c.roundRect(x, y - 32, tw, 44, 10); c.fill();
+    c.fillStyle = on ? '#111' : '#fff8'; c.fillText(d.name, x + 14, y); x += tw + 10;
+  }
+  // gauges
+  const g = S.chain.filter(p => p.expr.src !== 'none' && p.on && !S.bypass).slice(0, 3);
+  g.forEach((p, i) => {
+    const gx = W - 70 - i * 64, top = 160, bh = H - 420, v = live[p.id] ?? 0;
+    c.fillStyle = '#000a'; c.beginPath(); c.roundRect(gx, top, 36, bh, 18); c.fill();
+    c.fillStyle = PEDALS[p.type].color; c.beginPath(); c.roundRect(gx, top + bh * (1 - v), 36, bh * v, 18); c.fill();
+    c.font = '900 34px "Big Shoulders Display",sans-serif'; c.fillText(Math.round(v * 127), gx - 4, top + bh + 44);
+  });
+  const ls = eng.loopState?.state;
+  if (ls && ls !== 'empty') { c.fillStyle = ls === 'rec' ? '#ff3b3b' : '#fff'; c.font = '700 30px "IBM Plex Sans",sans-serif'; c.fillText('⟳ ' + loopLabel(ls), 36, 150); }
+  const t = $('toast'); if (t.classList.contains('show')) { c.font = '900 64px "Big Shoulders Display",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(t.textContent, W / 2, H * 0.45); c.textAlign = 'start'; }
+}
+
+// ---------- recorder ----------
+$('btnRec').onclick = async () => {
+  if (!running) return toast('Önce Başlat');
+  if (!rec.on) {
+    try { rec.start(eng.recDest.stream); } catch (e) { return toast('Kayıt desteklenmiyor'); }
+    $('btnRec').classList.add('on'); $('recbar').classList.add('show'); return;
+  }
+  const blob = await rec.stop(); $('btnRec').classList.remove('on'); $('recbar').classList.remove('show');
+  if (!blob) return;
+  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', name = `el-pedali-${new Date().toLocaleString('sv').replace(/[: ]/g, '-')}.${ext}`;
+  const url = URL.createObjectURL(blob);
+  $('recVideo').src = url; $('recDl').href = url; $('recDl').download = name;
+  $('recInfo').textContent = `${(blob.size / 1e6).toFixed(1)} MB · ${ext.toUpperCase()} · 720×1280` + (ext === 'webm' ? ' · Instagram için MP4 gerekirse CapCut ile dönüştür.' : ' · Reels için hazır.');
+  $('recShare').onclick = async () => {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'El Pedalı' }); } catch {} }
+    else toast('Paylaşım yok, İndir’i kullan');
+  };
+  $('recDlg').showModal();
+};
+$('recClose').onclick = () => $('recDlg').close();
+
+// ---------- main loop ----------
+let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0;
+function loop(now) {
+  if (video.readyState >= 2 && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    let res = {}; try { res = lmk.detectForVideo(video, now); } catch {}
+    hands.update(res, mirrored(), now);
+    drawStage();
+    const n = hands.lms.length;
+    $('stHands').innerHTML = n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok';
+    frames++;
+    if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps'; frames = 0; fpsT = now; }
+  }
+  // expressions → pedals
+  S.chain.forEach((c, i) => {
+    if (c.expr.src === 'none') return;
+    let v = hands.val[c.expr.src]; if (v == null) return;
+    if (c.expr.inv) v = 1 - v;
+    if (live[c.id] !== undefined && Math.abs(live[c.id] - v) < 0.001) return;
+    live[c.id] = v;
+    const p = PEDALS[c.type].params[c.expr.param]; if (!p || p.opts) return;
+    const val = scale(p, v); eng.setParam(i, c.expr.param, val);
+    const card = $('chain').children[i];
+    const inp = card?.querySelector(`input[data-k="${c.expr.param}"]`); if (inp) inp.value = v;
+    const out = card?.querySelector(`[data-out="${c.expr.param}"]`); if (out) out.textContent = fmt(p, val);
+    const gg = document.querySelector(`[data-g="${c.id}"]`); if (gg) { gg.querySelector('i').style.height = v * 100 + '%'; gg.querySelector('b').textContent = Math.round(v * 127); }
+  });
+  if (midi.out) for (const m of S.midi.map) { const v = hands.val[m.src]; if (v != null) midi.cc(S.midi.ch, m.cc, v * 127); }
+  if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
+  tunerTick(now);
+  if (rec.on) { rec.frame(video, mirrored(), drawRecOverlay); const s = Math.floor(rec.seconds); $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  if (now - latT > 2000) { latT = now; showLat(); }
+  requestAnimationFrame(loop);
+}

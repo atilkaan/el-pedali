@@ -8,7 +8,35 @@ Elinin hareketi 0–127 arası bir değere dönüşür. Bu değer iki şekilde k
 
 El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü hiçbir yere gönderilmez.
 
-## Hareket türleri
+
+## 🆕 Stüdyo (v2) — `web/studio/`
+
+Telefonda ve bilgisayarda çalışan tam sürüm: **https://atilkaan.github.io/el-pedali/**
+Android Chrome'da menü → **Ana ekrana ekle** ile uygulama gibi kurulur.
+
+- **11 pedal:** Wah, Whammy (oktav/5li kaydırma), Drive, Chorus, Flanger, Phaser, Tremolo, Filtre, Volume, Delay, Reverb.
+  - Pedalları ↑↓ ile sıralayıp aç/kapatabilirsin.
+  - Her pedalın herhangi bir ayarını bir el hareketine bağlayabilirsin.
+- **İki el = iki pedal + XY:**
+  - Her elin yüksekliği, sağ-sol konumu, çimdiği, yatırması ve açıklığı ayrı ayrı kontrol kaynağı olur.
+  - Örnek: yükseklik wah'a, sağ-sol hareketi delay karışımına bağlanır.
+- **Hareketle footswitch (varsayılan sol el):**
+  - ✊ yumruk = efekt aç/kapa
+  - 1-2-3 parmak = Preset 1-2-3 (Temiz / Crunch / Lead)
+  - 4 parmak = looper
+- **Looper:** Kayıt, döngü, overdub, geri al, sil. Davul çalıyorsa döngü uzunluğu vuruşa oturur.
+- **Davul makinesi:**
+  - Ritimler: Rock, Funk, Shuffle, Yarım tempo, Dans, Metronom.
+  - Tempoyu tap ile belirleyebilirsin; delay tempoya senkron çalışır.
+- **Akort aleti:** Standart akort (E A D G B E).
+- **Reels kaydı:** ● tuşu 720×1280 dikey video kaydeder (kamera + el iskeleti + pedallar + efektli ses). Video MP4 olarak çıkar; Paylaş ile doğrudan Instagram'a atılır.
+- **MIDI:** Android Chrome'da USB MIDI ile pedalboard'a bağlanır. Her el kaynağını istediğin CC'ye atayabilirsin.
+  - Yumruk = CC 80
+  - Preset = Program Change
+  - Looper = CC 81
+- **Ses girişi:** USB-C ses kartı seçilebilir. Giriş kazancı ayarlanır ve gecikme göstergesi var.
+
+## Hareket türleri (v1)
 
 | Hareket | Ne yapıyorsun |
 |---|---|
