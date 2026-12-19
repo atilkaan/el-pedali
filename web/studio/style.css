@@ -148,3 +148,5 @@ textarea{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;background:#
 .chrow.on{background:#ff6b1a1c;border-left-color:var(--pedal)}
 .chl{color:var(--pedal);font-weight:700;min-height:1.25em}.chl b{cursor:pointer;border-radius:4px}.chl b.now{background:var(--pedal);color:#1a0c02}
 .chy{color:var(--ink)}.chsec{height:.9em;color:var(--dim);font-size:.7em}
+
+.bmk{display:inline-block;background:var(--pedal);color:#1a0c02;font-weight:700;padding:8px 12px;border-radius:10px;text-decoration:none;margin:4px 0}

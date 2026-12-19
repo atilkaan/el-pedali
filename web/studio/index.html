@@ -104,6 +104,10 @@
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
         <div class="row"><button class="big2" id="chFetch">Akorları ve sözleri çek</button><button id="chDel" class="warn">Seçili şarkıyı sil</button></div>
         <p class="small" id="chFetchMsg">Linki yapıştır: şarkı adı, ton, akorlar ve sözler sayfadan alınır.</p>
+        <details id="chBmBox">
+          <summary>Link çalışmıyorsa: yer imi yöntemi (en güvenilir)</summary>
+          <p class="small">1) Bu düğmeyi yer imleri çubuğuna sürükle: <a id="chBm" class="bmk" href="#">🎸 El Pedalı’na ekle</a><br>2) Akor sayfasını aç, bu yer imine tıkla. Şarkı, sayfadan doğrudan uygulamaya gelir (ara servis gerekmez).</p>
+        </details>
         <details id="chManual">
           <summary>Çekilemezse: metni elle yapıştır</summary>
           <div class="row"><label>Şarkı adı <input type="text" id="chTitle"></label><label>Sanatçı <input type="text" id="chArtist"></label><label>Orijinal ton (boşsa otomatik) <input type="text" id="chKeyIn" placeholder="Em"></label></div>

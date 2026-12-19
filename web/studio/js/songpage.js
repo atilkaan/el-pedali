@@ -17,16 +17,21 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   const soloName = sym => { const s = sounding(sym); if (parseChord(s)) return s; const c = splitChord(s); return c ? c.root + (isMinor(s) ? 'm' : '') : s; };
 
   // ---------- link → chord sheet ----------
-  const PROXIES = [u => u, u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), u => 'https://corsproxy.io/?url=' + encodeURIComponent(u), u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)];
+  // Direct fetch rarely works (no CORS header on the site). r.jina.ai can return the raw HTML with CORS enabled.
+  const PROXIES = [
+    { n: 'doğrudan', f: (u, signal) => fetch(u, { credentials: 'omit', signal }) },
+    { n: 'r.jina.ai', f: (u, signal) => fetch('https://r.jina.ai/' + u, { credentials: 'omit', signal, headers: { 'X-Return-Format': 'html' } }) },
+    { n: 'allorigins', f: (u, signal) => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { credentials: 'omit', signal }) },
+  ];
   async function fetchHtml(url, onTry) {
     let last = '';
     for (let i = 0; i < PROXIES.length; i++) {
-      onTry?.(i);
-      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+      onTry?.(i, PROXIES[i].n);
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
       try {
-        const r = await fetch(PROXIES[i](url), { signal: ac.signal, credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-        const h = await r.text(); if (/<pre[\s>]/i.test(h)) return h; last = 'sayfada akor bulunamadı';
-      } catch (e) { last = e.name === 'AbortError' ? 'zaman aşımı' : e.message; } finally { clearTimeout(t); }
+        const r = await PROXIES[i].f(url, ac.signal); if (!r.ok) throw new Error(PROXIES[i].n + ' HTTP ' + r.status);
+        const h = await r.text(); if (/<pre[\s>]/i.test(h)) return h; last = PROXIES[i].n + ': sayfada akor bulunamadı';
+      } catch (e) { last = e.name === 'AbortError' ? PROXIES[i].n + ' zaman aşımı' : e.name === 'TypeError' ? PROXIES[i].n + ' ulaşılamadı' : e.message; } finally { clearTimeout(t); }
     }
     throw new Error(last);
   }
@@ -34,19 +39,29 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     html = html.replace(/<br\s*\/?>[ \t]*\r?\n?/gi, '\n');
     const d = new DOMParser().parseFromString(html, 'text/html'), pres = [...d.querySelectorAll('pre')];
     const pre = d.querySelector('pre.chords') || pres.sort((a, b) => b.textContent.length - a.textContent.length)[0]; if (!pre) return null;
-    let name = (d.querySelector('meta[property="og:title"]')?.content || d.title || '').replace(/\s*[-–|]\s*(akor|akorları|chords?)\b.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim(), artist = '', title = name;
-    const m = /^(.+?)\s+[-–]\s+(.+)$/.exec(name); if (m) { artist = m[1]; title = m[2]; }
-    return { title, artist, text: pre.textContent.replace(/\r/g, ''), key: pre.dataset.key || '' };
+    return { ...splitTitle(d.querySelector('meta[property="og:title"]')?.content || d.title || ''), text: pre.textContent.replace(/\r/g, ''), key: pre.dataset.key || '' };
+  }
+  function splitTitle(raw) {
+    const name = raw.replace(/\s*[-–|]\s*(akor|akorları|chords?)\b.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim(), m = /^(.+?)\s+[-–]\s+(.+)$/.exec(name);
+    return m ? { artist: m[1], title: m[2] } : { artist: '', title: name };
+  }
+  // Bookmarklet: runs on the chord page, sends title + chord text to this app through the URL hash.
+  const appUrl = () => location.origin + location.pathname;
+  const bookmarklet = () => `javascript:(()=>{var p=document.querySelector('pre.chords')||document.querySelector('pre');if(!p){alert('Bu sayfada akor bulunamadı');return}var d={t:document.title,k:p.dataset.key||'',x:p.innerText};window.open(${JSON.stringify(appUrl())}+'#song='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(d))))))})()`;
+  function importHash() {
+    const m = /^#song=(.+)$/.exec(location.hash); if (!m) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    try { const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))), t = splitTitle(d.t || ''); return addSong(t.title, t.artist, d.x, d.k); } catch { toast('Yer imi verisi okunamadı'); return null; }
   }
   async function addFromUrl() {
     const url = $('chUrl').value.trim(), msg = $('chFetchMsg'); if (!/^https?:\/\//i.test(url)) { msg.textContent = 'Geçerli bir link yapıştır (https://…).'; return; }
     $('chFetch').disabled = true;
     try {
-      const html = await fetchHtml(url, i => { msg.textContent = i ? `Doğrudan çekilemedi, ara servis ${i}/${PROXIES.length - 1} deneniyor…` : 'Sayfa çekiliyor…'; });
+      const html = await fetchHtml(url, (i, n) => { msg.textContent = i ? `Doğrudan çekilemedi, ${n} deneniyor…` : 'Sayfa çekiliyor…'; });
       const x = extractSheet(html); if (!x) throw new Error('akor metni bulunamadı');
       const s = addSong(x.title, x.artist, x.text, x.key); if (!s) throw new Error('akor bulunamadı');
       $('chUrl').value = ''; msg.textContent = `Eklendi: ${s.title} — ton ${s.key}`; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);
-    } catch (e) { msg.textContent = `Çekilemedi (${e.message}). Aşağıdaki “elle yapıştır” kutusunu kullanabilirsin.`; $('chManual').open = true; }
+    } catch (e) { msg.textContent = `Çekilemedi (${e.message}). Aşağıdaki “elle yapıştır” kutusunu kullanabilirsin.`; $('chBmBox').open = true; $('chManual').open = true; }
     $('chFetch').disabled = false;
   }
   $('chFetch').onclick = addFromUrl; $('chUrl').onkeydown = e => { if (e.key === 'Enter') addFromUrl(); };
@@ -162,7 +177,9 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   };
   $('chDel').onclick = () => { if (!song || !confirm(`“${song.title}” silinsin mi?`)) return; lib = lib.filter(s => s.id !== song.id); persist(); play(false); open(lib[0]?.id); };
 
-  renderLib(); open(S.chart.id || lib[0]?.id);
+  $('chBm').href = bookmarklet();
+  const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-t=chart]')?.click(), 0); }
+  renderLib(); open(S.chart.id || lib[0]?.id); if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
   return {
     frame,
     onGesture(lab, g) { if (S.tab !== 'chart') return false; if (g === 'fist') { play(!playing); toast(playing ? 'Başladı' : 'Durdu'); return true; } return false; },
