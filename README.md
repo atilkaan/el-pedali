@@ -1,7 +1,6 @@
 # El Pedalı 🎸✋
 
-Kameradaki elini gitar için **ekspresyon pedalına** çevirir. Bu, @teodoro.verdossi'nin reel'indeki fikrin aynısı ("using my hand as an expression pedal", Python + MIDI).
-
+Kameradaki elini gitar için **ekspresyon pedalına** çevirir. 
 Elinin hareketi 0–127 arası bir değere dönüşür. Bu değer iki şekilde kullanılabilir:
 - **Doğrudan ses:** Web sürümü gitar sesine wah, volume, filtre ya da delay uygular.
 - **MIDI CC:** Değer DAW'ına, amp sim eklentine (Neural DSP, Guitar Rig, AmpliTube…) ya da MIDI destekli pedalboard'una gönderilir.
