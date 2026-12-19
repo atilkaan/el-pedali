@@ -367,7 +367,7 @@ $('btnRec').onclick = async () => {
 $('recClose').onclick = () => $('recDlg').close();
 
 // ---------- main loop ----------
-let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0;
+let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0, idleT = 0;
 function loop(now) {
   if (video.readyState >= 2 && video.currentTime !== lastT) {
     lastT = video.currentTime;
@@ -378,7 +378,7 @@ function loop(now) {
     $('stHands').innerHTML = n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok';
     frames++;
     if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps'; frames = 0; fpsT = now; }
-  }
+  } else if (video.readyState < 2 && now - idleT > 60) { idleT = now; drawStage(); } // no camera frames: still draw the overlays (keyboard, pads, solo lines)
   // expressions → pedals
   S.chain.forEach((c, i) => {
     if (c.expr.src === 'none') return;

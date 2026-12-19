@@ -150,3 +150,4 @@ textarea{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;background:#
 .chy{color:var(--ink)}.chsec{height:.9em;color:var(--dim);font-size:.7em}
 
 .bmk{display:inline-block;background:var(--pedal);color:#1a0c02;font-weight:700;padding:8px 12px;border-radius:10px;text-decoration:none;margin:4px 0}
+#btnFull{position:relative;z-index:5}

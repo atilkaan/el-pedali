@@ -119,7 +119,13 @@ export function initPerform(ctx) {
   $('sgStop').onclick = () => player?.stop(true);
   $('sgPrev').onclick = () => player?.step(-1, $('sgQuant').value); $('sgNext').onclick = () => player?.step(1, $('sgQuant').value);
   $('sgLoop').onchange = e => { if (player) player.loopSec = e.target.checked; };
-  $('panic').onclick = () => panic(); $('fsBtn').onclick = () => document.documentElement.requestFullscreen?.().catch(() => toast('Tam ekran yok'));
+  $('panic').onclick = () => panic(); const toggleFs = () => {
+    if (document.fullscreenElement) return document.exitFullscreen?.();
+    const el = document.documentElement; if (!el.requestFullscreen) return toast('Bu tarayıcı tam ekranı desteklemiyor');
+    el.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Tam ekran açılamadı'));
+  };
+  $('fsBtn').onclick = $('btnFull').onclick = toggleFs;
+  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btnFull').textContent = on ? '✕' : '⛶'; $('btnFull').setAttribute('aria-label', on ? 'Tam ekrandan çık' : 'Tam ekran'); $('fsBtn').textContent = on ? 'Tam ekrandan çık' : 'Tam ekran'; });
 
   function sceneFrame() {
     if (!player) return; player.tick();
