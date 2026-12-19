@@ -1,0 +1,308 @@
+// Live-performance features: Sahne (song stems + sections), Pad (samples) and Solo (chord synth).
+import { putFile, delFile } from './store.js';
+import { SongPlayer, detectTempo } from './stage.js';
+import { PadBank } from './pads.js';
+import { SoloSynth, parseProg, noteSet, midiName, SOUND_NAMES } from './solo.js';
+
+const PAD_KEYS = 'qwerasdf';
+const SEC_NAMES = ['İntro', 'Kıta', 'Nakarat', 'Köprü', 'Solo', 'Nakarat 2', 'Outro'];
+
+export function initPerform(ctx) {
+  const { S, save, eng, hands, toast, $, esc } = ctx;
+  let uid = Date.now();
+  const nid = p => p + (uid++).toString(36);
+  const newSong = () => ({ id: nid('s'), name: 'Yeni şarkı', bpm: 120, beats: 4, offset: 0, stems: [], sections: [] });
+  S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
+  if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
+  S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
+  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, ...S.solo };
+  const song = () => S.songs.find(s => s.id === S.song);
+  const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const info = t => { $('sgInfo').textContent = t; };
+  let player = null, pads = null, synth = null;
+
+  // ================= SAHNE =================
+  const renderSongSel = () => { $('songSel').innerHTML = S.songs.map(s => `<option value="${esc(s.id)}"${s.id === S.song ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); };
+  const sortedSecs = () => [...song().sections].sort((a, b) => a.bar - b.bar);
+  let secKey = '';
+  function renderSections() {
+    const secs = sortedSecs();
+    $('sgSections').innerHTML = secs.map((s, i) => `<button data-j="${i}"><b>${i + 1}</b> ${esc(s.name)}<small>ölçü ${s.bar}</small></button>`).join('') || '<p class="small">Henüz bölüm yok. “Şarkı ayarları” içinden ekle ya da otomatik böl.</p>';
+    secKey = '';
+  }
+  function renderMixer() {
+    $('sgStems').innerHTML = song().stems.map((s, i) => `<div class="mx" data-i="${i}"><span class="nm">${esc(s.name)}</span><input type="range" min="0" max="1.5" step="0.01" value="${s.vol}" data-f="vol" aria-label="${esc(s.name)} ses seviyesi"><button data-f="mute" class="${s.mute ? 'warn' : ''}" aria-label="Sustur">M</button><button data-f="solo" class="${s.solo ? 'on' : ''}" aria-label="Solo">S</button></div>`).join('') || '<p class="small">Stem yok. Aşağıdaki “Şarkı ayarları”ndan yükle.</p>';
+  }
+  function renderSetup() {
+    const sg = song();
+    $('sgName').value = sg.name; $('sgBpm').value = sg.bpm; $('sgOffset').value = (+sg.offset).toFixed(2); $('sgBeats').value = sg.beats;
+    $('sgStemList').innerHTML = sg.stems.map((s, i) => `<div class="mm" data-i="${i}"><input type="text" value="${esc(s.name)}" data-f="name" aria-label="Stem adı"><button data-f="del" aria-label="Sil">✕</button></div>`).join('');
+    $('sgSecList').innerHTML = sg.sections.map((s, i) => `<div class="mm" data-i="${i}"><input type="text" value="${esc(s.name)}" data-f="sname" aria-label="Bölüm adı"><input type="number" min="1" value="${s.bar}" data-f="sbar" aria-label="Başlangıç ölçüsü"><button data-f="sdel" aria-label="Sil">✕</button></div>`).join('');
+  }
+  const renderScene = () => { renderSongSel(); renderSections(); renderMixer(); renderSetup(); };
+
+  async function reload() {
+    if (!eng.ac || !player) return;
+    try { await player.load(song(), (i, n, name) => info(`Çözülüyor ${i + 1}/${n}: ${name}`)); info(song().stems.length ? `${song().stems.length} stem hazır · ${fmtT(player.duration)}` : 'Stem yok'); }
+    catch (e) { info('Yüklenemedi: ' + (e.message || e)); }
+  }
+  async function addFiles(files) {
+    const list = [...files].filter(f => f.type.startsWith('audio') || /\.(wav|mp3|ogg|m4a|flac|aac|opus)$/i.test(f.name));
+    if (!list.length) return toast('Ses dosyası seç');
+    const sg = song(); info('Kaydediliyor…');
+    for (const f of list.sort((a, b) => a.name.localeCompare(b.name))) {
+      const id = nid('f'); await putFile(id, f, f.name);
+      sg.stems.push({ fileId: id, name: f.name.replace(/\.[^.]+$/, ''), vol: 1, mute: false, solo: false });
+    }
+    save(); renderMixer(); renderSetup();
+    if (eng.ac) await reload(); else info('Dosyalar kaydedildi. Başlat’a basınca yüklenir.');
+  }
+  $('sgFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  const drop = $('sgDrop');
+  for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); });
+  for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); });
+  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+  $('songSel').onchange = async e => { player?.stop(true); S.song = e.target.value; save(); renderScene(); await reload(); };
+  $('songNew').onclick = async () => { const s = newSong(); S.songs.push(s); S.song = s.id; save(); player?.stop(true); renderScene(); await reload(); $('sgSetup').open = true; };
+  $('songDel').onclick = async () => {
+    if (S.songs.length < 2 && !song().stems.length) return;
+    if (!confirm(`“${song().name}” silinsin mi?`)) return;
+    for (const st of song().stems) await delFile(st.fileId);
+    S.songs = S.songs.filter(s => s.id !== S.song); if (!S.songs.length) S.songs.push(newSong());
+    S.song = S.songs[0].id; save(); player?.stop(true); renderScene(); await reload();
+  };
+  $('sgName').onchange = e => { song().name = e.target.value || 'Şarkı'; save(); renderSongSel(); };
+  const setBpm = v => { song().bpm = Math.max(40, Math.min(240, +v || 120)); $('sgBpm').value = song().bpm; save(); };
+  $('sgBpm').onchange = e => setBpm(e.target.value);
+  $('sgHalf').onclick = () => setBpm(song().bpm / 2); $('sgDouble').onclick = () => setBpm(song().bpm * 2);
+  $('sgBeats').onchange = e => { song().beats = Math.max(2, Math.min(12, +e.target.value || 4)); save(); };
+  $('sgOffset').onchange = e => { song().offset = Math.max(0, +e.target.value || 0); save(); };
+  $('sgOffNow').onclick = () => { if (!player) return toast('Önce Başlat'); song().offset = player.pos(); $('sgOffset').value = song().offset.toFixed(2); save(); toast('1. vuruş burası'); };
+  $('sgDetect').onclick = () => {
+    if (!player?.stems.length) return toast('Önce stem yükle ve Başlat’a bas');
+    const i = song().stems.findIndex(s => /drum|davul|perc|beat|kick|click/i.test(s.name));
+    const r = detectTempo(player.stems[i >= 0 ? i : 0].buf); setBpm(r.bpm); song().offset = r.offset; $('sgOffset').value = r.offset.toFixed(2); save();
+    info(`Tahmin: ${r.bpm} BPM · ilk vuruş ${r.offset.toFixed(2)} sn (yanlışsa ½ / ×2 ile düzelt)`);
+  };
+  $('sgAuto').onclick = () => {
+    const sg = song(), n = Math.max(1, +$('sgAutoBars').value || 8); if (!player?.duration) return toast('Önce stem yükle ve Başlat’a bas');
+    const total = Math.floor(player.barAt(player.duration) - 1e-6); sg.sections = [];
+    for (let b = 1, k = 0; b <= total; b += n, k++) sg.sections.push({ name: SEC_NAMES[k] || 'Bölüm ' + (k + 1), bar: b });
+    save(); renderSections(); renderSetup();
+  };
+  $('sgSecAdd').onclick = () => {
+    const sg = song(), bar = player ? Math.max(1, Math.round(player.barAt(player.pos()))) : 1;
+    sg.sections.push({ name: SEC_NAMES[sg.sections.length] || 'Bölüm ' + (sg.sections.length + 1), bar }); save(); renderSections(); renderSetup();
+  };
+  $('sgStemList').addEventListener('input', e => { const i = +e.target.closest('.mm').dataset.i; if (e.target.dataset.f === 'name') { song().stems[i].name = e.target.value; save(); renderMixer(); } });
+  $('sgStemList').addEventListener('click', async e => {
+    if (e.target.dataset.f !== 'del') return; const i = +e.target.closest('.mm').dataset.i, st = song().stems[i];
+    if (!confirm(`“${st.name}” silinsin mi?`)) return; await delFile(st.fileId); song().stems.splice(i, 1); save(); renderMixer(); renderSetup(); await reload();
+  });
+  $('sgSecList').addEventListener('input', e => {
+    const i = +e.target.closest('.mm').dataset.i, f = e.target.dataset.f, s = song().sections[i];
+    if (f === 'sname') s.name = e.target.value; if (f === 'sbar') s.bar = Math.max(1, +e.target.value || 1);
+    save(); if (f === 'sname') { const b = $('sgSections').children[sortedSecs().indexOf(s)]; if (b) b.innerHTML = `<b>${sortedSecs().indexOf(s) + 1}</b> ${esc(s.name)}<small>ölçü ${s.bar}</small>`; }
+  });
+  $('sgSecList').addEventListener('change', e => { if (e.target.dataset.f === 'sbar') renderSections(); });
+  $('sgSecList').addEventListener('click', e => { if (e.target.dataset.f === 'sdel') { song().sections.splice(+e.target.closest('.mm').dataset.i, 1); save(); renderSections(); renderSetup(); } });
+  $('sgSections').onclick = e => { const b = e.target.closest('button'); if (b && player) player.jump(+b.dataset.j, $('sgQuant').value); else if (b) toast('Önce Başlat'); };
+  $('sgStems').addEventListener('input', e => { if (e.target.dataset.f !== 'vol') return; const i = +e.target.closest('.mx').dataset.i; song().stems[i].vol = +e.target.value; player?.applyMix(); save(); });
+  $('sgStems').addEventListener('click', e => {
+    const f = e.target.dataset.f; if (f !== 'mute' && f !== 'solo') return;
+    const i = +e.target.closest('.mx').dataset.i, st = song().stems[i]; st[f] = !st[f]; player?.applyMix(); save(); renderMixer();
+  });
+  $('sgPlay').onclick = () => player ? player.toggle() : toast('Önce Başlat');
+  $('sgStop').onclick = () => player?.stop(true);
+  $('sgPrev').onclick = () => player?.step(-1, $('sgQuant').value); $('sgNext').onclick = () => player?.step(1, $('sgQuant').value);
+  $('sgLoop').onchange = e => { if (player) player.loopSec = e.target.checked; };
+  $('panic').onclick = () => panic(); $('fsBtn').onclick = () => document.documentElement.requestFullscreen?.().catch(() => toast('Tam ekran yok'));
+
+  function sceneFrame() {
+    if (!player) return; player.tick();
+    const p = player.pos(), idx = player.sectionAt(p), q = player.queued?.i ?? -1, bar = Math.max(1, Math.floor(player.barAt(p)));
+    $('sgTime').textContent = `${fmtT(p)} / ${fmtT(player.duration)} · ölçü ${bar}`;
+    const key = `${idx}|${q}`;
+    if (key !== secKey) { secKey = key; [...$('sgSections').children].forEach((b, i) => { b.classList.toggle('sel', i === idx); b.classList.toggle('q', i === q); }); }
+  }
+
+  // ================= PAD =================
+  let selPad = 0; const hitFlash = [];
+  function renderPads() {
+    $('padGrid').innerHTML = S.pads.map((p, i) => `<button class="pad ${pads?.act[i] ? 'on' : ''} ${i === selPad ? 'sel' : ''}" data-i="${i}"><kbd>${PAD_KEYS[i].toUpperCase()}</kbd><b>${esc(p.name || 'Boş')}</b><small>${p.mode === 'loop' ? '⟳ döngü' : '▶ tek vuruş'}${p.quant && p.quant !== 'off' ? ' · ' + (p.quant === 'bar' ? 'ölçüye' : 'vuruşa') : ''}</small></button>`).join('');
+    const p = S.pads[selPad];
+    $('padSel').textContent = `Pad ${selPad + 1}${p.name ? ' · ' + p.name : ''}`;
+    $('padMode').value = p.mode; $('padQuant').value = p.quant; $('padVol').value = p.vol; $('padFx').checked = p.fx;
+  }
+  async function loadPad(i, file) {
+    if (!file) return; const p = S.pads[i], id = nid('f'); await putFile(id, file, file.name);
+    if (p.fileId) await delFile(p.fileId); p.fileId = id; p.name = file.name.replace(/\.[^.]+$/, ''); save(); renderPads(); toast(`Pad ${i + 1}: ${p.name}`);
+  }
+  function hitPad(i) { selPad = i; pads?.trigger(i).catch(e => toast(e.message || 'Çalınamadı')); hitFlash[i] = performance.now(); renderPads(); }
+  $('padGrid').addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); if (b) hitPad(+b.dataset.i); });
+  $('padGrid').addEventListener('dragover', e => e.preventDefault());
+  $('padGrid').addEventListener('drop', e => { e.preventDefault(); const b = e.target.closest('.pad'); if (b) { selPad = +b.dataset.i; loadPad(selPad, e.dataTransfer.files[0]); } });
+  $('padFile').onchange = e => { loadPad(selPad, e.target.files[0]); e.target.value = ''; };
+  $('padMode').onchange = e => { S.pads[selPad].mode = e.target.value; save(); renderPads(); };
+  $('padQuant').onchange = e => { S.pads[selPad].quant = e.target.value; save(); renderPads(); };
+  $('padVol').oninput = e => { S.pads[selPad].vol = +e.target.value; pads?.setVol(selPad, S.pads[selPad].vol); save(); };
+  $('padFx').onchange = e => { S.pads[selPad].fx = e.target.checked; pads?.gain(selPad); save(); };
+  $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
+
+  // ================= SOLO =================
+  let prog = [], notes = [], strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
+  const rebuildNotes = () => {
+    prog = parseProg(S.solo.prog); S.solo.cur = Math.max(0, Math.min(S.solo.cur, prog.length - 1));
+    notes = prog.length ? noteSet(prog[S.solo.cur], S.solo.set, S.solo.base, S.solo.oct) : [];
+  };
+  function renderChords() {
+    $('soChords').innerHTML = prog.map((c, i) => `<button data-c="${i}" class="${i === S.solo.cur ? 'sel' : ''}"><small>${i + 1}</small>${esc(c.name)}</button>`).join('') || '<p class="small">Geçerli akor yok. Örnek: Am F C G</p>';
+    const bad = S.solo.prog.split(/[\s,|]+/).filter(Boolean).length - prog.length;
+    $('soInfo2').textContent = bad > 0 ? `${bad} akor anlaşılamadı (örn. Am, F#m7, Cmaj7, Dsus4, E7).` : `${notes.length} nota · ${prog[S.solo.cur] ? [...new Set(notes.slice(0, 12).map(n => midiName(n).replace(/\d/g, '')))].join(' ') : ''}`;
+  }
+  function selectChord(i, user = true) {
+    if (!prog[i]) return; S.solo.cur = i; rebuildNotes(); renderChords(); save();
+    if (!synth || S.tab !== 'solo') return;
+    if (S.solo.pad) synth.chordOn(prog[i]);
+    else if (user) { synth.chordOn(prog[i]); setTimeout(() => { if (!S.solo.pad) synth.chordOff(); }, 1100); }
+  }
+  const bind = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.solo[key]; else el.value = S.solo[key]; el.oninput = el.onchange = () => { S.solo[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); after?.(); }; };
+  $('soSound').innerHTML = Object.entries(SOUND_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('soProg').value = S.solo.prog; $('soProg').onchange = e => { S.solo.prog = e.target.value; S.solo.cur = 0; rebuildNotes(); renderChords(); save(); };
+  bind('soSet', 'set', v => v, () => { rebuildNotes(); renderChords(); });
+  bind('soSound', 'sound', v => v, () => synth?.build(S.solo.sound));
+  bind('soSlide', 'slide', Number); bind('soFree', 'free');
+  bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
+  bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
+  bind('soGate', 'gate');
+  bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
+  bind('soFx', 'viaFx', v => v, () => routeSynth());
+  bind('soBars', 'bars', Number, () => { soloT0 = eng.ac?.currentTime ?? 0; });
+  bind('soLevel', 'level', Number, () => { if (synth) synth.out.gain.value = S.solo.level; });
+  $('soChords').onclick = e => { const b = e.target.closest('button'); if (b) selectChord(+b.dataset.c); };
+  function routeSynth() { if (!synth) return; synth.out.disconnect(); synth.out.connect(S.solo.viaFx ? eng.chainIn : eng.master); }
+  const sc = $('soStrip');
+  const stripXY = e => { const r = sc.getBoundingClientRect(); strip.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); strip.y = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)); };
+  sc.addEventListener('pointerdown', e => { sc.setPointerCapture(e.pointerId); stripXY(e); strip.on = true; });
+  sc.addEventListener('pointermove', e => { if (strip.on) stripXY(e); });
+  for (const ev of ['pointerup', 'pointercancel']) sc.addEventListener(ev, () => { strip.on = false; });
+
+  function soloFrame(now) {
+    if (!synth) return;
+    if (S.tab !== 'solo') { if (wasActive) { synth.silence(); wasActive = false; } return; }
+    if (!wasActive) { wasActive = true; soloT0 = eng.ac.currentTime; if (S.solo.pad && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); rebuildNotes(); renderChords(); }
+    if (S.solo.bars > 0 && prog.length > 1) {
+      const bars = player?.playing ? Math.floor(Math.max(0, player.barAt(player.pos()) - 1) / S.solo.bars)
+        : Math.floor((eng.ac.currentTime - soloT0) / (4 * 60 / eng.bpm * S.solo.bars));
+      const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
+    }
+    if (!notes.length) return;
+    let x = 0.5, y = 0.6, tilt = 0.5, gate = false, vib = 0;
+    if (strip.on) { x = strip.x; y = strip.y; gate = true; }
+    else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
+    else if (hands.seen.A) {
+      x = hands.val['A.x'] ?? 0.5; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
+      if (S.solo.gate === 'visible') gate = true;
+      else { const pr = hands.raw['A.pinch']; if (!gateOn && pr < 0.35) gateOn = true; else if (gateOn && pr > 0.55) gateOn = false; gate = gateOn; }
+      vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
+    } else gateOn = false;
+    x = Math.max(0, Math.min(1, x)); soloX = x;
+    const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
+    const cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo), step = notes[Math.round(idx)];
+    synth.glide = 0.006 + S.solo.slide * 0.14;
+    synth.update(S.solo.free ? cont : step, y, vib, gate);
+    const txt = `${midiName(Math.round(S.solo.free ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
+    if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
+    drawStrip();
+  }
+  function drawStrip() {
+    const dpr = Math.min(2, devicePixelRatio || 1), w = sc.width = sc.clientWidth * dpr, h = sc.height = sc.clientHeight * dpr, c = sc.getContext('2d');
+    c.clearRect(0, 0, w, h); const ch = prog[S.solo.cur]; if (!ch) return;
+    notes.forEach((n, i) => {
+      const x = (notes.length > 1 ? i / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, tone = ch.iv.some(v => (ch.root + v) % 12 === n % 12), root = n % 12 === ch.root;
+      c.fillStyle = root ? '#ff6b1a' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, 24 * dpr, (root ? 4 : 2) * dpr, h - 24 * dpr);
+      c.font = `600 ${11 * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, 16 * dpr);
+    });
+    const cx = soloX * (w - 40 * dpr) + 20 * dpr; c.fillStyle = '#5be37d'; c.fillRect(cx - 2 * dpr, 0, 4 * dpr, h);
+  }
+
+  // ================= gestures / keys / panic =================
+  function onGesture(lab, g) {
+    if (S.tab === 'scene') {
+      if (g === 'fist') { player?.toggle(); toast(player?.playing ? 'Çalıyor' : 'Durdu'); return true; }
+      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null) { player?.jump(i, $('sgQuant').value); toast(`Bölüm ${i + 1}`); return true; }
+    }
+    if (S.tab === 'solo') {
+      if (g === 'fist') { S.solo.pad = !S.solo.pad; $('soPad').checked = S.solo.pad; if (S.solo.pad && prog[S.solo.cur]) synth?.chordOn(prog[S.solo.cur]); else synth?.chordOff(); toast('Akor pedi ' + (S.solo.pad ? 'AÇIK' : 'KAPALI')); save(); return true; }
+      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null && prog[i]) { selectChord(i); toast(prog[i].name); return true; }
+    }
+    return false;
+  }
+  function panic() {
+    player?.stop(); pads?.panic(); synth?.silence(); eng.drums?.stop(); eng.loop('stop');
+    $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('PANİK'); try { navigator.vibrate?.(60); } catch {}
+  }
+  addEventListener('keydown', e => {
+    if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') return panic();
+    if (e.repeat) return; const k = e.key.toLowerCase();
+    if (S.tab === 'scene') {
+      if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); player?.toggle(); }
+      else if (/^[1-9]$/.test(k)) player?.jump(+k - 1, $('sgQuant').value);
+      else if (e.key === 'ArrowRight') player?.step(1, $('sgQuant').value); else if (e.key === 'ArrowLeft') player?.step(-1, $('sgQuant').value);
+    } else if (S.tab === 'pad') { const i = PAD_KEYS.indexOf(k); if (i >= 0) hitPad(i); }
+    else if (S.tab === 'solo') {
+      if (/^[1-9]$/.test(k)) selectChord(+k - 1);
+      const ki = 'asdfghjkl'.indexOf(k); if (ki >= 0 && notes.length) keyIdx = Math.min(notes.length - 1, ki + (e.shiftKey ? 9 : 0));
+    }
+  });
+  addEventListener('keyup', e => { if ('asdfghjkl'.includes(e.key.toLowerCase())) keyIdx = null; });
+
+  // ================= stage overlay (camera view) =================
+  const pinch = {}; const GRID = { y0: 0.2, y1: 0.84 };
+  function draw(c, P, w, h, dpr, flip) {
+    const label = (t, x, y, col) => { c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.textAlign = 'center'; c.fillStyle = col; c.fillText(t, 0, 0); c.restore(); };
+    if (S.tab === 'pad') {
+      const cw = w / 4, rh = h * (GRID.y1 - GRID.y0) / 2, now = performance.now(); c.font = `700 ${16 * dpr}px "IBM Plex Sans",sans-serif`;
+      for (let i = 0; i < 8; i++) {
+        const vc = i % 4, row = i >> 2, col = flip ? 3 - vc : vc, x = col * cw, y = h * GRID.y0 + row * rh, p = S.pads[i];
+        const hot = now - (hitFlash[i] || 0) < 180 || pads?.act[i];
+        c.fillStyle = hot ? '#ff6b1acc' : p.fileId ? '#000a' : '#0006'; c.fillRect(x + 4 * dpr, y + 4 * dpr, cw - 8 * dpr, rh - 8 * dpr);
+        c.strokeStyle = '#fff6'; c.lineWidth = 2 * dpr; c.strokeRect(x + 4 * dpr, y + 4 * dpr, cw - 8 * dpr, rh - 8 * dpr);
+        label(`${PAD_KEYS[i].toUpperCase()} · ${p.name || 'boş'}`, x + cw / 2, y + rh / 2 + 6 * dpr, '#fff');
+      }
+      for (const hd of hands.lms) {
+        const a = hd.lm[4], b = hd.lm[8], [x, y] = P({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        c.fillStyle = '#5be37d'; c.beginPath(); c.arc(x, y, 8 * dpr, 0, 7); c.fill();
+        const st = pinch[hd.lab], pr = hd.f.pinch;
+        if (!st && pr < 0.3) {
+          pinch[hd.lab] = true; const col = Math.floor(x / cw), row = Math.floor((y - h * GRID.y0) / rh);
+          if (col >= 0 && col < 4 && row >= 0 && row < 2) hitPad((flip ? 3 - col : col) + row * 4);
+        } else if (st && pr > 0.5) pinch[hd.lab] = false;
+      }
+      for (const l of ['L', 'R']) if (!hands.lms.some(x => x.lab === l)) pinch[l] = false;
+    }
+    if (S.tab === 'solo' && notes.length) {
+      const [a, b] = hands.ranges.x, ch = prog[S.solo.cur]; c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`;
+      notes.forEach((n, i) => {
+        const v = a + (b - a) * (notes.length > 1 ? i / (notes.length - 1) : 0.5), [x] = P({ x: flip ? 1 - v : v, y: 0 });
+        const tone = ch.iv.some(iv => (ch.root + iv) % 12 === n % 12), root = n % 12 === ch.root;
+        c.fillStyle = root ? '#ff6b1acc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, h * 0.16, root ? 3 * dpr : 2 * dpr, h * 0.7);
+        if (tone) label(midiName(n), x, h * 0.14, root ? '#ff6b1a' : '#fff');
+      });
+      const v = a + (b - a) * soloX, [cx] = P({ x: flip ? 1 - v : v, y: 0 }); c.fillStyle = '#5be37d'; c.fillRect(cx - 2 * dpr, h * 0.16, 4 * dpr, h * 0.7);
+    }
+  }
+
+  // ================= setup =================
+  async function startAudio() {
+    player = new SongPlayer(eng); player.init(); player.loopSec = $('sgLoop').checked;
+    player.onChange = () => { $('sgPlay').textContent = player.playing ? '❚❚ Duraklat' : '▶ Oynat'; $('sgPlay').classList.toggle('on', player.playing); };
+    pads = new PadBank(eng, player, () => S.pads); pads.onChange = renderPads;
+    synth = new SoloSynth(eng.ac); synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
+    reload();
+  }
+  rebuildNotes(); renderChords(); renderScene(); renderPads();
+  return { get player() { return player; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); }, draw, onGesture, panic, renderPads };
+}

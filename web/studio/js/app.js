@@ -5,6 +5,7 @@ import { detect } from './tuner.js';
 import { Hands, loadLandmarker, SOURCES, KINDS, DEF_RANGES } from './hand.js';
 import { Midi } from './midi.js';
 import { Recorder } from './recorder.js';
+import { initPerform } from './perform.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,6 +41,8 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { 
 const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder();
 hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; hands.swap = S.swap;
 const live = {}; // id -> current 0..1 expression value
+const toastRef = t => toast(t);
+let perf = null;
 
 // ---------- toast ----------
 let toastT;
@@ -141,6 +144,7 @@ function footswitch() {
 // ---------- gestures ----------
 hands.onGesture = (lab, g) => {
   if (S.gHand === 'off' || lab !== S.gHand || !running) return;
+  if (perf?.onGesture(lab, g)) return;
   if (g === 'fist') footswitch();
   else if (g === '1' || g === '2' || g === '3') { const i = +g - 1; if (i !== S.preset || true) loadPreset(i); }
   else if (g === 'four') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
@@ -187,6 +191,8 @@ $('drPlay').onclick = () => {
   if (eng.drums.running) eng.drums.stop(); else { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(); }
   $('drPlay').textContent = eng.drums.running ? '■ Durdur' : '▶ Davul'; $('drPlay').classList.toggle('on', eng.drums.running);
 };
+
+perf = initPerform({ S, save, eng, hands, toast, $, esc });
 
 // ---------- tuner ----------
 const STR = [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]];
@@ -271,7 +277,7 @@ $('btnStart').onclick = async () => {
     await eng.start(S.latMode);
     eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
     eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
-    eng.build(S.chain); applyOn();
+    eng.build(S.chain); applyOn(); await perf.startAudio();
     if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'off'; toast('Ses girişi açılamadı'); }
     $('loadInfo').textContent = 'Kamera açılıyor…';
     await openCam();
@@ -303,7 +309,8 @@ function drawStage() {
   const dpr = Math.min(2, devicePixelRatio || 1), w = cvs.width = cvs.clientWidth * dpr, h = cvs.height = cvs.clientHeight * dpr;
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480, sc = Math.max(w / vw, h / vh), ox = (w - vw * sc) / 2, oy = (h - vh * sc) / 2;
   ctx.clearRect(0, 0, w, h);
-  drawHands(ctx, p => [ox + p.x * vw * sc, oy + p.y * vh * sc], dpr, mirrored());
+  const P = p => [ox + p.x * vw * sc, oy + p.y * vh * sc];
+  drawHands(ctx, P, dpr, mirrored()); perf?.draw(ctx, P, w, h, dpr, mirrored());
 }
 function drawRecOverlay(c, W, H, P) {
   drawHands(c, P, 2);
@@ -380,8 +387,12 @@ function loop(now) {
   });
   if (midi.out) for (const m of S.midi.map) { const v = hands.val[m.src]; if (v != null) midi.cc(S.midi.ch, m.cc, v * 127); }
   if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
+  perf?.frame(now);
   tunerTick(now);
   if (rec.on) { rec.frame(video, mirrored(), drawRecOverlay); const s = Math.floor(rec.seconds); $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   if (now - latT > 2000) { latT = now; showLat(); }
   requestAnimationFrame(loop);
 }
+
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+window.__dbg = { eng, hands, S, get perf() { return perf; } };

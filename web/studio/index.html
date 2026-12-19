@@ -42,7 +42,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -52,6 +52,87 @@
         <select id="addPedal" aria-label="Pedal ekle"><option value="">+ Pedal ekle</option></select>
       </div>
       <div id="chain"></div>
+    </div>
+
+
+    <div class="tab" id="t-scene">
+      <div class="row">
+        <select id="songSel" aria-label="Şarkı"></select>
+        <button id="songNew">+ Şarkı</button><button id="songDel" aria-label="Şarkıyı sil">Sil</button>
+      </div>
+      <div class="transport">
+        <button class="big2" id="sgPrev" aria-label="Önceki bölüm">⏮</button>
+        <button class="big2" id="sgPlay">▶ Oynat</button>
+        <button class="big2" id="sgNext" aria-label="Sonraki bölüm">⏭</button>
+        <button class="big2" id="sgStop">■ Başa</button>
+        <span class="sgtime" id="sgTime">0:00 / 0:00 · ölçü 1</span>
+      </div>
+      <div class="sections" id="sgSections"></div>
+      <div class="row">
+        <label>Bölüm geçişi <select id="sgQuant"><option value="bar">Sonraki ölçü başında</option><option value="now">Hemen</option></select></label>
+        <label class="check"><input type="checkbox" id="sgLoop"> Bölümü döngüle</label>
+      </div>
+      <h3>Stem'ler</h3>
+      <div id="sgStems"></div>
+      <div class="row"><button class="warn" id="panic">PANİK · hepsini sustur (Esc)</button><button id="fsBtn">Tam ekran</button></div>
+      <p class="small" id="sgInfo"></p>
+      <p class="small"><b>Kısayol:</b> Boşluk oynat/durdur · 1-9 bölüme geç · ← → önceki/sonraki · Esc panik. <b>El:</b> ✊ oynat/durdur · 1-4 parmak bölüm 1-4.</p>
+      <details id="sgSetup">
+        <summary>Şarkı ayarları (stem yükle, tempo, bölümler)</summary>
+        <label>Şarkı adı <input type="text" id="sgName"></label>
+        <div class="drop" id="sgDrop"><b>Stem dosyalarını buraya sürükle</b> ya da seç (WAV, MP3, OGG, M4A…)<br><input type="file" id="sgFiles" accept="audio/*" multiple></div>
+        <div id="sgStemList"></div>
+        <h3>Tempo</h3>
+        <div class="row">
+          <label>BPM <input type="number" id="sgBpm" min="40" max="240" step="0.5"></label>
+          <label>Ölçüde vuruş <input type="number" id="sgBeats" min="2" max="12"></label>
+          <label>1. vuruş (sn) <input type="number" id="sgOffset" min="0" step="0.01"></label>
+        </div>
+        <div class="row"><button id="sgDetect">Tempoyu tahmin et</button><button id="sgHalf">½</button><button id="sgDouble">×2</button><button id="sgOffNow">Şu an = 1. vuruş</button></div>
+        <h3>Bölümler</h3>
+        <div class="row"><label>Her <input type="number" id="sgAutoBars" min="1" max="64" value="8"> ölçüde bir</label><button id="sgAuto">Otomatik böl</button><button id="sgSecAdd">+ Şimdiki ölçüye bölüm ekle</button></div>
+        <div id="sgSecList"></div>
+        <p class="small">Önce “Başlat”a bas (sesler tarayıcıda çözülür), sonra tempoyu tahmin ettir ve gerekirse düzelt. Dosyalar bu bilgisayarın tarayıcısında saklanır, internete gitmez.</p>
+      </details>
+    </div>
+
+    <div class="tab" id="t-solo">
+      <label>Akor dizisi (boşlukla ayır) <input type="text" id="soProg" placeholder="Am F C G"></label>
+      <div class="chords" id="soChords"></div>
+      <p class="small" id="soInfo2"></p>
+      <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
+      <div class="soinfo" id="soInfo">—</div>
+      <div class="row">
+        <label>Nota seti <select id="soSet"><option value="chord">Sadece akor sesleri</option><option value="penta">Pentatonik</option><option value="scale">Gam (7 nota)</option></select></label>
+        <label>Ses <select id="soSound"></select></label>
+      </div>
+      <div class="row">
+        <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
+        <label>Başlangıç <select id="soBase"><option value="2">Oktav 2 (bas)</option><option value="3">Oktav 3</option><option value="4">Oktav 4</option><option value="5">Oktav 5 (tiz)</option></select></label>
+        <label>Nota çalma <select id="soGate"><option value="pinch">Çimdik = basılı</option><option value="visible">El görününce</option></select></label>
+      </div>
+      <label>Kayma süresi (portamento) <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
+      <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
+      <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
+      <label class="check"><input type="checkbox" id="soFx"> Pedallardan geçir (wah, delay… ve looper)</label>
+      <div class="row">
+        <label>Akor kendiliğinden ilerlesin: her <input type="number" id="soBars" min="0" max="16"> ölçü (0 = elle)</label>
+        <label>Solo sesi <input type="range" id="soLevel" min="0" max="1.5" step="0.01"></label>
+      </div>
+      <p class="small"><b>El:</b> pedal elin sağ-sol hareketi = nota, yükseklik = parlaklık, yatırma = vibrato, çimdik = notayı çal. Sol el: 1-4 parmak = akor, ✊ = akor pedi. <b>Fare/dokunma:</b> şeritte basılı tut, kaydır. <b>Klavye:</b> A S D F G H J K L notalar (Shift = üst oktav), 1-9 akor.</p>
+    </div>
+
+    <div class="tab" id="t-pad">
+      <div class="padgrid" id="padGrid"></div>
+      <h3 id="padSel">Pad 1</h3>
+      <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
+      <div class="row">
+        <label>Çalma <select id="padMode"><option value="shot">Tek vuruş</option><option value="loop">Döngü (aç/kapa)</option></select></label>
+        <label>Hizala <select id="padQuant"><option value="off">Hemen</option><option value="beat">Vuruşa</option><option value="bar">Ölçüye</option></select></label>
+      </div>
+      <label>Seviye <input type="range" id="padVol" min="0" max="1.5" step="0.01"></label>
+      <label class="check"><input type="checkbox" id="padFx"> Pedallardan geçir</label>
+      <p class="small">Dosyayı pad'in üstüne sürükleyebilirsin. <b>Klavye:</b> Q W E R / A S D F. <b>El:</b> kamerada işaret ve başparmağını pad'in üstünde birleştir (çimdik) = vur. “Hizala” şarkı çalarken geçerlidir.</p>
     </div>
 
     <div class="tab" id="t-looper">

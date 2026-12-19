@@ -9,6 +9,20 @@ Elinin hareketi 0–127 arası bir değere dönüşür. Bu değer iki şekilde k
 El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü hiçbir yere gönderilmez.
 
 
+
+## 🎤 Sahne, Pad ve Solo (v3)
+
+- **Sahne:** Şarkının stem'lerini (davul, bas, vokal…) yükle. Bilgisayarın tarayıcısında saklanır, internete gitmez.
+  - Tempoyu tahmin ettirip bölümlere (intro, kıta, nakarat…) ayır.
+  - Bölüme geçiş ölçü başında, tam vuruşunda olur. Kısayollar: Boşluk oynat, 1-9 bölüm, Esc panik.
+  - El hareketi: ✊ oynat/durdur, 1-4 parmak bölüm 1-4.
+- **Pad:** 8 örnek pad'i. Tek vuruş ya da döngü; şarkıya göre vuruşa ya da ölçüye hizalanabilir. Klavye (Q W E R / A S D F), fare ya da kamerada çimdik ile çalınır.
+- **Solo:** Akor dizisini yaz (ör. `Am F C G`). Elini kaydırarak o akorun seslerinde (ya da pentatonik/gam üzerinde) çalarsın.
+  - Çimdik notayı çalar, yükseklik filtreyi, yatırma vibratoyu kontrol eder.
+  - Kayma süresi ve "serbest perde" ile slide yapılır.
+  - Sol elin 1-4 parmağı akoru seçer. Fare, dokunma ve klavye (A S D F G H J K L) ile de çalınır.
+- **Çevrimdışı:** Bir kere açtıktan sonra internetsiz de çalışır (cihaz önbelleği).
+
 ## 🆕 Stüdyo (v2) — `web/studio/`
 
 Telefonda ve bilgisayarda çalışan tam sürüm: **https://atilkaan.github.io/el-pedali/**
