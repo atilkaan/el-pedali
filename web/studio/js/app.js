@@ -26,7 +26,7 @@ const DEF = () => {
   return {
     presets, preset: 1, chain: structuredClone(presets[1].chain), bypass: false,
     gHand: 'L', foot: 'all', smooth: 0.6, swap: false, ranges: structuredClone(DEF_RANGES), facing: 'user',
-    src: 'test', device: '', inGain: 1, master: 0.9, monitor: true, latMode: 'interactive', loopVol: 1,
+    src: 'off', device: '', inGain: 1, master: 0.9, monitor: true, latMode: 'interactive', loopVol: 1,
     bpm: 100, pattern: 'rock', drVol: 0.7, tab: 'pedals',
     midi: { out: '', ch: 1, map: [{ src: 'A.y', cc: 11 }, { src: 'A.x', cc: 1 }] },
   };
@@ -34,6 +34,7 @@ const DEF = () => {
 let S = DEF();
 try { const saved = JSON.parse(localStorage.getItem('elpedali-studio') || 'null'); if (saved) S = { ...S, ...saved, midi: { ...S.midi, ...saved.midi } }; } catch {}
 S.chain = S.chain.filter(c => PEDALS[c.type]);
+if (S.src === 'test') S.src = 'off'; // the demo guitar never starts on its own
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elpedali-studio', JSON.stringify(S)); } catch {} }, 300); };
 
 const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder();
@@ -207,8 +208,8 @@ function tunerTick(now) {
 async function listInputs() {
   let devs = [];
   try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch {}
-  $('srcSel').innerHTML = `<option value="test">Test gitarı (dahili)</option><option value="mic:">Mikrofon / gitar (varsayılan)</option>` +
-    devs.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => `<option value="mic:${esc(d.deviceId)}">${esc(d.label || 'Ses girişi ' + (i + 1))}</option>`).join('') + `<option value="off">Sessiz</option>`;
+  $('srcSel').innerHTML = `<option value="off">Kapalı (giriş yok)</option><option value="mic:">Mikrofon / gitar (varsayılan)</option>` +
+    devs.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => `<option value="mic:${esc(d.deviceId)}">${esc(d.label || 'Ses girişi ' + (i + 1))}</option>`).join('') + `<option value="test">Demo gitarı (denemek için)</option>`;
   const cur = S.src === 'mic' ? 'mic:' + S.device : S.src;
   $('srcSel').value = [...$('srcSel').options].some(o => o.value === cur) ? cur : S.src === 'mic' ? 'mic:' : S.src;
 }
@@ -271,7 +272,7 @@ $('btnStart').onclick = async () => {
     eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
     eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
     eng.build(S.chain); applyOn();
-    if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'test'; await eng.setSource('test'); }
+    if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'off'; toast('Ses girişi açılamadı'); }
     $('loadInfo').textContent = 'Kamera açılıyor…';
     await openCam();
     lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t);
