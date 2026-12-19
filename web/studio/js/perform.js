@@ -16,7 +16,7 @@ export function initPerform(ctx) {
   S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
   if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
   S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
-  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', sus: 'on', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
+  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', sus: 'on', slideMode: 'on', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
   const song = () => S.songs.find(s => s.id === S.song);
   const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const info = t => { $('sgInfo').textContent = t; };
@@ -200,7 +200,7 @@ export function initPerform(ctx) {
     if (eng.drums?.running) return { anchor: eng.drums.startTime, bpm: eng.bpm };
     return { anchor: arp.t0, bpm: eng.bpm };
   }
-  bind('soSus', 'sus', v => v, () => { if (S.solo.sus === 'thumb' && S.solo.gate === 'pinch') toast('Başparmak ayrılınca ses anında kesilir'); }); bind('soDecay', 'decay', Number);
+  bind('soSus', 'sus', v => v, () => { if (S.solo.sus === 'thumb' && S.solo.gate === 'pinch') toast('Başparmak ayrılınca ses anında kesilir'); }); bind('soDecay', 'decay', Number); bind('soSlideMode', 'slideMode');
   bind('soSlide', 'slide', Number); bind('soFree', 'free');
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
@@ -240,7 +240,7 @@ export function initPerform(ctx) {
     }
   }
   function soloLead() {
-    let x = 0.5, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off';
+    let x = 0.5, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = true;
     if (strip.on) { x = strip.x; y = strip.y; gate = true; }
     else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
     else if (hands.seen.A) {
@@ -248,17 +248,19 @@ export function initPerform(ctx) {
       if (S.solo.gate === 'visible') gate = true;
       else { const pr = hands.raw['A.pinch']; if (!gateOn && pr < 0.35) gateOn = true; else if (gateOn && pr > 0.55) gateOn = false; gate = gateOn; }
       vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
-      if (S.solo.sus === 'thumb') { const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false; sus = thumbT; }
+      const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false;
+      if (S.solo.sus === 'thumb') sus = thumbT;
+      slideOk = S.solo.slideMode !== 'thumb' || thumbT;
     } else gateOn = false;
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
     const cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo), step = notes[Math.round(idx)];
-    synth.glide = 0.006 + S.solo.slide * 0.14;
+    synth.glide = slideOk ? 0.006 + S.solo.slide * 0.14 : 0.004;
     const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
     if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
     synth.decay = S.solo.decay;
-    synth.update(S.solo.free ? cont : step, y, vib, gate && !handArp, sus);
-    const txt = `${midiName(Math.round(S.solo.free ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
+    synth.update(S.solo.free && slideOk ? cont : step, y, vib, gate && !handArp, sus);
+    const txt = `${midiName(Math.round(S.solo.free && slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     drawStrip();
   }
