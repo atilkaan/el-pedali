@@ -32,43 +32,53 @@ class PitchShifter extends AudioWorkletProcessor {
 }
 registerProcessor('pitch-shifter', PitchShifter);
 
-// Looper: record, play, overdub, undo (one layer), clear.
+// Looper with layers: the first take sets the loop length; every overdub is its own layer
+// (own volume / mute / delete). Up to 8 layers.
 class Looper extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.max = Math.floor(sampleRate * 90); this.buf = new Float32Array(this.max);
-    this.undo = null; this.len = 0; this.pos = 0; this.state = 'empty'; this.tick = 0;
+    this.max = Math.floor(sampleRate * 90); this.maxLayers = 8;
+    this.layers = []; this.cur = null; this.peak = 0; this.len = 0; this.pos = 0; this.state = 'empty'; this.tick = 0;
     this.port.onmessage = e => this.cmd(e.data);
   }
+  finishDub() { if (this.cur && this.peak > 1e-4) this.layers.push({ buf: this.cur, vol: 1, mute: false }); this.cur = null; }
+  reset() { this.layers = []; this.cur = null; this.len = 0; this.pos = 0; this.state = 'empty'; }
   cmd(m) {
-    if (m.cmd === 'rec') { this.buf.fill(0); this.len = 0; this.pos = 0; this.state = 'rec'; this.undo = null; }
-    else if (m.cmd === 'endRec') {
+    const c = m.cmd;
+    if (c === 'rec') { this.reset(); this.cur = new Float32Array(this.max); this.peak = 0; this.state = 'rec'; }
+    else if (c === 'endRec') {
       if (this.state !== 'rec') return;
-      let L = this.pos;
-      if (m.len) L = Math.max(1, Math.min(this.max, Math.round(m.len)));
-      this.len = L; this.pos = 0; this.state = 'play';
+      let L = this.pos; if (m.len) L = Math.max(1, Math.min(this.max, Math.round(m.len)));
+      this.layers = [{ buf: this.cur.slice(0, L), vol: 1, mute: false }]; this.cur = null; this.len = L; this.pos = 0; this.state = 'play';
     }
-    else if (m.cmd === 'dub') { if (this.len) { this.undo = this.buf.slice(0, this.len); this.state = 'dub'; } }
-    else if (m.cmd === 'play') { if (this.len) this.state = 'play'; }
-    else if (m.cmd === 'stop') { if (this.len) { this.state = 'stopped'; this.pos = 0; } }
-    else if (m.cmd === 'undo') { if (this.undo) { this.buf.set(this.undo); this.undo = null; if (this.state === 'dub') this.state = 'play'; } }
-    else if (m.cmd === 'clear') { this.buf.fill(0); this.len = 0; this.pos = 0; this.state = 'empty'; this.undo = null; }
+    else if (c === 'dub') { if (this.len && this.state === 'play' && this.layers.length < this.maxLayers) { this.cur = new Float32Array(this.len); this.peak = 0; this.state = 'dub'; } }
+    else if (c === 'play') { if (this.state === 'dub') { this.finishDub(); this.state = 'play'; } else if (this.len) this.state = 'play'; }
+    else if (c === 'stop') { if (this.state === 'dub') this.finishDub(); if (this.len) { this.state = 'stopped'; this.pos = 0; } }
+    else if (c === 'undo') {
+      if (this.state === 'dub') { this.cur = null; this.state = 'play'; }
+      else if (this.layers.length) { this.layers.pop(); if (!this.layers.length) this.reset(); }
+    }
+    else if (c === 'del') { if (this.layers[m.i]) { this.layers.splice(m.i, 1); if (!this.layers.length && this.state !== 'dub') this.reset(); } }
+    else if (c === 'mute') { const l = this.layers[m.i]; if (l) l.mute = !l.mute; }
+    else if (c === 'vol') { const l = this.layers[m.i]; if (l) l.vol = Math.max(0, Math.min(1.5, m.v)); }
+    else if (c === 'clear') this.reset();
     this.report();
   }
-  report() { this.port.postMessage({ state: this.state, pos: this.pos, len: this.len, sr: sampleRate, canUndo: !!this.undo }); }
+  report() { this.port.postMessage({ state: this.state, pos: this.pos, len: this.len, sr: sampleRate, canUndo: this.layers.length > 0 || this.state === 'dub', layers: this.layers.map(l => ({ vol: l.vol, mute: l.mute })) }); }
   process(inputs, outputs) {
     const inp = inputs[0][0], out = outputs[0][0];
     if (!out) return true;
     for (let n = 0; n < out.length; n++) {
       const x = inp ? inp[n] : 0;
       if (this.state === 'rec') {
-        if (this.pos < this.max) this.buf[this.pos++] = x;
-        else { this.len = this.pos; this.pos = 0; this.state = 'play'; }
+        if (this.pos < this.max) { this.cur[this.pos++] = x; }
+        else { this.layers = [{ buf: this.cur.slice(0, this.pos), vol: 1, mute: false }]; this.cur = null; this.len = this.pos; this.pos = 0; this.state = 'play'; }
         out[n] = 0;
       } else if (this.state === 'play' || this.state === 'dub') {
-        out[n] = this.buf[this.pos];
-        if (this.state === 'dub') this.buf[this.pos] = Math.max(-1.5, Math.min(1.5, this.buf[this.pos] + x));
-        this.pos = (this.pos + 1) % this.len;
+        let y = 0; const p = this.pos;
+        for (const l of this.layers) if (!l.mute) y += l.buf[p] * l.vol;
+        if (this.state === 'dub') { y += this.cur[p]; const v = this.cur[p] + x; this.cur[p] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; const ax = x < 0 ? -x : x; if (ax > this.peak) this.peak = ax; }
+        out[n] = y; this.pos = (p + 1) % this.len;
       } else out[n] = 0;
     }
     for (let c = 1; c < outputs[0].length; c++) outputs[0][c].set(out);

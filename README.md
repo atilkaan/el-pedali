@@ -16,6 +16,9 @@ El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü h
   - Bölüme geçiş ölçü başında, tam vuruşunda olur. Kısayollar: Boşluk oynat, 1-9 bölüm, Esc panik.
   - El hareketi: ✊ oynat/durdur, 1-4 parmak bölüm 1-4.
 - **Pad:** 8 örnek pad'i. Tek vuruş ya da döngü; şarkıya göre vuruşa ya da ölçüye hizalanabilir. Klavye (Q W E R / A S D F), fare ya da kamerada çimdik ile çalınır.
+- **Şarkı (akor sayfası):** Akorlu metni yapıştır (ya da `.akor.json` içe aktar). Akor satırları ve sözler ayrılır, ton otomatik bulunur. ±yarım ses transpoze, ton seçici, kapo (ekranda şekil, sesli ton ayrı), ♯/♭ yazım. BPM'e bağlı otomatik kaydırma (“satır başına ölçü” ile ayarlı), davul birlikte başlar, akorlar ve gam Solo sekmesine otomatik gönderilir, akora dokunarak çalarsın. Şarkılar yalnızca tarayıcında saklanır (telifli sözler repoya girmez).
+- **Looper katmanları:** her overdub ayrı katman (en fazla 8); katman başına ses, sustur ve sil.
+- **MUTE:** sol üstteki kırmızı düğme (başlangıç ekranında da) tüm hoparlör sesini keser; kayıt/Reels yakalama etkilenmez.
 - **Solo:** Akor dizisini yaz (ör. `Am F C G`). Elini kaydırarak o akorun seslerinde (ya da pentatonik/gam üzerinde) çalarsın.
   - **56 gam ve mod:** majör/melodik minör/armonik minör modları (Dorian, Lidyen, Altered…), Macar, Fars, bebop, pentatonik/blues, simetrik gamlar, Japon/Bali gamları ve makamlar (Rast, Uşşak, Hüseyni, Segâh, Saba; çeyrek sesler **yaklaşık** değerlerdir). “Ton” ile akora göre değişen ya da sabit bir kök seçilir.
   - **Arpejiyatör:** akor seslerini (ya da elinle seçtiğin gam notasının üçlü istifini) 1/4 – 1/32 hızında, yukarı/aşağı/yukarı-aşağı/rastgele/Alberti desenle çalar; swing, nota uzunluğu, oktav. Şarkı çalıyorsa şarkının tempo ve vuruşuna, yoksa davula/BPM'e kilitlenir. Esc = panik.

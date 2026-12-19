@@ -165,6 +165,14 @@ const loopLabel = s => ({ empty: 'Boş', rec: 'Kayıt…', play: 'Çalıyor', du
 $('lpStep').onclick = () => eng.loopStep();
 $('lpPlay').onclick = () => eng.loop(eng.loopState?.state === 'play' || eng.loopState?.state === 'dub' ? 'stop' : 'play');
 $('lpUndo').onclick = () => eng.loop('undo');
+let lyKey = '';
+function renderLayers(ls) {
+  const key = ls.map(l => +l.mute).join('') + ':' + ls.length; if (key === lyKey) return; lyKey = key;
+  $('lpLayers').innerHTML = ls.map((l, i) => `<div class="ly${l.mute ? ' m' : ''}" data-i="${i}"><span>${i ? 'Katman ' + (i + 1) : 'Temel'}</span><input type="range" min="0" max="1.5" step="0.01" value="${l.vol}" aria-label="Katman ${i + 1} sesi"><button data-a="mute" class="${l.mute ? 'warn' : ''}" aria-label="Katmanı sustur">M</button><button data-a="del" aria-label="Katmanı sil">🗑</button></div>`).join('');
+}
+$('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
+$('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
+$('btnMute').onclick = () => { eng.setMute(!eng.muted); $('btnMute').setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SES KAPALI' : 'MUTE'; };
 $('lpClear').onclick = () => eng.loop('clear');
 $('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };
 eng.onLoop = st => {
@@ -173,7 +181,7 @@ eng.onLoop = st => {
   $('loopPos').style.background = st.state === 'rec' ? 'var(--red)' : st.state === 'dub' ? '#f2c230' : 'var(--pedal)';
   $('lpStep').textContent = { empty: '● Kayıt', rec: '■ Bitir', play: '+ Overdub', dub: '■ Overdub bitir', stopped: '● Kayıt' }[st.state];
   $('lpStep').classList.toggle('warn', st.state === 'rec' || st.state === 'dub');
-  $('lpUndo').disabled = !st.canUndo;
+  $('lpUndo').disabled = !st.canUndo; renderLayers(st.layers || []);
 };
 
 // ---------- drums ----------

@@ -15,6 +15,7 @@
   <section class="stage" id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
+    <button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button>
     <div class="top">
       <div>
         <h1>El Pedalı</h1>
@@ -42,7 +43,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -94,6 +95,42 @@
         <div id="sgSecList"></div>
         <p class="small">Önce “Başlat”a bas (sesler tarayıcıda çözülür), sonra tempoyu tahmin ettir ve gerekirse düzelt. Dosyalar bu bilgisayarın tarayıcısında saklanır, internete gitmez.</p>
       </details>
+    </div>
+
+    <div class="tab" id="t-chart">
+      <div class="row"><select id="chSong" aria-label="Şarkı seç"></select></div>
+      <details id="chAddBox">
+        <summary>＋ Şarkı ekle / içe aktar / sil</summary>
+        <div class="row"><label>Şarkı adı <input type="text" id="chTitle"></label><label>Sanatçı <input type="text" id="chArtist"></label><label>Orijinal ton (boşsa otomatik) <input type="text" id="chKeyIn" placeholder="Em"></label></div>
+        <textarea id="chText" rows="7" placeholder="Akor sayfasındaki akorlu metni buraya yapıştır (akor satırı, altında söz satırı)…" aria-label="Akorlu metin"></textarea>
+        <div class="row"><button id="chSave">Kaydet</button><button id="chImport">İçe aktar (.json)</button><button id="chExport">Dışa aktar</button><button id="chDel" class="warn">Sil</button></div>
+        <input type="file" id="chFile" accept=".json,application/json" hidden>
+        <p class="small">Şarkılar yalnızca bu tarayıcıda saklanır. Sayfa kaynağı (&lt;pre&gt; içeren HTML) yapıştırırsan da çalışır.</p>
+      </details>
+      <div id="chMain">
+        <div class="row chbar">
+          <span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><b id="chKeyNow" class="chkey">—</b><button id="chPlus" aria-label="Yarım ses yukarı">+</button>
+          <select id="chKeySel" aria-label="Ton seç"></select>
+          <label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+          <label>Yazım <select id="chFlat"><option value="auto">Otomatik</option><option value="#">♯ diyez</option><option value="b">♭ bemol</option></select></label>
+        </div>
+        <p class="small"><span id="chOrig"></span> <span id="chShape"></span></p>
+        <div class="row">
+          <button class="big2" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar">⏮</button>
+          <label>BPM <input type="number" id="chBpm" min="50" max="220"></label>
+          <label>Davul <select id="chPat"></select></label>
+        </div>
+        <div class="row">
+          <label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label>
+          <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
+        <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
+        <div class="chords" id="chStrip"></div>
+        <div class="chart" id="chBody" aria-live="off"></div>
+        <p class="small" id="chInfo"></p>
+        <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✊ = başlat/durdur.</p>
+      </div>
     </div>
 
     <div class="tab" id="t-solo">
@@ -158,15 +195,16 @@
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
-        <div class="small" id="loopInfo">Kayda bas, çal, tekrar bas: döngü başlar. Sonra her basış üstüne kat ekler (overdub).</div>
+        <div class="small" id="loopInfo">Kayda bas, çal, tekrar bas: döngü başlar. Sonra her overdub ayrı bir katman olur.</div>
       </div>
       <div class="grid4">
         <button class="big2" id="lpStep">● Kayıt</button>
         <button class="big2" id="lpPlay">▶ / ■</button>
-        <button class="big2" id="lpUndo">↶ Geri al</button>
+        <button class="big2" id="lpUndo">↶ Son katmanı sil</button>
         <button class="big2" id="lpClear">✕ Sil</button>
       </div>
-      <label>Döngü sesi <input type="range" id="loopVol" min="0" max="1.5" step="0.01"></label>
+      <div class="layers" id="lpLayers"></div>
+      <label>Döngü sesi (hepsi) <input type="range" id="loopVol" min="0" max="1.5" step="0.01"></label>
       <p class="small">El hareketi: Sol elinle <b>4 parmak</b> (başparmak içeride) göster = kayıt / döngü / overdub. Davul çalıyorsa döngü uzunluğu vuruşa oturtulur.</p>
     </div>
 

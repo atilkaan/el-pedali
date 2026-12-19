@@ -4,7 +4,7 @@ import { loadWorklets } from './worklets.js';
 import { Drums } from './drums.js';
 
 export class Engine {
-  constructor() { this.ac = null; this.slots = []; this.bpm = 100; this.src = null; this.onLoop = null; }
+  constructor() { this.ac = null; this.muted = false; this.slots = []; this.bpm = 100; this.src = null; this.onLoop = null; }
 
   async start(latencyHint = 'interactive') {
     const ac = this.ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint });
@@ -19,7 +19,8 @@ export class Engine {
     this.master = ac.createGain();
     this.limiter = ac.createDynamicsCompressor(); this.limiter.threshold.value = -3; this.limiter.ratio.value = 12; this.limiter.attack.value = 0.003; this.limiter.release.value = 0.1;
     this.fxOut.connect(this.monitor).connect(this.master);
-    this.master.connect(this.limiter).connect(ac.destination);
+    this.muteNode = ac.createGain(); this.muteNode.gain.value = this.muted ? 0 : 1;
+    this.master.connect(this.limiter).connect(this.muteNode).connect(ac.destination);
     this.recDest = ac.createMediaStreamDestination(); this.limiter.connect(this.recDest);
     this.looper = new AudioWorkletNode(ac, 'looper', { numberOfOutputs: 1, outputChannelCount: [1] });
     this.loopGain = ac.createGain(); this.fxOut.connect(this.looper); this.looper.connect(this.loopGain).connect(this.master);
@@ -28,6 +29,9 @@ export class Engine {
     this.drums.bpm = this.bpm;
     this.chainIn.connect(this.fxOut);
   }
+
+  // Global speaker mute (recorder tap stays before it). Works before start() too.
+  setMute(m) { this.muted = !!m; if (this.muteNode) this.muteNode.gain.setTargetAtTime(this.muted ? 0 : 1, this.ac.currentTime, 0.008); }
 
   latencyMs() {
     if (!this.ac) return null;

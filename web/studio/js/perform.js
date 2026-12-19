@@ -2,6 +2,7 @@
 import { putFile, delFile } from './store.js';
 import { SongPlayer, detectTempo } from './stage.js';
 import { PadBank } from './pads.js';
+import { initSongPage } from './songpage.js';
 import { SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
@@ -271,6 +272,7 @@ export function initPerform(ctx) {
 
   // ================= gestures / keys / panic =================
   function onGesture(lab, g) {
+    if (S.tab === 'chart') return songPage.onGesture(lab, g);
     if (S.tab === 'scene') {
       if (g === 'fist') { player?.toggle(); toast(player?.playing ? 'Çalıyor' : 'Durdu'); return true; }
       const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null) { player?.jump(i, $('sgQuant').value); toast(`Bölüm ${i + 1}`); return true; }
@@ -347,5 +349,18 @@ export function initPerform(ctx) {
     reload();
   }
   rebuildNotes(); renderChords(); renderScene(); renderPads();
-  return { get player() { return player; }, get arp() { return arp; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); }, draw, onGesture, panic, renderPads };
+  // hooks used by the Şarkı (chord sheet) tab
+  const soloApi = {
+    setup(progStr, set, key) {
+      Object.assign(S.solo, { prog: progStr, cur: 0, set, key });
+      $('soProg').value = progStr; $('soSet').value = set; $('soKey').value = key; rebuildNotes(); renderChords(); save();
+    },
+    chord(name) {
+      let i = prog.findIndex(c => c.name === name); if (i < 0) return;
+      S.solo.cur = i; rebuildNotes(); renderChords();
+      if (synth) { synth.chordOn(prog[i]); setTimeout(() => { if (!S.solo.pad) synth.chordOff(); }, 1100); }
+    },
+  };
+  const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
+  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); songPage.frame(now); }, draw, onGesture, panic, renderPads };
 }
