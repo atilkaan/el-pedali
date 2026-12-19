@@ -2,7 +2,7 @@
 import { putFile, delFile } from './store.js';
 import { SongPlayer, detectTempo } from './stage.js';
 import { PadBank } from './pads.js';
-import { SoloSynth, parseProg, noteSet, midiName, SOUND_NAMES } from './solo.js';
+import { SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
 const SEC_NAMES = ['İntro', 'Kıta', 'Nakarat', 'Köprü', 'Solo', 'Nakarat 2', 'Outro'];
@@ -15,11 +15,11 @@ export function initPerform(ctx) {
   S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
   if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
   S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
-  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, ...S.solo };
+  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
   const song = () => S.songs.find(s => s.id === S.song);
   const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const info = t => { $('sgInfo').textContent = t; };
-  let player = null, pads = null, synth = null;
+  let player = null, pads = null, synth = null, arp = null;
 
   // ================= SAHNE =================
   const renderSongSel = () => { $('songSel').innerHTML = S.songs.map(s => `<option value="${esc(s.id)}"${s.id === S.song ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); };
@@ -154,12 +154,13 @@ export function initPerform(ctx) {
   let prog = [], notes = [], strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
   const rebuildNotes = () => {
     prog = parseProg(S.solo.prog); S.solo.cur = Math.max(0, Math.min(S.solo.cur, prog.length - 1));
-    notes = prog.length ? noteSet(prog[S.solo.cur], S.solo.set, S.solo.base, S.solo.oct) : [];
+    if (!['chord', 'penta', 'scale'].includes(S.solo.set) && !SCALES[S.solo.set]) S.solo.set = 'penta';
+    notes = prog.length ? noteSet(prog[S.solo.cur], S.solo.set, S.solo.base, S.solo.oct, S.solo.key) : [];
   };
   function renderChords() {
     $('soChords').innerHTML = prog.map((c, i) => `<button data-c="${i}" class="${i === S.solo.cur ? 'sel' : ''}"><small>${i + 1}</small>${esc(c.name)}</button>`).join('') || '<p class="small">Geçerli akor yok. Örnek: Am F C G</p>';
     const bad = S.solo.prog.split(/[\s,|]+/).filter(Boolean).length - prog.length;
-    $('soInfo2').textContent = bad > 0 ? `${bad} akor anlaşılamadı (örn. Am, F#m7, Cmaj7, Dsus4, E7).` : `${notes.length} nota · ${prog[S.solo.cur] ? [...new Set(notes.slice(0, 12).map(n => midiName(n).replace(/\d/g, '')))].join(' ') : ''}`;
+    $('soInfo2').textContent = bad > 0 ? `${bad} akor anlaşılamadı (örn. Am, F#m7, Cmaj7, Dsus4, E7).` : `${notes.length} nota · ${prog[S.solo.cur] ? [...new Set(notes.slice(0, 14).map(n => midiName(n).replace(/\d+/, '')))].join(' ') : ''}`;
   }
   function selectChord(i, user = true) {
     if (!prog[i]) return; S.solo.cur = i; rebuildNotes(); renderChords(); save();
@@ -170,8 +171,34 @@ export function initPerform(ctx) {
   const bind = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.solo[key]; else el.value = S.solo[key]; el.oninput = el.onchange = () => { S.solo[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); after?.(); }; };
   $('soSound').innerHTML = Object.entries(SOUND_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   $('soProg').value = S.solo.prog; $('soProg').onchange = e => { S.solo.prog = e.target.value; S.solo.cur = 0; rebuildNotes(); renderChords(); save(); };
-  bind('soSet', 'set', v => v, () => { rebuildNotes(); renderChords(); });
+  const optG = (l, items) => `<optgroup label="${l}">${items.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`;
+  $('soSet').innerHTML = optG('Akora göre', [['chord', 'Sadece akor sesleri'], ['penta', 'Otomatik pentatonik'], ['scale', 'Otomatik gam (7 nota)']]) + SCALE_GROUPS.map(([g, it]) => optG(g, it.map(([k, n]) => [k, n]))).join('');
+  $('soKey').innerHTML = '<option value="chord">Akorun kökü (akorla değişir)</option>' + KEY_NAMES.map((n, i) => `<option value="${i}">${n} (sabit ton)</option>`).join('');
+  const redo = () => { rebuildNotes(); renderChords(); };
+  bind('soSet', 'set', v => v, redo); bind('soKey', 'key', v => v, redo);
   bind('soSound', 'sound', v => v, () => synth?.build(S.solo.sound));
+  // arpeggiator controls
+  const optS = o => Object.entries(o).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('soArpPat').innerHTML = optS(ARP_PATTERNS); $('soArpRate').innerHTML = optS(Object.fromEntries(Object.entries(ARP_RATES).map(([k, v]) => [k, v[0]])));
+  $('soArpSound').innerHTML = optS(SOUND_NAMES);
+  bind('soArp', 'arp', v => v, () => { arp?.reset(); }); bind('soArpSrc', 'arpSrc', v => v, () => arp?.reset());
+  bind('soArpPat', 'arpPat'); bind('soArpRate', 'arpRate'); bind('soArpOct', 'arpOct', Number); bind('soArpGate', 'arpGate', Number);
+  bind('soArpSwing', 'arpSwing', Number); bind('soArpSound', 'arpSound'); bind('soArpBg', 'arpBg');
+  bind('soArpLevel', 'arpLevel', Number, () => { if (arp) arp.out.gain.value = S.solo.arpLevel; });
+  const arpHand = { on: false, idx: 0 };
+  function arpNotes() {
+    const ch = prog[S.solo.cur]; if (!ch) return [];
+    if (S.solo.arpSrc === 'chord') { const lo = 12 * (S.solo.base + 1), top = lo + 12 * S.solo.arpOct; return noteSet(ch, 'chord', S.solo.base, S.solo.arpOct).filter(n => n < top - 0.01); }
+    if (!arpHand.on || !notes.length) return [];
+    const st = [0, 2, 4, ...(notes.length >= 7 ? [6] : [])].map(d => notes[arpHand.idx + d]).filter(n => n != null);
+    const out = []; for (let o = 0; o < S.solo.arpOct; o++) for (const n of st) out.push(n + 12 * o); return out;
+  }
+  function arpClock() {
+    const ac = eng.ac;
+    if (player?.playing) return { anchor: ac.currentTime - player.pos() + (player.song?.offset || 0), bpm: player.bpm };
+    if (eng.drums?.running) return { anchor: eng.drums.startTime, bpm: eng.bpm };
+    return { anchor: arp.t0, bpm: eng.bpm };
+  }
   bind('soSlide', 'slide', Number); bind('soFree', 'free');
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
@@ -190,14 +217,27 @@ export function initPerform(ctx) {
 
   function soloFrame(now) {
     if (!synth) return;
-    if (S.tab !== 'solo') { if (wasActive) { synth.silence(); wasActive = false; } return; }
+    const onTab = S.tab === 'solo', arpWant = S.solo.arp && (onTab || (S.solo.arpBg && S.solo.arpSrc === 'chord'));
+    arp.cfg = S.solo;
+    if (arpWant && !arp.running) { arp.start(); if (!wasActive) soloT0 = eng.ac.currentTime; } else if (!arpWant && arp.running) arp.stop();
+    if (!onTab) {
+      if (wasActive) { synth.silence(); wasActive = false; }
+      if (arpWant) { if (!prog.length) rebuildNotes(); autoAdvance(); }
+      return;
+    }
     if (!wasActive) { wasActive = true; soloT0 = eng.ac.currentTime; if (S.solo.pad && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); rebuildNotes(); renderChords(); }
+    autoAdvance();
+    if (!notes.length) return;
+    soloLead();
+  }
+  function autoAdvance() {
     if (S.solo.bars > 0 && prog.length > 1) {
       const bars = player?.playing ? Math.floor(Math.max(0, player.barAt(player.pos()) - 1) / S.solo.bars)
         : Math.floor((eng.ac.currentTime - soloT0) / (4 * 60 / eng.bpm * S.solo.bars));
       const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
     }
-    if (!notes.length) return;
+  }
+  function soloLead() {
     let x = 0.5, y = 0.6, tilt = 0.5, gate = false, vib = 0;
     if (strip.on) { x = strip.x; y = strip.y; gate = true; }
     else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
@@ -211,7 +251,9 @@ export function initPerform(ctx) {
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
     const cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo), step = notes[Math.round(idx)];
     synth.glide = 0.006 + S.solo.slide * 0.14;
-    synth.update(S.solo.free ? cont : step, y, vib, gate);
+    const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
+    if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
+    synth.update(S.solo.free ? cont : step, y, vib, gate && !handArp);
     const txt = `${midiName(Math.round(S.solo.free ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     drawStrip();
@@ -220,9 +262,9 @@ export function initPerform(ctx) {
     const dpr = Math.min(2, devicePixelRatio || 1), w = sc.width = sc.clientWidth * dpr, h = sc.height = sc.clientHeight * dpr, c = sc.getContext('2d');
     c.clearRect(0, 0, w, h); const ch = prog[S.solo.cur]; if (!ch) return;
     notes.forEach((n, i) => {
-      const x = (notes.length > 1 ? i / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, tone = ch.iv.some(v => (ch.root + v) % 12 === n % 12), root = n % 12 === ch.root;
+      const x = (notes.length > 1 ? i / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
       c.fillStyle = root ? '#ff6b1a' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, 24 * dpr, (root ? 4 : 2) * dpr, h - 24 * dpr);
-      c.font = `600 ${11 * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, 16 * dpr);
+      if (notes.length <= 22 || tone || root) { c.font = `600 ${(notes.length > 22 ? 9 : 11) * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, 16 * dpr); }
     });
     const cx = soloX * (w - 40 * dpr) + 20 * dpr; c.fillStyle = '#5be37d'; c.fillRect(cx - 2 * dpr, 0, 4 * dpr, h);
   }
@@ -240,7 +282,7 @@ export function initPerform(ctx) {
     return false;
   }
   function panic() {
-    player?.stop(); pads?.panic(); synth?.silence(); eng.drums?.stop(); eng.loop('stop');
+    player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
     $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('PANİK'); try { navigator.vibrate?.(60); } catch {}
   }
   addEventListener('keydown', e => {
@@ -287,7 +329,7 @@ export function initPerform(ctx) {
       const [a, b] = hands.ranges.x, ch = prog[S.solo.cur]; c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`;
       notes.forEach((n, i) => {
         const v = a + (b - a) * (notes.length > 1 ? i / (notes.length - 1) : 0.5), [x] = P({ x: flip ? 1 - v : v, y: 0 });
-        const tone = ch.iv.some(iv => (ch.root + iv) % 12 === n % 12), root = n % 12 === ch.root;
+        const tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
         c.fillStyle = root ? '#ff6b1acc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, h * 0.16, root ? 3 * dpr : 2 * dpr, h * 0.7);
         if (tone) label(midiName(n), x, h * 0.14, root ? '#ff6b1a' : '#fff');
       });
@@ -301,8 +343,9 @@ export function initPerform(ctx) {
     player.onChange = () => { $('sgPlay').textContent = player.playing ? '❚❚ Duraklat' : '▶ Oynat'; $('sgPlay').classList.toggle('on', player.playing); };
     pads = new PadBank(eng, player, () => S.pads); pads.onChange = renderPads;
     synth = new SoloSynth(eng.ac); synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
+    arp = new Arpeggiator(eng.ac, synth.out); arp.out.gain.value = S.solo.arpLevel; arp.cfg = S.solo; arp.getNotes = arpNotes; arp.getClock = arpClock;
     reload();
   }
   rebuildNotes(); renderChords(); renderScene(); renderPads();
-  return { get player() { return player; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); }, draw, onGesture, panic, renderPads };
+  return { get player() { return player; }, get arp() { return arp; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); }, draw, onGesture, panic, renderPads };
 }

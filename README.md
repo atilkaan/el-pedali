@@ -17,6 +17,8 @@ El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü h
   - El hareketi: ✊ oynat/durdur, 1-4 parmak bölüm 1-4.
 - **Pad:** 8 örnek pad'i. Tek vuruş ya da döngü; şarkıya göre vuruşa ya da ölçüye hizalanabilir. Klavye (Q W E R / A S D F), fare ya da kamerada çimdik ile çalınır.
 - **Solo:** Akor dizisini yaz (ör. `Am F C G`). Elini kaydırarak o akorun seslerinde (ya da pentatonik/gam üzerinde) çalarsın.
+  - **56 gam ve mod:** majör/melodik minör/armonik minör modları (Dorian, Lidyen, Altered…), Macar, Fars, bebop, pentatonik/blues, simetrik gamlar, Japon/Bali gamları ve makamlar (Rast, Uşşak, Hüseyni, Segâh, Saba; çeyrek sesler **yaklaşık** değerlerdir). “Ton” ile akora göre değişen ya da sabit bir kök seçilir.
+  - **Arpejiyatör:** akor seslerini (ya da elinle seçtiğin gam notasının üçlü istifini) 1/4 – 1/32 hızında, yukarı/aşağı/yukarı-aşağı/rastgele/Alberti desenle çalar; swing, nota uzunluğu, oktav. Şarkı çalıyorsa şarkının tempo ve vuruşuna, yoksa davula/BPM'e kilitlenir. Esc = panik.
   - Çimdik notayı çalar, yükseklik filtreyi, yatırma vibratoyu kontrol eder.
   - Kayma süresi ve "serbest perde" ile slide yapılır.
   - Sol elin 1-4 parmağı akoru seçer. Fare, dokunma ve klavye (A S D F G H J K L) ile de çalınır.
