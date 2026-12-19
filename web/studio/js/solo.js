@@ -99,13 +99,19 @@ export class SoloSynth {
     this.filter.Q.value = d.q;
   }
   // midi may be fractional; bright 0..1 opens the filter; vib 0..1 adds vibrato; gate opens the note
-  update(midi, bright, vib, gate) {
+  update(midi, bright, vib, gate, sustain = true) {
     const t = this.ac.currentTime, d = SOUNDS[this.sound];
     this.midi = midi; const f = hz(midi);
     for (const { o, ratio } of this.oscs) o.frequency.setTargetAtTime(f * ratio, t, this.glide ?? 0.03);
     const [a, b] = d.cut; this.filter.frequency.setTargetAtTime(Math.min(16000, (a * Math.pow(b / a, bright)) * (1 + f / 2000)), t, 0.03);
     this.vib.gain.setTargetAtTime(vib * 45, t, 0.05);
-    if (gate !== this.gate) { this.gate = gate; this.amp.gain.setTargetAtTime(gate ? 0.9 : 0, t, gate ? d.att : d.rel); }
+    // sustain=false: note decays by itself while held (pluck) and is cut at once on release
+    if (gate !== this.gate || (gate && sustain !== this.sus)) {
+      this.gate = gate; this.sus = sustain; const g = this.amp.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+      if (!gate) g.setTargetAtTime(0, t, sustain ? d.rel : 0.012);
+      else if (sustain) g.setTargetAtTime(0.9, t, d.att);
+      else { g.setTargetAtTime(0.9, t, Math.min(d.att, 0.006)); g.setTargetAtTime(0, t + 0.03, this.decay || 0.14); }
+    }
   }
   silence() { this.gate = false; this.amp.gain.setTargetAtTime(0, this.ac.currentTime, 0.02); this.chordOff(true); }
 

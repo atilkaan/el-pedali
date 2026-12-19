@@ -100,12 +100,17 @@
     <div class="tab" id="t-chart">
       <div class="row"><select id="chSong" aria-label="Şarkı seç"></select></div>
       <details id="chAddBox">
-        <summary>＋ Şarkı ekle / içe aktar / sil</summary>
-        <div class="row"><label>Şarkı adı <input type="text" id="chTitle"></label><label>Sanatçı <input type="text" id="chArtist"></label><label>Orijinal ton (boşsa otomatik) <input type="text" id="chKeyIn" placeholder="Em"></label></div>
-        <textarea id="chText" rows="7" placeholder="Akor sayfasındaki akorlu metni buraya yapıştır (akor satırı, altında söz satırı)…" aria-label="Akorlu metin"></textarea>
-        <div class="row"><button id="chSave">Kaydet</button><button id="chImport">İçe aktar (.json)</button><button id="chExport">Dışa aktar</button><button id="chDel" class="warn">Sil</button></div>
-        <input type="file" id="chFile" accept=".json,application/json" hidden>
-        <p class="small">Şarkılar yalnızca bu tarayıcıda saklanır. Sayfa kaynağı (&lt;pre&gt; içeren HTML) yapıştırırsan da çalışır.</p>
+        <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
+        <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
+        <div class="row"><button class="big2" id="chFetch">Akorları ve sözleri çek</button><button id="chDel" class="warn">Seçili şarkıyı sil</button></div>
+        <p class="small" id="chFetchMsg">Linki yapıştır: şarkı adı, ton, akorlar ve sözler sayfadan alınır.</p>
+        <details id="chManual">
+          <summary>Çekilemezse: metni elle yapıştır</summary>
+          <div class="row"><label>Şarkı adı <input type="text" id="chTitle"></label><label>Sanatçı <input type="text" id="chArtist"></label><label>Orijinal ton (boşsa otomatik) <input type="text" id="chKeyIn" placeholder="Em"></label></div>
+          <textarea id="chText" rows="7" placeholder="Akorlu metni buraya yapıştır (akor satırı, altında söz satırı)…" aria-label="Akorlu metin"></textarea>
+          <div class="row"><button id="chSave">Kaydet</button></div>
+        </details>
+        <p class="small">Link, tarayıcı kısıtı yüzünden herkese açık bir ara servis üzerinden çekilir (yalnızca link gönderilir). Şarkılar bu tarayıcıda saklanır.</p>
       </details>
       <div id="chMain">
         <div class="row chbar">
@@ -167,6 +172,10 @@
         <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın (yalnızca akor kaynağı)</label>
         <p class="small">Tempo: şarkı çalıyorsa şarkı BPM'i ve vuruşu, değilse davul, o da yoksa Looper/Davul sekmesindeki BPM. Esc = panik (arp kapanır).</p>
       </details>
+      <div class="row">
+        <label>Sustain <select id="soSus"><option value="on">Açık (ses tutulur)</option><option value="off">Kapalı (kısa, sustainsiz)</option><option value="thumb">Başparmakla: ayrılınca kes</option></select></label>
+        <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
+      </div>
       <label>Kayma süresi (portamento) <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
       <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
