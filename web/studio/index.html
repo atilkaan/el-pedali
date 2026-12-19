@@ -43,7 +43,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="kb">Klavye</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -140,6 +140,29 @@
         <p class="small" id="chInfo"></p>
         <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✊ = başlat/durdur.</p>
       </div>
+    </div>
+
+    <div class="tab" id="t-kb">
+      <p class="small"><b>Havada klavye:</b> sağ elinin parmak uçlarını tuşların üstünden <b>aşağı indir</b> = nota çalar (5 parmak = 5 ses). Notayı basılı tutarken parmağı yeşil <b>WHAMMY</b> bandına kaldırıp <b>yana</b> kaydırırsan slide, <b>yukarı</b> çekersen perde eğilir; bandın üstüne çıkınca nota biter. <b>Sol el</b> çimdikle OKTAV / PITCH slider'ını tutup yukarı-aşağı oynatır; sliderlardan uzaktayken sol el de çalar. Bilgisayar klavyesi: A W S E D F T G Y H U J K O L P ;</p>
+      <div class="row">
+        <label>Ses <select id="kbSound"></select></label>
+        <label>Oktav <span id="kbOctV"></span> <input type="range" id="kbOct" min="-3" max="3" step="1"></label>
+        <label>Pitch (yarım ses) <span id="kbPitchV"></span> <input type="range" id="kbPitch" min="-12" max="12" step="1"></label>
+      </div>
+      <div class="row">
+        <label>Whammy aralığı (yarım ses) <input type="range" id="kbBend" min="1" max="12" step="1"></label>
+        <label>Whammy yönü <select id="kbDir"><option value="-1">Yukarı çekince perde düşer (dive)</option><option value="1">Yukarı çekince perde yükselir</option></select></label>
+      </div>
+      <div class="row">
+        <label>Gam kilidi <select id="kbLock"></select></label>
+        <label>Kök <select id="kbKey"></select></label>
+      </div>
+      <div class="row">
+        <label>Klavye yüksekliği <input type="range" id="kbHeight" min="0.15" max="0.4" step="0.01"></label>
+        <label>Klavye saydamlığı <input type="range" id="kbOpacity" min="0.08" max="0.8" step="0.01"></label>
+        <label>Klavye sesi <input type="range" id="kbLevel" min="0" max="1.5" step="0.01"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="kbFx"> Pedallardan geçir (wah, delay… ve looper)</label>
     </div>
 
     <div class="tab" id="t-solo">

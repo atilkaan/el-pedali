@@ -72,7 +72,7 @@ export function noteSet(chord, kind, baseOct, octs, key = 'chord') {
 export const isTone = (n, chord) => chord.iv.some(v => (chord.root + v) % 12 === ((Math.round(n) % 12) + 12) % 12);
 export const isRoot = (n, rootPc) => { const d = (((n - rootPc) % 12) + 12) % 12; return d < 0.2 || d > 11.8; };
 
-const SOUNDS = {
+export const SOUNDS = {
   lead: { osc: [['sawtooth', 1, -7, 0.5], ['square', 1, 7, 0.32], ['sawtooth', 2, 0, 0.12]], att: 0.012, rel: 0.12, q: 5, cut: [500, 7000] },
   strings: { osc: [['sawtooth', 1, -14, 0.34], ['sawtooth', 1, 0, 0.34], ['sawtooth', 1, 14, 0.34]], att: 0.09, rel: 0.45, q: 1, cut: [400, 5000] },
   pluck: { osc: [['sawtooth', 1, -5, 0.5], ['triangle', 2, 5, 0.25], ['square', 1, 6, 0.15]], att: 0.004, rel: 0.2, q: 3, cut: [600, 6500] },
