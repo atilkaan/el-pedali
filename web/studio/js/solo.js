@@ -99,12 +99,19 @@ export class SoloSynth {
     this.filter.Q.value = d.q;
   }
   // midi may be fractional; bright 0..1 opens the filter; vib 0..1 adds vibrato; gate opens the note
-  update(midi, bright, vib, gate, sustain = true) {
+  update(midi, bright, vib, gate, sustain = true, articulate = false) {
     const t = this.ac.currentTime, d = SOUNDS[this.sound];
     this.midi = midi; const f = hz(midi);
     for (const { o, ratio } of this.oscs) o.frequency.setTargetAtTime(f * ratio, t, this.glide ?? 0.03);
     const [a, b] = d.cut; this.filter.frequency.setTargetAtTime(Math.min(16000, (a * Math.pow(b / a, bright)) * (1 + f / 2000)), t, 0.03);
     this.vib.gain.setTargetAtTime(vib * 45, t, 0.05);
+    // articulate: while held, every new note gets its own attack (fast runs: no slide, each note struck clean)
+    const nn = Math.round(midi);
+    if (articulate && gate && this.gate && this.lastN != null && nn !== this.lastN) {
+      const g = this.amp.gain; g.cancelScheduledValues(t); g.setValueAtTime(0.25, t); g.setTargetAtTime(0.9, t, 0.005);
+      if (!sustain) g.setTargetAtTime(0, t + 0.03, this.decay || 0.14);
+    }
+    this.lastN = gate ? nn : null;
     // sustain=false: note decays by itself while held (pluck) and is cut at once on release
     if (gate !== this.gate || (gate && sustain !== this.sus)) {
       this.gate = gate; this.sus = sustain; const g = this.amp.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);

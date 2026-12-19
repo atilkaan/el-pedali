@@ -259,7 +259,7 @@ export function initPerform(ctx) {
     const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
     if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
     synth.decay = S.solo.decay;
-    synth.update(S.solo.free && slideOk ? cont : step, y, vib, gate && !handArp, sus);
+    synth.update(S.solo.free && slideOk ? cont : step, y, vib, gate && !handArp, sus, !slideOk);
     const txt = `${midiName(Math.round(S.solo.free && slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     drawStrip();
