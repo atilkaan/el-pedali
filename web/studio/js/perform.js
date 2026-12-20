@@ -156,7 +156,7 @@ export function initPerform(ctx) {
   $('padLoop').onchange = e => { S.pads[selPad].loopBeats = +e.target.value; save(); renderPads(); };
   $('padFit').onchange = e => { S.pads[selPad].fit = e.target.checked; save(); };
   function drawPadLine() {
-    const cv = $('padLine'); if (!cv || S.tab !== 'pad') return; const dpr = Math.min(2, devicePixelRatio || 1), w = cv.width = cv.clientWidth * dpr, h = cv.height = 46 * dpr, c = cv.getContext('2d'), p = S.pads[selPad];
+    const cv = $('padLine'); if (!cv || S.tab !== 'pad') return; const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(46 * dpr), p = S.pads[selPad]; if (!w) return; if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; const c = cv.getContext('2d');
     const beats = p.loopBeats > 0 ? p.loopBeats : 4; c.fillStyle = '#1a1612'; c.fillRect(0, 0, w, h);
     for (let b = 0; b <= beats; b++) { const x = b / beats * (w - 2 * dpr) + dpr, bar = b % 4 === 0; c.fillStyle = bar ? '#ff6b1a' : '#6b6258'; c.fillRect(x - dpr / 2, bar ? 4 * dpr : 14 * dpr, dpr, h - (bar ? 8 : 20) * dpr); }
     if (pads) {
@@ -289,13 +289,15 @@ export function initPerform(ctx) {
     synth.decay = S.solo.decay;
     synth.update(S.solo.free && slideOk ? cont : step, y, vib, gate && !handArp, sus, !slideOk);
     const txt = `${midiName(Math.round(S.solo.free && slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
-    if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
+    if (S.tab === 'solo' && txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
+    if (S.tab !== 'solo') return;
     drawStrip();
-    const pr = hands.raw['A.pinch'], dg = `El: ${hands.seen.A ? 'görünüyor' : 'YOK'} · çimdik: ${pr == null ? '—' : pr.toFixed(2)} (${gateOn ? 'basılı' : 'açık'}) · kapı: ${gate ? 'AÇIK' : 'kapalı'} · ${notes.length} nota · ses: ${eng.muted ? 'MUTE!' : S.solo.level}${S.solo.gate === 'pinch' ? ' · çimdik gerekli' : ''}`;
+    const pr = hands.raw['A.pinch'], dg = `El ${hands.seen.A ? '✓' : '✗ yok'} · çimdik ${pr == null ? '—' : pr.toFixed(2)} · ses kapısı ${gate ? 'AÇIK' : 'kapalı'}${eng.muted ? ' · MUTE!' : ''}`;
     if (dg !== lastDiag) { lastDiag = dg; $('soDiag').textContent = dg; }
   }
   function drawStrip() {
-    const dpr = Math.min(2, devicePixelRatio || 1), w = sc.width = sc.clientWidth * dpr, h = sc.height = sc.clientHeight * dpr, c = sc.getContext('2d');
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(sc.clientWidth * dpr), h = Math.round(sc.clientHeight * dpr); if (!w) return;
+    if (sc.width !== w) sc.width = w; if (sc.height !== h) sc.height = h; const c = sc.getContext('2d');
     c.clearRect(0, 0, w, h); const ch = prog[S.solo.cur]; if (!ch) return;
     notes.forEach((n, i) => {
       const x = (notes.length > 1 ? i / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));

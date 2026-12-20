@@ -172,34 +172,39 @@
     </div>
 
     <div class="tab" id="t-solo">
-      <label>Akor dizisi (boşlukla ayır) <input type="text" id="soProg" placeholder="Am F C G"></label>
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="solo"></div></details>
+      <input type="text" id="soProg" placeholder="Akorlar: Am F C G" aria-label="Akor dizisi (boşlukla ayır)">
       <div class="chords" id="soChords"></div>
-      <p class="small" id="soInfo2"></p>
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
       <div class="soinfo" id="soInfo">—</div>
       <div class="soinfo small" id="soDiag"></div>
-      <div class="row">
-        <label>Gam / mod <select id="soSet"></select></label>
-        <label>Ton <select id="soKey"></select></label>
+      <div class="grid2">
         <label>Ses <select id="soSound"></select></label>
-      </div>
-      <div class="row">
-        <label>Çalış <select id="soPlay"><option value="sustain">Sustainli (notalar arası kayabilir)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
-      </div>
-      <div class="row">
-        <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
-        <label>Başlangıç <select id="soBase"><option value="2">Oktav 2 (bas)</option><option value="3">Oktav 3</option><option value="4">Oktav 4</option><option value="5">Oktav 5 (tiz)</option></select></label>
+        <label>Gam / mod <select id="soSet"></select></label>
+        <label>Çalış <select id="soPlay"><option value="sustain">Sustainli (kayabilir)</option><option value="single">Tek tek nota</option></select></label>
         <label>Nota çalma <select id="soGate"><option value="pinch">Çimdik = basılı</option><option value="visible">El görününce</option></select></label>
       </div>
-      <details class="arp" open>
-        <summary>🎹 Arpejiyatör</summary>
-        <label class="check"><input type="checkbox" id="soArp"> Arpejiyatör açık</label>
-        <div class="row">
-          <label>Kaynak <select id="soArpSrc"><option value="chord">Akor sesleri (akor değişince o akor)</option><option value="hand">Elim: gamda istif (çimdikle çal, elle nota seç)</option></select></label>
-          <label>Desen <select id="soArpPat"></select></label>
+      <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
+      <p class="small" id="soInfo2"></p>
+      <details class="chp"><summary>⚙ Ayarlar</summary>
+        <div class="grid2">
+          <label>Ton <select id="soKey"></select></label>
+          <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
+          <label>Başlangıç <select id="soBase"><option value="2">Oktav 2 (bas)</option><option value="3">Oktav 3</option><option value="4">Oktav 4</option><option value="5">Oktav 5 (tiz)</option></select></label>
+          <label>Sustain <select id="soSus"><option value="on">Açık</option><option value="off">Kapalı (kısa)</option><option value="thumb">Başparmakla kes</option></select></label>
+          <label>Ara sesler <select id="soSlideMode"><option value="on">Her zaman</option><option value="thumb">Yalnız çimdikteyken</option></select></label>
+          <label>Akor ilerlesin: her <input type="number" id="soBars" min="0" max="16"> ölçü (0 = elle)</label>
         </div>
-        <div class="row">
+        <label>Kayma süresi <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
+        <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
+        <label>Solo sesi <input type="range" id="soLevel" min="0" max="1.5" step="0.01"></label>
+        <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
+        <label class="check"><input type="checkbox" id="soFx"> Pedallardan geçir</label>
+      </details>
+      <details class="chp"><summary>🎹 Arpejiyatör</summary>
+        <label class="check"><input type="checkbox" id="soArp"> Açık</label>
+        <div class="grid2">
+          <label>Kaynak <select id="soArpSrc"><option value="chord">Akor sesleri</option><option value="hand">Elim (gamda)</option></select></label>
+          <label>Desen <select id="soArpPat"></select></label>
           <label>Hız <select id="soArpRate"></select></label>
           <label>Oktav <select id="soArpOct"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <label>Ses <select id="soArpSound"></select></label>
@@ -207,23 +212,10 @@
         <label>Nota uzunluğu <input type="range" id="soArpGate" min="0.1" max="1" step="0.01"></label>
         <label>Swing <input type="range" id="soArpSwing" min="0" max="1" step="0.01"></label>
         <label>Arp sesi <input type="range" id="soArpLevel" min="0" max="1.5" step="0.01"></label>
-        <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın (yalnızca akor kaynağı)</label>
-        <p class="small">Tempo: şarkı çalıyorsa şarkı BPM'i ve vuruşu, değilse davul, o da yoksa Looper/Davul sekmesindeki BPM. Esc = panik (arp kapanır).</p>
+        <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın</label>
       </details>
-      <div class="row">
-        <label>Sustain <select id="soSus"><option value="on">Açık (ses tutulur)</option><option value="off">Kapalı (kısa, sustainsiz)</option><option value="thumb">Başparmakla: ayrılınca kes</option></select></label>
-        <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
-      </div>
-      <label>Ara sesler (kayma / serbest perde) <select id="soSlideMode"><option value="on">Her zaman açık</option><option value="thumb">Yalnızca çimdikteyken (başparmak ayrılınca kayma yok, her nota ayrı vurulur — seri çalma)</option></select></label>
-      <label>Kayma süresi (portamento) <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
-      <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
-      <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
-      <label class="check"><input type="checkbox" id="soFx"> Pedallardan geçir (wah, delay… ve looper)</label>
-      <div class="row">
-        <label>Akor kendiliğinden ilerlesin: her <input type="number" id="soBars" min="0" max="16"> ölçü (0 = elle)</label>
-        <label>Solo sesi <input type="range" id="soLevel" min="0" max="1.5" step="0.01"></label>
-      </div>
-      <p class="small"><b>El:</b> pedal elin sağ-sol hareketi = nota, yükseklik = parlaklık, yatırma = vibrato, çimdik = notayı çal. Sol el: 1-4 parmak = akor, ✊ = akor pedi. <b>Fare/dokunma:</b> şeritte basılı tut, kaydır. <b>Klavye:</b> A S D F G H J K L notalar (Shift = üst oktav), 1-9 akor.</p>
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="solo"></div></details>
+      <p class="small">Sağ-sol = nota · yükseklik = parlaklık · yatırma = vibrato · çimdik = çal. Akora dokun = tutar, tekrar dokun = durur. Klavye: A S D F G H J K L notalar, 1-9 akor.</p>
     </div>
 
     <div class="tab" id="t-pad">
