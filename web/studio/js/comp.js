@@ -1,0 +1,58 @@
+// Akor eşlikçisi: şarkı sayfasındaki akorları tempoya kilitli çalar (pad / her ölçü / her vuruş).
+import { SOUNDS } from './solo.js';
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// chord → MIDI notes: bass (root or slash bass) around octave 2, chord tones around octave 3
+export function voicing(ch, bass = true) {
+  const r = 48 + ch.root - (ch.root > 6 ? 12 : 0), up = ch.iv.map(v => r + v);
+  const out = { up, bass: null };
+  if (bass) { const b = ch.bass ?? ch.root; out.bass = 36 + b - (b > 6 ? 12 : 0); }
+  return out;
+}
+
+export class Comp {
+  constructor(ac, dest) {
+    this.ac = ac; this.out = ac.createGain(); this.out.gain.value = 0.7; this.out.connect(dest);
+    this.cfg = { sound: 'strings', style: 'pad', bass: true }; this.timer = null; this.held = []; this.curKey = null; this.t0 = 0; this.lastBeat = -1;
+    this.getChord = () => null; this.getBpm = () => 100; this.onChord = null;
+  }
+  get running() { return !!this.timer; }
+  start() { if (this.timer) return; this.t0 = this.ac.currentTime + 0.06; this.lastBeat = -1; this.curKey = null; this.timer = setInterval(() => this.tick(), 25); }
+  stop() { clearInterval(this.timer); this.timer = null; this.releaseAll(this.ac.currentTime, true); this.curKey = null; }
+  tick() {
+    const now = this.ac.currentTime, beat = 60 / this.getBpm();
+    let k = Math.max(this.lastBeat + 1, Math.ceil((now - this.t0) / beat - 1e-6));
+    for (; ; k++) { const t = this.t0 + k * beat; if (t > now + 0.2) break; if (t < now - 0.15) { this.lastBeat = k; continue; } this.beat(k, Math.max(t, now), beat); this.lastBeat = k; }
+  }
+  beat(k, t, beat) {
+    const ch = this.getChord(t - this.ac.currentTime); if (!ch) return; const st = this.cfg.style, key = ch.key;
+    if (st === 'pad') { if (key !== this.curKey) { this.releaseAll(t); this.curKey = key; this.hold(ch, t); this.onChord?.(ch); } }
+    else if (st === 'bar') { if (k % 4 === 0) { this.releaseAll(t); this.hold(ch, t, beat * 3.85); this.curKey = key; this.onChord?.(ch); } }
+    else { this.releaseAll(t); this.hold(ch, t, beat * 0.92); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } }
+  }
+  hold(ch, t, dur = null) {
+    const v = voicing(ch.chord, this.cfg.bass), strum = this.cfg.style === 'pad' ? 0.014 : 0.008;
+    if (v.bass != null) this.held.push(this.note(v.bass, t, dur, 0.9, 0.5));
+    v.up.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur === null ? null : Math.max(0.05, dur - i * strum), 0.8, 1)));
+  }
+  releaseAll(t, fast = false) { for (const h of this.held) h.stop(t, fast); this.held = []; }
+  // one note: starts at `when`; dur=null → held until handle.stop(t)
+  note(m, when, dur, vel, gain = 1) {
+    const ac = this.ac, def = SOUNDS[this.cfg.sound] || SOUNDS.strings, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = def.q;
+    const [a, b] = def.cut; f.frequency.value = Math.min(9000, a * Math.pow(b / a, 0.35) * (1 + hz(m) / 2500)); g.gain.value = 0; g.connect(f).connect(this.out);
+    const peak = 0.2 * vel * gain, att = Math.max(0.006, Math.min(def.att, 0.06)), rel = Math.max(0.04, def.rel / 3), oscs = [];
+    g.gain.setValueAtTime(0, when); g.gain.setTargetAtTime(peak, when, att);
+    for (const [type, ratio, det, lv] of def.osc) { const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.detune.value = det; og.gain.value = lv; o.frequency.value = hz(m) * ratio; o.connect(og).connect(g); o.start(when); oscs.push(o); }
+    let ended = false;
+    const stop = (t, fast = false) => {
+      if (ended) return; ended = true; const tc = fast ? 0.01 : rel, tt = Math.max(t, ac.currentTime);
+      g.gain.cancelScheduledValues(tt); g.gain.setValueAtTime(g.gain.value, tt); g.gain.setTargetAtTime(0, tt, tc);
+      const end = tt + tc * 6 + 0.05; oscs.forEach(o => { try { o.stop(end); } catch {} }); oscs[0].onended = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    };
+    if (dur != null) { // timed note: schedule the release now
+      ended = true; const tEnd = when + dur; g.gain.setTargetAtTime(0, tEnd, rel); const end = tEnd + rel * 6 + 0.05;
+      oscs.forEach(o => { try { o.stop(end); } catch {} }); oscs[0].onended = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    }
+    return { stop };
+  }
+}

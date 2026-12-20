@@ -20,7 +20,6 @@ El takibi Google MediaPipe ile tamamen bilgisayarında çalışır. Görüntü h
 - **Sustain (Solo):** Açık / Kapalı (kısa, pluck gibi) / Başparmakla (çimdikte tutulur, başparmak ayrılınca ses anında kesilir). Kısa ses uzunluğu ayarlanır.
 - **Looper katmanları:** her overdub ayrı katman (en fazla 8); katman başına ses, sustur ve sil.
 - **MUTE:** sol üstteki kırmızı düğme (başlangıç ekranında da) tüm hoparlör sesini keser; kayıt/Reels yakalama etkilenmez.
-- **Klavye (havada):** şeffaf klavye kamera üstünde; sağ elin parmak uçları tuşlara inince nota çalar (çok sesli, 2 oktav). Tuşların üstündeki yeşil **WHAMMY** bandında notayı tutarken yana kaydırma = slide, dikey = perde eğme (aralık/yön ayarlı). Sol el çimdikle **OKTAV** ve **PITCH** slider'larını yukarı-aşağı ayarlar; slider'dan uzaktayken sol el de çalar. Gam kilidi, klavye boyu/saydamlığı, ses seçimi. Bilgisayar klavyesi: A W S E D F T G Y H U J K O L P ;
 - **Solo:** Akor dizisini yaz (ör. `Am F C G`). Elini kaydırarak o akorun seslerinde (ya da pentatonik/gam üzerinde) çalarsın.
   - **56 gam ve mod:** majör/melodik minör/armonik minör modları (Dorian, Lidyen, Altered…), Macar, Fars, bebop, pentatonik/blues, simetrik gamlar, Japon/Bali gamları ve makamlar (Rast, Uşşak, Hüseyni, Segâh, Saba; çeyrek sesler **yaklaşık** değerlerdir). “Ton” ile akora göre değişen ya da sabit bir kök seçilir.
   - **Arpejiyatör:** akor seslerini (ya da elinle seçtiğin gam notasının üçlü istifini) 1/4 – 1/32 hızında, yukarı/aşağı/yukarı-aşağı/rastgele/Alberti desenle çalar; swing, nota uzunluğu, oktav. Şarkı çalıyorsa şarkının tempo ve vuruşuna, yoksa davula/BPM'e kilitlenir. Esc = panik.
@@ -123,3 +122,10 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 - **Değer titriyor:** *Yumuşatma*'yı artır (0.7–0.85).
 - **Ters çalışıyor:** *Ters çevir* seçeneğini işaretle ya da **I** tuşuna bas.
 - **Mac'te kamera izni:** Sistem Ayarları → Gizlilik → Kamera bölümünden Terminal'e izin ver.
+
+
+## Şarkı sekmesi: akor eşlikçisi, varyantlar, el ile nota
+- **Başlat** (veya sol elini ✋ aç) → akorlar tempoya bağlı kendiliğinden çalar; ✊ yumruk → susar. Ses, tarz (pad / ölçü başı / her vuruş), seviye, bas ve efekt zinciri seçilebilir.
+- **Akor varyantı**: akora dokun, altta Em7 / Emadd9 / Em/B gibi önerilerden seç ya da kendi varyantını yaz; seçilen varyant hem eşlikte hem elle çalınan notalarda geçerlidir.
+- **Elle nota**: sağ elinle havada, o an çalan akorun notalarını çalarsın; "Tek tek nota" modunda ara seslere kayma olmaz.
+- **Nasıl kullanılır?** sayfası: sağ üstteki `?` düğmesi ya da açılış ekranı (ilk açılışta otomatik). Klavye sekmesi kaldırıldı.

@@ -72,8 +72,8 @@ export class Hands {
   gesture(lab, gst, now) {
     const g = this.g[lab];
     if (g.cur !== gst) { g.cur = gst; g.since = now; if (gst === 'palm') g.fired = null; return; }
-    const hold = gst === 'fist' ? 220 : 650;
-    if (gst !== 'palm' && g.fired !== gst && now - g.since > hold) { g.fired = gst; this.onGesture?.(lab, gst); }
+    const hold = gst === 'fist' ? 220 : gst === 'palm' ? 450 : 650;
+    if (g.fired !== gst && now - g.since > hold) { g.fired = gst; this.onGesture?.(lab, gst); }
   }
   startCal(ms = 3000) {
     this.cal = { until: performance.now() + ms, r: Object.fromEntries(Object.keys(KINDS).map(k => [k, [Infinity, -Infinity]])) };

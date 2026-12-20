@@ -6,6 +6,7 @@ import { Hands, loadLandmarker, SOURCES, KINDS, DEF_RANGES } from './hand.js';
 import { Midi } from './midi.js';
 import { Recorder } from './recorder.js';
 import { initPerform } from './perform.js';
+import { initHowto } from './howto.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -201,6 +202,7 @@ $('drPlay').onclick = () => {
 };
 
 perf = initPerform({ S, save, eng, hands, toast, $, esc });
+initHowto({ $ });
 
 // ---------- tuner ----------
 const STR = [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]];

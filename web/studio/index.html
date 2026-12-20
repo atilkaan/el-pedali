@@ -22,6 +22,7 @@
         <div class="chips"><span class="chip" id="stHands">Eller: —</span><span class="chip" id="stFps">— fps</span><span class="chip" id="stLat">— ms</span></div>
       </div>
       <div class="topbtns">
+        <button class="round" id="btnHow" aria-label="Nasıl kullanılır?" title="Nasıl kullanılır?">?</button>
         <button class="round" id="btnFull" aria-label="Tam ekran" title="Tam ekran">⛶</button>
         <button class="round" id="btnFlip" aria-label="Kamerayı çevir">⟲</button>
         <button class="round rec" id="btnRec" aria-label="Video kaydet"><span></span></button>
@@ -31,12 +32,14 @@
     <div class="board" id="board"></div>
     <div class="toast" id="toast"></div>
     <div class="recbar" id="recbar">● KAYIT <span id="recTime">0:00</span></div>
+    <dialog id="howDlg" class="how"><div class="howh"><h2>Nasıl kullanılır?</h2><button class="round" id="howClose" aria-label="Kapat">✕</button></div><div id="howBody"></div></dialog>
     <div class="start" id="startScr">
       <div>
         <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#ff6b1a" stroke="#7a2e04" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
         <h2>Stüdyo</h2>
         <p>Sağ elin pedal, sol elin footswitch. Yumruk = efekt aç/kapa, 1-2-3 parmak = preset, 4 parmak = looper.</p>
         <button class="big" id="btnStart">Başlat</button>
+        <button id="btnHowStart">❓ Nasıl kullanılır? (el pozları)</button>
         <p class="small" id="loadInfo">Kamera ve ses izni istenecek. Görüntü cihazından çıkmaz.</p>
       </div>
     </div>
@@ -44,7 +47,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="kb">Klavye</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -137,33 +140,28 @@
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
+        <div class="varrow" id="chVar"></div>
+        <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
+          <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
+          <div class="row">
+            <label>Ses <select id="chCSound"></select></label>
+            <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option></select></label>
+            <label>Seviye <input type="range" id="chCLevel" min="0" max="1" step="0.05"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>
+          <label class="check"><input type="checkbox" id="chCFx"> Efekt zincirinden geçir</label>
+        </details>
+        <details class="chp"><summary>✋ Notaları elle çal (kamera)</summary>
+          <div class="row">
+            <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo sekmesindeki gam</option></select></label>
+            <label>Çalış <select id="chPlayMode"><option value="sustain">Sustainli (kayarak)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
+          </div>
+          <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
+        </details>
         <div class="chart" id="chBody" aria-live="off"></div>
         <p class="small" id="chInfo"></p>
-        <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✊ = başlat/durdur.</p>
+        <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✋ açık = akorlar başlasın, ✊ yumruk = dursun.</p>
       </div>
-    </div>
-
-    <div class="tab" id="t-kb">
-      <p class="small"><b>Havada klavye:</b> sağ elinin parmak uçlarını tuşların üstünden <b>aşağı indir</b> = nota çalar (5 parmak = 5 ses). Notayı basılı tutarken parmağı yeşil <b>WHAMMY</b> bandına kaldırıp <b>yana</b> kaydırırsan slide, <b>yukarı</b> çekersen perde eğilir; bandın üstüne çıkınca nota biter. <b>Sol el</b> çimdikle OKTAV / PITCH slider'ını tutup yukarı-aşağı oynatır; sliderlardan uzaktayken sol el de çalar. Bilgisayar klavyesi: A W S E D F T G Y H U J K O L P ;</p>
-      <div class="row">
-        <label>Ses <select id="kbSound"></select></label>
-        <label>Oktav <span id="kbOctV"></span> <input type="range" id="kbOct" min="-3" max="3" step="1"></label>
-        <label>Pitch (yarım ses) <span id="kbPitchV"></span> <input type="range" id="kbPitch" min="-12" max="12" step="1"></label>
-      </div>
-      <div class="row">
-        <label>Whammy aralığı (yarım ses) <input type="range" id="kbBend" min="1" max="12" step="1"></label>
-        <label>Whammy yönü <select id="kbDir"><option value="-1">Yukarı çekince perde düşer (dive)</option><option value="1">Yukarı çekince perde yükselir</option></select></label>
-      </div>
-      <div class="row">
-        <label>Gam kilidi <select id="kbLock"></select></label>
-        <label>Kök <select id="kbKey"></select></label>
-      </div>
-      <div class="row">
-        <label>Klavye yüksekliği <input type="range" id="kbHeight" min="0.15" max="0.4" step="0.01"></label>
-        <label>Klavye saydamlığı <input type="range" id="kbOpacity" min="0.08" max="0.8" step="0.01"></label>
-        <label>Klavye sesi <input type="range" id="kbLevel" min="0" max="1.5" step="0.01"></label>
-      </div>
-      <label class="check"><input type="checkbox" id="kbFx"> Pedallardan geçir (wah, delay… ve looper)</label>
     </div>
 
     <div class="tab" id="t-solo">

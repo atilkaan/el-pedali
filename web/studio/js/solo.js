@@ -11,13 +11,16 @@ const TYPES = {
   '': [0, 4, 7], maj: [0, 4, 7], m: [0, 3, 7], min: [0, 3, 7], '-': [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], M7: [0, 4, 7, 11],
   m7: [0, 3, 7, 10], min7: [0, 3, 7, 10], sus2: [0, 2, 7], sus4: [0, 5, 7], sus: [0, 5, 7], dim: [0, 3, 6], dim7: [0, 3, 6, 9], aug: [0, 4, 8], '+': [0, 4, 8],
   5: [0, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], add9: [0, 4, 7, 14], 9: [0, 4, 7, 10, 14], m9: [0, 3, 7, 10, 14], maj9: [0, 4, 7, 11, 14], m7b5: [0, 3, 6, 10],
+  madd9: [0, 3, 7, 14], m11: [0, 3, 7, 10, 14, 17], 11: [0, 4, 7, 10, 14, 17], 13: [0, 4, 7, 10, 14, 21], '7sus4': [0, 5, 7, 10], '7sus': [0, 5, 7, 10], '7b9': [0, 4, 7, 10, 13], '7#9': [0, 4, 7, 10, 15],
+  mmaj7: [0, 3, 7, 11], aug7: [0, 4, 8, 10], '7+': [0, 4, 8, 10], add11: [0, 4, 7, 17], '6/9': [0, 4, 7, 9, 14], m7b9: [0, 3, 7, 10, 13], dim9: [0, 3, 6, 9, 14], maj7sus2: [0, 2, 7, 11], sus24: [0, 2, 5, 7],
 };
 export function parseChord(text) {
-  const m = /^([A-Ga-g])([#b♯♭]?)([^/]*)(?:\/.*)?$/.exec(text.trim()); if (!m) return null;
+  const m = /^([A-Ga-g])([#b♯♭]?)([^/]*?)(?:\/([A-Ga-g])([#b♯♭]?))?$/.exec(text.trim()); if (!m) return null;
   let root = LETTER[m[1].toUpperCase()];
   if (m[2] === '#' || m[2] === '♯') root++; if (m[2] === 'b' || m[2] === '♭') root--;
   const iv = TYPES[m[3].trim()]; if (!iv) return null;
-  return { name: text.trim(), root: (root + 12) % 12, iv, minor: iv.includes(3) && !iv.includes(4), dom: iv.includes(10) && iv.includes(4) };
+  let bass = null; if (m[4]) { bass = LETTER[m[4].toUpperCase()]; if (m[5] === '#' || m[5] === '♯') bass++; if (m[5] === 'b' || m[5] === '♭') bass--; bass = (bass + 12) % 12; }
+  return { name: text.trim(), root: (root + 12) % 12, bass, iv, minor: iv.includes(3) && !iv.includes(4), dom: iv.includes(10) && iv.includes(4) };
 }
 export const parseProg = s => s.split(/[\s,|]+/).map(x => x && parseChord(x)).filter(Boolean);
 
