@@ -1,7 +1,7 @@
 // Visual "how to use" guide: stylised hand drawings + short explanations.
 // f = [thumb, index, middle, ring, pinky] (true = extended)
 const fingerX = [-34, -18, -2, 14, 30];
-function hand(f, o = {}) {
+export function hand(f, o = {}) {
   const lens = [34, 52, 58, 52, 42];
   let s = `<svg viewBox="0 0 120 130" class="hw" aria-hidden="true"><rect x="-14" y="62" width="60" height="50" rx="16" transform="translate(44 0)" fill="#e9b98f" stroke="#7a4a22" stroke-width="2"/>`;
   for (let i = 1; i < 5; i++) {
@@ -18,8 +18,8 @@ function hand(f, o = {}) {
 }
 const T = [true], F = [false];
 const POSES = [
-  ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Sol el: efekti aç/kapat. Şarkı sekmesinde: akorlar sussun. Solo: çalan akor durur.'],
-  ['✋', 'Açık el', [1, 1, 1, 1, 1], 'Şarkı sekmesinde: akorlar çalmaya başlasın (yarım saniye açık tut).'],
+  ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Sol el: efekti aç/kapat (varsayılan).'],
+  ['✋', 'Açık el', [1, 1, 1, 1, 1], 'Varsayılan olarak hiçbir işlev yok; istersen Eller sekmesinden bir işleve ata.'],
   ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Preset 1 · Solo: 1. akor çalmaya başlar (yumruğa kadar sürer)'],
   ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Preset 2 · Solo: 2. akor'],
   ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Preset 3 · Solo: 3. akor'],
@@ -45,10 +45,11 @@ export function initHowto({ $ }) {
   <h3>3 · Hareketler</h3><div class="hmv">${moves.map(m => `<div><big>${m[0]}</big><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}</div>
   <h3>4 · Sekmeler ne işe yarar?</h3>
   <ul><li><b>Pedallar</b>: gitar efektleri; sağ elinle kontrol.</li>
-  <li><b>Şarkı</b>: akor sayfası. ✋ açık el = akorlar çalmaya başlar, ✊ yumruk = durur. Akorun yanındaki varyantlardan (Em7, Emadd9…) seçersin.</li>
+  <li><b>Şarkı</b>: akor sayfası; Başlat ile akorlar çalar (istersen el hareketi atayabilirsin). Akorun yanındaki varyantlardan (Em7, Emadd9…) seçersin.</li>
   <li><b>Solo</b>: sağ elinle havada nota çalarsın; gam ve akor seçilir.</li>
   <li><b>Pad · Looper · Davul · Akort</b>: örnek pedleri, katmanlı döngü, davul makinesi, akort aleti.</li></ul>
-  <h3>5 · Kurtarıcılar</h3>
+  <h3>5 · El hareketlerini ayarla</h3><p>Her işlevin yanında “✋ El hareketi atamaları” düğmeleri (ve <b>Eller</b> sekmesinde tam liste) var. Düğmeye dokun, hangi hareketi kullanacağını seç. Çakışma olursa ⚠ uyarısı çıkar ve başka bir hareket seçene kadar kalmaz.</p>
+  <h3>6 · Kurtarıcılar</h3>
   <ul><li><b>Esc</b> ya da PANİK düğmesi: her şeyi durdurur.</li><li>Sol üstteki kırmızı <b>MUTE</b>: çıkışı anında keser.</li><li>Sağ üstteki ⛶: tam ekran.</li></ul>
   <p class="small">Not: el takibi kamera ve ışığa bağlıdır; yumruk/açık el için pozu yarım saniye sabit tut.</p>`;
   const open = () => { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } };

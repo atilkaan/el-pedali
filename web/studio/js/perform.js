@@ -302,17 +302,10 @@ export function initPerform(ctx) {
   }
 
   // ================= gestures / keys / panic =================
-  function onGesture(lab, g) {
-    if (S.tab === 'chart') return songPage.onGesture(lab, g);
-    if (S.tab === 'scene') {
-      if (g === 'fist') { player?.toggle(); toast(player?.playing ? 'Çalıyor' : 'Durdu'); return true; }
-      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null) { player?.jump(i, $('sgQuant').value); toast(`Bölüm ${i + 1}`); return true; }
-    }
-    if (S.tab === 'solo') {
-      if (g === 'fist') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return true; }
-      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); return true; }
-    }
-    return false;
+  function onAction(id) {
+    if (id === 'cplay' || id === 'cstop') return songPage.act(id);
+    if (id === 'sstop') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return; }
+    const i = { sc1: 0, sc2: 1, sc3: 2, sc4: 3 }[id]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); }
   }
   function panic() {
     songPage?.panic(); player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
@@ -395,5 +388,5 @@ export function initPerform(ctx) {
     },
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
-  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onGesture, panic, renderPads };
+  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }

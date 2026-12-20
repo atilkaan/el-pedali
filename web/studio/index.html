@@ -52,6 +52,7 @@
 
     <div class="tab" id="t-pedals">
       <div class="presets" id="presets"></div>
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <div class="row">
         <button id="btnBypass">Tümü açık</button>
         <select id="addPedal" aria-label="Pedal ekle"><option value="">+ Pedal ekle</option></select>
@@ -140,12 +141,8 @@
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
-        <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
-        <div class="edbar" id="chEdBar" hidden>
-          <div class="row"><input type="text" id="chEdSym" placeholder="akor (örn. Em7)" aria-label="Akor"><button id="chEdRen">Seçiliyi değiştir</button><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
-          <p class="small" id="chEdHelp"></p>
-        </div>
         <div class="varrow" id="chVar"></div>
+        <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="chart"></div></details>
         <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
           <div class="row">
@@ -163,6 +160,11 @@
           </div>
           <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
         </details>
+        <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
+        <div class="edbar" id="chEdBar" hidden>
+          <div class="row"><input type="text" id="chEdSym" placeholder="akor (örn. Em7)" aria-label="Akor"><button id="chEdRen">Seçiliyi değiştir</button><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
+          <p class="small" id="chEdHelp"></p>
+        </div>
         <div class="chart" id="chBody" aria-live="off"></div>
         <p class="small" id="chInfo"></p>
         <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✋ açık = akorlar başlasın, ✊ yumruk = dursun.</p>
@@ -171,6 +173,7 @@
 
     <div class="tab" id="t-solo">
       <label>Akor dizisi (boşlukla ayır) <input type="text" id="soProg" placeholder="Am F C G"></label>
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="solo"></div></details>
       <div class="chords" id="soChords"></div>
       <p class="small" id="soInfo2"></p>
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
@@ -179,6 +182,9 @@
         <label>Gam / mod <select id="soSet"></select></label>
         <label>Ton <select id="soKey"></select></label>
         <label>Ses <select id="soSound"></select></label>
+      </div>
+      <div class="row">
+        <label>Çalış <select id="soPlay"><option value="sustain">Sustainli (notalar arası kayabilir)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
       </div>
       <div class="row">
         <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
@@ -207,7 +213,6 @@
         <label>Sustain <select id="soSus"><option value="on">Açık (ses tutulur)</option><option value="off">Kapalı (kısa, sustainsiz)</option><option value="thumb">Başparmakla: ayrılınca kes</option></select></label>
         <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
       </div>
-      <label>Çalış <select id="soPlay"><option value="sustain">Sustainli (notalar arası kayabilir)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
       <label>Ara sesler (kayma / serbest perde) <select id="soSlideMode"><option value="on">Her zaman açık</option><option value="thumb">Yalnızca çimdikteyken (başparmak ayrılınca kayma yok, her nota ayrı vurulur — seri çalma)</option></select></label>
       <label>Kayma süresi (portamento) <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
       <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
@@ -287,9 +292,9 @@
         <label>Yumruk neyi açıp kapatsın
           <select id="footTarget"></select></label>
       </div>
-      <div class="legend">
-        <span><b>✊</b> Yumruk: efekt aç/kapa</span><span><b>☝</b> 1 parmak: Preset 1</span><span><b>✌</b> 2 parmak: Preset 2</span><span><b>3</b> parmak: Preset 3</span><span><b>4</b> parmak: Looper</span><span><b>🖐</b> Açık el: hazır</span>
-      </div>
+      <p class="gwarn" id="gWarn" hidden></p>
+      <div data-gc="all"></div>
+      <p class="small">Bir işlevin yanındaki düğmeye dokun, açılan pencerede hangi el hareketini kullanacağını seç. Aynı sekmede iki işleve aynı hareket verilirse ⚠ uyarısı çıkar ve başka bir hareket seçene kadar kalkmaz.</p>
       <div class="row">
         <button id="btnCal">Kalibre et (3 sn)</button>
         <button id="btnCalReset">Varsayılan aralıklar</button>

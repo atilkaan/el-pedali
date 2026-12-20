@@ -7,6 +7,7 @@ import { Midi } from './midi.js';
 import { Recorder } from './recorder.js';
 import { initPerform } from './perform.js';
 import { initHowto } from './howto.js';
+import { initGestures } from './gestures.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,8 +113,9 @@ function renderGauges() {
 }
 
 // presets
+let G = null;
 function renderPresets() {
-  $('presets').innerHTML = S.presets.map((p, i) => `<button data-p="${i}" class="${S.preset === i ? 'sel' : ''}">${i + 1} · ${esc(p.name)}<small>${i + 1} parmak</small></button>`).join('') + `<button data-p="save">Kaydet<small>seçili presete</small></button>`;
+  $('presets').innerHTML = S.presets.map((p, i) => `<button data-p="${i}" class="${S.preset === i ? 'sel' : ''}">${i + 1} · ${esc(p.name)}<small>${i < 3 && G ? G.label('pre' + (i + 1)).toLowerCase() : ''}</small></button>`).join('') + `<button data-p="save">Kaydet<small>seçili presete</small></button>`;
 }
 $('presets').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -143,12 +145,14 @@ function footswitch() {
 }
 
 // ---------- gestures ----------
+G = initGestures({ S, save, $, toast, onChange: () => { try { renderPresets(); } catch {} } });
 hands.onGesture = (lab, g) => {
   if (S.gHand === 'off' || lab !== S.gHand || !running) return;
-  if (perf?.onGesture(lab, g)) return;
-  if (g === 'fist') footswitch();
-  else if (g === '1' || g === '2' || g === '3') { const i = +g - 1; if (i !== S.preset || true) loadPreset(i); }
-  else if (g === 'four') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
+  const a = G.actionFor(S.tab, g); if (!a) return;
+  if (a.scope !== 'g') { perf?.onAction(a.id); return; }
+  if (a.id === 'foot') footswitch();
+  else if (a.id.startsWith('pre')) loadPreset(+a.id.slice(3) - 1);
+  else if (a.id === 'loop') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
 };
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
 

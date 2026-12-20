@@ -280,11 +280,10 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   return {
     get comp() { return comp; },
     frame,
-    onGesture(lab, g) {
-      if (S.tab !== 'chart') return false;
-      if (g === 'palm') { if (!playing) { play(true); toast('✋ Başladı'); } return true; }
-      if (g === 'fist') { if (playing) { play(false); toast('✊ Durdu'); } return true; }
-      return false;
+    act(id) {
+      if (S.tab !== 'chart') return;
+      if (id === 'cplay') { if (!playing) { play(true); toast('▶ Başladı'); } }
+      else if (id === 'cstop') { if (playing) { play(false); toast('■ Durdu'); } }
     },
     panic() { play(false); },
     get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,

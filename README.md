@@ -135,3 +135,7 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 - Solo: akora dokun = tekrar dokunana (veya ✊) kadar çalar; 1-4 parmak akoru daha hızlı (~0,3 sn) seçer; "Tek tek nota" seçeneği; el bırakılınca imleç ortaya/köke dönmez; nota şeridi ekranı doldurur.
 - Pad: quantize 1/16 … 4 ölçü (şarkı, davul veya BPM ızgarası), döngü uzunluğu (vuruş), tempoya uydur, döngü çizgisi.
 - Şarkı: ✏️ Akorları düzenle (akoru seç → sözün üstünde yeni yere dokun; ekle/sil/değiştir/geri al).
+
+## Güncelleme (2026-12-20, 3)
+- El hareketi atamaları: her işlevin yanındaki "✋ El hareketi atamaları" düğmeleri ve Eller sekmesinde tam liste. Aynı kapsamda çakışma ⚠ uyarısı verir, başka hareket seçilene kadar kalkmaz. Açık el (5 parmak) ve yumruk ile akor başlat/durdur varsayılandan kaldırıldı (istenirse atanabilir).
+- Solo: "Çalış" (sustainli / tek tek) nota ayarlarının yanında. Şarkı: "Akorları düzenle" söz kutusunun hemen üstünde.
