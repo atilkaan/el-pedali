@@ -312,7 +312,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
       if (id === 'cplay') { if (!playing) { play(true); toast('▶ Başladı'); } }
       else if (id === 'cstop') { if (playing) { play(false); toast('■ Durdu'); } }
     },
-    panic() { play(false); },
+    panic() { play(false); comp?.stop(); },
     get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
   };
 }

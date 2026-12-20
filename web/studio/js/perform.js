@@ -170,7 +170,7 @@ export function initPerform(ctx) {
   $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
 
   // ================= SOLO =================
-  let prog = [], notes = [], strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
+  let lastDiag = '', prog = [], notes = [], strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
   const rebuildNotes = () => {
     prog = parseProg(S.solo.prog); S.solo.cur = Math.max(0, Math.min(S.solo.cur, prog.length - 1));
     if (!['chord', 'penta', 'scale'].includes(S.solo.set) && !SCALES[S.solo.set]) S.solo.set = 'penta';
@@ -255,7 +255,7 @@ export function initPerform(ctx) {
     }
     if (!wasActive) { wasActive = true; soloT0 = eng.ac.currentTime; if (S.tab === 'solo' && S.solo.pad && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); rebuildNotes(); renderChords(); }
     if (S.tab === 'solo') autoAdvance();
-    if (!notes.length) return;
+    if (!notes.length) { $('soDiag').textContent = 'Çalınacak nota yok: akor listesi boş ya da anlaşılmadı (Solo → Akorlar).'; return; }
     soloLead();
   }
   function autoAdvance() {
@@ -291,6 +291,8 @@ export function initPerform(ctx) {
     const txt = `${midiName(Math.round(S.solo.free && slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     drawStrip();
+    const pr = hands.raw['A.pinch'], dg = `El: ${hands.seen.A ? 'görünüyor' : 'YOK'} · çimdik: ${pr == null ? '—' : pr.toFixed(2)} (${gateOn ? 'basılı' : 'açık'}) · kapı: ${gate ? 'AÇIK' : 'kapalı'} · ${notes.length} nota · ses: ${eng.muted ? 'MUTE!' : S.solo.level}${S.solo.gate === 'pinch' ? ' · çimdik gerekli' : ''}`;
+    if (dg !== lastDiag) { lastDiag = dg; $('soDiag').textContent = dg; }
   }
   function drawStrip() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = sc.width = sc.clientWidth * dpr, h = sc.height = sc.clientHeight * dpr, c = sc.getContext('2d');
@@ -306,11 +308,12 @@ export function initPerform(ctx) {
   // ================= gestures / keys / panic =================
   function onAction(id) {
     if (id === 'cplay' || id === 'cstop') return songPage.act(id);
+    if (id === 'pstop') { pads?.panic(); return; }
     if (id === 'sstop') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return; }
     const i = { sc1: 0, sc2: 1, sc3: 2, sc4: 3 }[id]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); }
   }
   function panic() {
-    songPage?.panic(); player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
+    songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
     $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('PANİK'); try { navigator.vibrate?.(60); } catch {}
   }
   addEventListener('keydown', e => {

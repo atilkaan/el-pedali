@@ -2,11 +2,15 @@
 import { hand } from './howto.js';
 export const GL = { none: 'Yok', fist: 'Yumruk', '1': '1 parmak', '2': '2 parmak', '3': '3 parmak', four: '4 parmak', palm: 'Açık el (5)' };
 const FING = { fist: [0, 0, 0, 0, 0], '1': [0, 1, 0, 0, 0], '2': [0, 1, 1, 0, 0], '3': [0, 1, 1, 1, 0], four: [0, 1, 1, 1, 1], palm: [1, 1, 1, 1, 1] };
-export const SCOPES = { g: 'Her sekmede', solo: 'Solo sekmesinde', chart: 'Şarkı sekmesinde' };
+export const SCOPES = { g: 'Her sekmede', looper: 'Looper sekmesinde', pad: 'Pad sekmesinde', solo: 'Solo sekmesinde', chart: 'Şarkı sekmesinde', drums: 'Davul sekmesinde' };
 export const ACTIONS = [
   { id: 'foot', scope: 'g', label: 'Efekt aç/kapa (footswitch)', def: 'fist' },
   { id: 'pre1', scope: 'g', label: 'Preset 1', def: '1' }, { id: 'pre2', scope: 'g', label: 'Preset 2', def: '2' }, { id: 'pre3', scope: 'g', label: 'Preset 3', def: '3' },
   { id: 'loop', scope: 'g', label: 'Looper kayıt/oynat', def: 'four' },
+  { id: 'stopall', scope: 'g', label: 'DURDUR (çalan her şeyi durdur)', def: 'none' },
+  { id: 'lplay', scope: 'looper', label: 'Döngüyü oynat/durdur', def: 'none' }, { id: 'lundo', scope: 'looper', label: 'Son katmanı sil', def: 'none' },
+  { id: 'pstop', scope: 'pad', label: 'Tüm padleri durdur', def: 'none' },
+  { id: 'dplay', scope: 'drums', label: 'Davul çal/durdur', def: 'none' },
   { id: 'sc1', scope: 'solo', label: 'Akor 1 (çalıp tutar)', def: '1' }, { id: 'sc2', scope: 'solo', label: 'Akor 2', def: '2' }, { id: 'sc3', scope: 'solo', label: 'Akor 3', def: '3' }, { id: 'sc4', scope: 'solo', label: 'Akor 4', def: 'four' },
   { id: 'sstop', scope: 'solo', label: 'Akoru durdur', def: 'none' },
   { id: 'cplay', scope: 'chart', label: 'Akorları başlat', def: 'none' }, { id: 'cstop', scope: 'chart', label: 'Akorları durdur', def: 'none' },
@@ -19,7 +23,7 @@ export function initGestures({ S, save, $, toast, onChange }) {
   const shadows = id => { const a = act(id), g = get(id); return a.scope === 'g' || g === 'none' ? [] : ACTIONS.filter(b => b.scope === 'g' && get(b.id) === g); };
   const anyConflict = () => ACTIONS.some(a => conflicts(a.id).length);
   function actionFor(tab, g) {
-    const sc = tab === 'solo' ? 'solo' : tab === 'chart' ? 'chart' : null;
+    const sc = ['solo', 'chart', 'looper', 'pad', 'drums'].includes(tab) ? tab : null;
     return (sc && ACTIONS.find(a => a.scope === sc && get(a.id) === g)) || ACTIONS.find(a => a.scope === 'g' && get(a.id) === g) || null;
   }
   const chip = a => { const c = conflicts(a.id), sh = shadows(a.id), g = get(a.id);

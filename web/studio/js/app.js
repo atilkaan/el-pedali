@@ -149,7 +149,11 @@ G = initGestures({ S, save, $, toast, onChange: () => { try { renderPresets(); }
 hands.onGesture = (lab, g) => {
   if (S.gHand === 'off' || lab !== S.gHand || !running) return;
   const a = G.actionFor(S.tab, g); if (!a) return;
+  if (a.id === 'lplay') { $('lpPlay').click(); return; }
+  if (a.id === 'lundo') { $('lpUndo').click(); return; }
+  if (a.id === 'dplay') { $('drPlay').click(); return; }
   if (a.scope !== 'g') { perf?.onAction(a.id); return; }
+  if (a.id === 'stopall') { perf?.panic(); return; }
   if (a.id === 'foot') footswitch();
   else if (a.id.startsWith('pre')) loadPreset(+a.id.slice(3) - 1);
   else if (a.id === 'loop') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
@@ -177,6 +181,7 @@ function renderLayers(ls) {
 }
 $('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
 $('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
+$('btnStop').onclick = () => { if (perf) perf.panic(); else toast('Henüz bir şey çalmıyor'); };
 $('btnMute').onclick = () => { eng.setMute(!eng.muted); $('btnMute').setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SES KAPALI' : 'MUTE'; };
 $('lpClear').onclick = () => eng.loop('clear');
 $('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };

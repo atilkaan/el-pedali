@@ -15,7 +15,7 @@
   <section class="stage" id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
-    <button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button>
+    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button></div>
     <div class="top">
       <div>
         <h1>El Pedalı</h1>
@@ -178,6 +178,7 @@
       <p class="small" id="soInfo2"></p>
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
       <div class="soinfo" id="soInfo">—</div>
+      <div class="soinfo small" id="soDiag"></div>
       <div class="row">
         <label>Gam / mod <select id="soSet"></select></label>
         <label>Ton <select id="soKey"></select></label>
@@ -226,6 +227,7 @@
     </div>
 
     <div class="tab" id="t-pad">
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="pad"></div></details>
       <div class="padgrid" id="padGrid"></div>
       <h3 id="padSel">Pad 1</h3>
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
@@ -244,6 +246,7 @@
     </div>
 
     <div class="tab" id="t-looper">
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="looper"></div></details>
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
@@ -261,6 +264,7 @@
     </div>
 
     <div class="tab" id="t-drums">
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="drums"></div></details>
       <div class="row">
         <button class="big2" id="drPlay">▶ Davul</button>
         <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
@@ -276,6 +280,7 @@
     </div>
 
     <div class="tab" id="t-tuner">
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <div class="tuner">
         <div class="note" id="tnNote">—</div>
         <div class="needle"><i id="tnNeedle"></i><b></b></div>
@@ -305,6 +310,7 @@
     </div>
 
     <div class="tab" id="t-io">
+      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <h3>Ses</h3>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
