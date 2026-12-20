@@ -17,7 +17,7 @@ export class Comp {
     this.getChord = () => null; this.getBpm = () => 100; this.onChord = null;
   }
   get running() { return !!this.timer; }
-  start() { if (this.timer) return; this.t0 = this.ac.currentTime + 0.06; this.lastBeat = -1; this.curKey = null; this.timer = setInterval(() => this.tick(), 25); }
+  start(t0) { if (this.timer) return; this.t0 = t0 != null ? Math.max(t0, this.ac.currentTime + 0.02) : this.ac.currentTime + 0.05; this.lastBeat = -1; this.curKey = null; this.timer = setInterval(() => this.tick(), 25); this.tick(); }
   stop() { clearInterval(this.timer); this.timer = null; this.releaseAll(this.ac.currentTime, true); this.curKey = null; }
   tick() {
     const now = this.ac.currentTime, beat = 60 / this.getBpm();

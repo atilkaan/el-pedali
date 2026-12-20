@@ -240,9 +240,11 @@ export function initPerform(ctx) {
   sc.addEventListener('pointermove', e => { if (strip.on) stripXY(e); });
   for (const ev of ['pointerup', 'pointercancel']) sc.addEventListener(ev, () => { strip.on = false; });
 
+  let lastTab = null;
   function soloFrame(now) {
     hands.digitHold = S.tab === 'solo' || S.tab === 'chart' ? 280 : 650;
     if (!synth) return;
+    if (lastTab !== S.tab) { lastTab = S.tab; rebuildNotes(); renderChords(); }
     const onTab = S.tab === 'solo' || S.tab === 'chart', arpWant = S.solo.arp && (onTab || (S.solo.arpBg && S.solo.arpSrc === 'chord'));
     arp.cfg = S.solo;
     if (arpWant && !arp.running) { arp.start(); if (!wasActive) soloT0 = eng.ac.currentTime; } else if (!arpWant && arp.running) arp.stop();
@@ -374,10 +376,16 @@ export function initPerform(ctx) {
   }
   rebuildNotes(); renderChords(); renderScene(); renderPads();
   // hooks used by the Şarkı (chord sheet) tab
+  let latched = null;
   const soloApi = {
     setup(progStr, set, key) {
       Object.assign(S.solo, { prog: progStr, cur: 0, set, key });
       $('soProg').value = progStr; $('soSet').value = set; $('soKey').value = key; rebuildNotes(); renderChords(); save();
+    },
+    toggle(name) { // tap a chord = sounds until tapped again
+      const i = prog.findIndex(c => c.name === name); if (i < 0 || !synth) return;
+      if (latched === name) { latched = null; synth.chordOff(); return; }
+      latched = name; synth.chordOn(prog[i]);
     },
     pick(name) { const i = prog.findIndex(c => c.name === name); if (i < 0 || i === S.solo.cur) return; S.solo.cur = i; rebuildNotes(); },
     refresh() { rebuildNotes(); },
@@ -388,5 +396,5 @@ export function initPerform(ctx) {
     },
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
-  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
+  return { get synth() { return synth; }, get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }
