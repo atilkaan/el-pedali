@@ -50,7 +50,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1200); try { navigator.vibrate?.(25); } catch {} }
 
 // ---------- tabs ----------
-function showTab(t) { S.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === t); document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); }
+function showTab(t) { if (!$('t-' + t) || t === 'scene') t = 'pedals'; S.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === t); document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); }
 $('tabs').onclick = e => e.target.dataset.t && showTab(e.target.dataset.t);
 showTab(S.tab);
 

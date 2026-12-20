@@ -10,7 +10,7 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', ...S.chart };
-  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, selSym = null;
+  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
@@ -94,10 +94,10 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
       if (r.gap || r.section) h.push(`<div class="chsec">${r.section ? esc(r.section) : ''}</div>`);
       const c = layoutChords(r.chords, shown);
       let line = '', pos = 0;
-      c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-sym="${esc(r.chords[k].sym)}"${song.sub?.[r.chords[k].sym] ? ' class="var"' : ''}>${esc(x.name)}</b>`; pos = x.col + x.len; });
-      h.push(`<div class="chrow" data-r="${i}">${r.chords.length ? `<div class="chl">${line}</div>` : ''}${r.lyric ? `<div class="chy">${esc(r.lyric)}</div>` : ''}</div>`);
+      c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}">${esc(x.name)}</b>`; pos = x.col + x.len; });
+      h.push(`<div class="chrow" data-r="${i}">${r.chords.length || editing ? `<div class="chl" data-r="${i}">${line}</div>` : ''}${r.lyric ? `<div class="chy">${esc(r.lyric)}</div>` : ''}</div>`);
     });
-    $('chBody').innerHTML = h.join('') || '<p class="small">Boş</p>'; $('chBody').style.fontSize = S.chart.size + 'px';
+    $('chBody').innerHTML = h.join('') || '<p class="small">Boş</p>'; $('chBody').style.fontSize = S.chart.size + 'px'; $('chBody').classList.toggle('editing', editing);
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
@@ -205,9 +205,46 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (S.tab === 'chart') highlight(false);
   }
 
+  // ---------- editor: move / add / rename / delete chords over the lyrics ----------
+  const srcText = () => {
+    const out = [];
+    parsed.rows.forEach(r => {
+      if (r.gap && out.length) out.push('');
+      if (r.section) out.push(r.section === 'N' ? 'N' : `[${r.section}]`);
+      if (r.chords.length) { let l = ''; [...r.chords].sort((a, b) => a.col - b.col).forEach(c => { l += ' '.repeat(Math.max(l.length ? 1 : 0, c.col - l.length)) + c.sym; }); out.push(l); }
+      if (r.lyric) out.push(r.lyric);
+    });
+    return out.join('\n');
+  };
+  function commit(push = true) {
+    if (push) { undoStack.push(song.text); if (undoStack.length > 40) undoStack.shift(); }
+    parsed.rows.forEach(r => r.chords.sort((a, b) => a.col - b.col)); song.text = srcText(); persist();
+    parsed = parseChart(song.text); renderBody(); renderControls(); sendSolo(); highlight(true); edShow();
+  }
+  const charW = () => { const m = document.createElement('span'); m.textContent = 'M'.repeat(20); m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; $('chBody').appendChild(m); const w = m.getBoundingClientRect().width / 20; m.remove(); return w || 8; };
+  const edSym = () => { const t = $('chEdSym').value.trim(); if (!isChord(t)) { toast('Akor anlaşılamadı (örn. Em, C/G, Fmaj7)'); return null; } return transposeSym(t, -(song.shift - song.capo)); };
+  function edShow() {
+    $('chEdBar').hidden = !editing; $('chEdit').classList.toggle('on', editing);
+    const c = edSel && parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) edSel = null;
+    if (c) $('chEdSym').value = shown(c.sym);
+    $('chEdHelp').textContent = c ? `Seçili: ${shown(c.sym)} — satırda bir yere dokunarak taşı.` : 'Bir akora dokun (seç), sonra sözün üzerinde yeni yerine dokun. Hiçbiri seçili değilken boş yere dokununca yukarıdaki kutudaki akor eklenir.';
+  }
+  $('chEdit').onclick = () => { if (!song) return; editing = !editing; edSel = null; if (editing) play(false); renderBody(); edShow(); };
+  $('chEdUndo').onclick = () => { if (!undoStack.length) return; song.text = undoStack.pop(); persist(); parsed = parseChart(song.text); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
+  $('chEdDel').onclick = () => { if (!edSel) return; parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); };
+  $('chEdRen').onclick = () => { if (!edSel) return toast('Önce bir akor seç'); const v = edSym(); if (!v) return; parsed.rows[edSel.r].chords[edSel.k].sym = v; commit(); };
+  function editClick(e) {
+    const b = e.target.closest('b'), row = e.target.closest('.chrow'); if (!row) return; const ri = +row.dataset.r;
+    if (b) { edSel = { r: +b.dataset.r, k: +b.dataset.k }; renderBody(); edShow(); return; }
+    const rect = (row.querySelector('.chl') || row.querySelector('.chy')).getBoundingClientRect();
+    const R = parsed.rows[ri], col = Math.max(0, Math.min(Math.max(R.lyric.length - 1, 0) || 99, Math.round((e.clientX - rect.left) / charW())));
+    if (edSel) { const from = parsed.rows[edSel.r], [c] = from.chords.splice(edSel.k, 1); c.col = col; R.chords.push(c); edSel = null; commit(); }
+    else { const v = edSym(); if (!v) return; R.chords.push({ col, sym: v }); commit(); }
+  }
   // ---------- events ----------
   $('chSong').onchange = e => open(e.target.value);
   $('chBody').onclick = e => {
+    if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
     if (b) { selSym = b.dataset.sym; renderBody(); solo?.chord(soloName(selSym)); }
     if (r) { rowPos = +r.dataset.r; highlight(true); }

@@ -47,7 +47,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="scene">Sahne</button><button data-t="chart">Şarkı</button><button data-t="solo">Solo</button><button data-t="pad">Pad</button><button data-t="looper">Looper</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -140,6 +140,11 @@
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
+        <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
+        <div class="edbar" id="chEdBar" hidden>
+          <div class="row"><input type="text" id="chEdSym" placeholder="akor (örn. Em7)" aria-label="Akor"><button id="chEdRen">Seçiliyi değiştir</button><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
+          <p class="small" id="chEdHelp"></p>
+        </div>
         <div class="varrow" id="chVar"></div>
         <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
@@ -202,6 +207,7 @@
         <label>Sustain <select id="soSus"><option value="on">Açık (ses tutulur)</option><option value="off">Kapalı (kısa, sustainsiz)</option><option value="thumb">Başparmakla: ayrılınca kes</option></select></label>
         <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
       </div>
+      <label>Çalış <select id="soPlay"><option value="sustain">Sustainli (notalar arası kayabilir)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
       <label>Ara sesler (kayma / serbest perde) <select id="soSlideMode"><option value="on">Her zaman açık</option><option value="thumb">Yalnızca çimdikteyken (başparmak ayrılınca kayma yok, her nota ayrı vurulur — seri çalma)</option></select></label>
       <label>Kayma süresi (portamento) <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
       <label class="check"><input type="checkbox" id="soFree"> Serbest perde (notaya yapışmadan kay)</label>
@@ -220,11 +226,16 @@
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
       <div class="row">
         <label>Çalma <select id="padMode"><option value="shot">Tek vuruş</option><option value="loop">Döngü (aç/kapa)</option></select></label>
-        <label>Hizala <select id="padQuant"><option value="off">Hemen</option><option value="beat">Vuruşa</option><option value="bar">Ölçüye</option></select></label>
+        <label>Hizala (quantize) <select id="padQuant"><option value="off">Hemen</option><option value="16">1/16</option><option value="8">1/8</option><option value="beat">Vuruşa (1/4)</option><option value="bar">Ölçüye</option><option value="2bar">2 ölçüye</option><option value="4bar">4 ölçüye</option></select></label>
       </div>
+      <div class="row">
+        <label>Döngü uzunluğu <select id="padLoop"><option value="0">Dosya uzunluğu</option><option value="1">1 vuruş</option><option value="2">2 vuruş</option><option value="4">1 ölçü (4 vuruş)</option><option value="8">2 ölçü</option><option value="16">4 ölçü</option><option value="32">8 ölçü</option></select></label>
+        <label class="check"><input type="checkbox" id="padFit"> Tempoya uydur (hızı değiştirir)</label>
+      </div>
+      <canvas id="padLine" height="46" aria-label="Döngü çizgisi"></canvas>
       <label>Seviye <input type="range" id="padVol" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="padFx"> Pedallardan geçir</label>
-      <p class="small">Dosyayı pad'in üstüne sürükleyebilirsin. <b>Klavye:</b> Q W E R / A S D F. <b>El:</b> kamerada işaret ve başparmağını pad'in üstünde birleştir (çimdik) = vur. “Hizala” şarkı çalarken geçerlidir.</p>
+      <p class="small">Dosyayı pad'in üstüne sürükleyebilirsin. <b>Klavye:</b> Q W E R / A S D F. <b>El:</b> kamerada işaret ve başparmağını pad'in üstünde birleştir (çimdik) = vur. “Hizala” şarkı, davul ya da BPM’in (Davul sekmesi) ızgarasına göre vurur; çizgide beyaz çubuk döngünün neresinde olduğunu, sarı çizgi hizalamayı bekleyen vuruşu gösterir.</p>
     </div>
 
     <div class="tab" id="t-looper">

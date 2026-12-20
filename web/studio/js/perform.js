@@ -135,12 +135,12 @@ export function initPerform(ctx) {
   }
 
   // ================= PAD =================
-  let selPad = 0; const hitFlash = [];
+  let selPad = 0; const hitFlash = []; const QL = { '16': '1/16', '8': '1/8', beat: '1/4', bar: '1 ölçü', '2bar': '2 ölçü', '4bar': '4 ölçü' };
   function renderPads() {
-    $('padGrid').innerHTML = S.pads.map((p, i) => `<button class="pad ${pads?.act[i] ? 'on' : ''} ${i === selPad ? 'sel' : ''}" data-i="${i}"><kbd>${PAD_KEYS[i].toUpperCase()}</kbd><b>${esc(p.name || 'Boş')}</b><small>${p.mode === 'loop' ? '⟳ döngü' : '▶ tek vuruş'}${p.quant && p.quant !== 'off' ? ' · ' + (p.quant === 'bar' ? 'ölçüye' : 'vuruşa') : ''}</small></button>`).join('');
+    $('padGrid').innerHTML = S.pads.map((p, i) => `<button class="pad ${pads?.act[i] ? 'on' : ''} ${i === selPad ? 'sel' : ''}" data-i="${i}"><kbd>${PAD_KEYS[i].toUpperCase()}</kbd><b>${esc(p.name || 'Boş')}</b><small>${p.mode === 'loop' ? '⟳ döngü' : '▶ tek vuruş'}${p.quant && p.quant !== 'off' ? ' · ⌗' + QL[p.quant] : ''}${p.loopBeats ? ' · ' + p.loopBeats + 'v' : ''}</small><i class="ph" data-ph="${i}"></i></button>`).join('');
     const p = S.pads[selPad];
     $('padSel').textContent = `Pad ${selPad + 1}${p.name ? ' · ' + p.name : ''}`;
-    $('padMode').value = p.mode; $('padQuant').value = p.quant; $('padVol').value = p.vol; $('padFx').checked = p.fx;
+    $('padMode').value = p.mode; $('padQuant').value = p.quant; $('padVol').value = p.vol; $('padFx').checked = p.fx; $('padLoop').value = p.loopBeats || 0; $('padFit').checked = !!p.fit;
   }
   async function loadPad(i, file) {
     if (!file) return; const p = S.pads[i], id = nid('f'); await putFile(id, file, file.name);
@@ -153,6 +153,18 @@ export function initPerform(ctx) {
   $('padFile').onchange = e => { loadPad(selPad, e.target.files[0]); e.target.value = ''; };
   $('padMode').onchange = e => { S.pads[selPad].mode = e.target.value; save(); renderPads(); };
   $('padQuant').onchange = e => { S.pads[selPad].quant = e.target.value; save(); renderPads(); };
+  $('padLoop').onchange = e => { S.pads[selPad].loopBeats = +e.target.value; save(); renderPads(); };
+  $('padFit').onchange = e => { S.pads[selPad].fit = e.target.checked; save(); };
+  function drawPadLine() {
+    const cv = $('padLine'); if (!cv || S.tab !== 'pad') return; const dpr = Math.min(2, devicePixelRatio || 1), w = cv.width = cv.clientWidth * dpr, h = cv.height = 46 * dpr, c = cv.getContext('2d'), p = S.pads[selPad];
+    const beats = p.loopBeats > 0 ? p.loopBeats : 4; c.fillStyle = '#1a1612'; c.fillRect(0, 0, w, h);
+    for (let b = 0; b <= beats; b++) { const x = b / beats * (w - 2 * dpr) + dpr, bar = b % 4 === 0; c.fillStyle = bar ? '#ff6b1a' : '#6b6258'; c.fillRect(x - dpr / 2, bar ? 4 * dpr : 14 * dpr, dpr, h - (bar ? 8 : 20) * dpr); }
+    if (pads) {
+      const ph = pads.phase(selPad); if (ph >= 0) { const x = ph * (w - 2 * dpr) + dpr; c.fillStyle = '#fff'; c.fillRect(x - 1.5 * dpr, 0, 3 * dpr, h); }
+      if (pads.waiting(selPad)) { const f = pads.info[selPad], x = 1 * dpr; c.fillStyle = '#ffd24a'; c.fillRect(x, 0, 4 * dpr, h); c.font = `${11 * dpr}px sans-serif`; c.fillText('hizalama bekliyor…', 10 * dpr, h - 6 * dpr); }
+    }
+    document.querySelectorAll('#padGrid .ph').forEach(el => { const ph = pads?.phase(+el.dataset.ph) ?? -1; el.style.width = ph >= 0 ? ph * 100 + '%' : '0'; });
+  }
   $('padVol').oninput = e => { S.pads[selPad].vol = +e.target.value; pads?.setVol(selPad, S.pads[selPad].vol); save(); };
   $('padFx').onchange = e => { S.pads[selPad].fx = e.target.checked; pads?.gain(selPad); save(); };
   $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
@@ -211,11 +223,16 @@ export function initPerform(ctx) {
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
   bind('soGate', 'gate');
+  S.solo.play ||= 'sustain'; bind('soPlay', 'play');
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
   bind('soFx', 'viaFx', v => v, () => routeSynth());
   bind('soBars', 'bars', Number, () => { soloT0 = eng.ac?.currentTime ?? 0; });
   bind('soLevel', 'level', Number, () => { if (synth) synth.out.gain.value = S.solo.level; });
-  $('soChords').onclick = e => { const b = e.target.closest('button'); if (b) selectChord(+b.dataset.c); };
+  const setPad = on => { S.solo.pad = on; $('soPad').checked = on; if (!synth) return; if (on && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); save(); };
+  // tap a chord = it keeps sounding until tapped again (or fist / another chord)
+  $('soChords').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.c;
+    if (S.solo.pad && S.solo.cur === i) { setPad(false); toast('Akor durdu'); return; }
+    S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); };
   function routeSynth() { if (!synth) return; synth.out.disconnect(); synth.out.connect(S.solo.viaFx ? eng.chainIn : eng.master); }
   const sc = $('soStrip');
   const stripXY = e => { const r = sc.getBoundingClientRect(); strip.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); strip.y = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)); };
@@ -224,6 +241,7 @@ export function initPerform(ctx) {
   for (const ev of ['pointerup', 'pointercancel']) sc.addEventListener(ev, () => { strip.on = false; });
 
   function soloFrame(now) {
+    hands.digitHold = S.tab === 'solo' || S.tab === 'chart' ? 280 : 650;
     if (!synth) return;
     const onTab = S.tab === 'solo' || S.tab === 'chart', arpWant = S.solo.arp && (onTab || (S.solo.arpBg && S.solo.arpSrc === 'chord'));
     arp.cfg = S.solo;
@@ -245,19 +263,20 @@ export function initPerform(ctx) {
       const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
     }
   }
+  const XA = 0.06, XB = 0.94;
   function soloLead() {
-    let x = 0.5, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = true;
+    let x = soloX, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = true;
     if (strip.on) { x = strip.x; y = strip.y; gate = true; }
     else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
     else if (hands.seen.A) {
-      x = hands.val['A.x'] ?? 0.5; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
+      x = hands.raw['A.x'] != null ? soloX * 0.5 + 0.5 * Math.max(0, Math.min(1, (hands.raw['A.x'] - XA) / (XB - XA))) : soloX; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
       if (S.solo.gate === 'visible') gate = true;
       else { const pr = hands.raw['A.pinch']; if (!gateOn && pr < 0.35) gateOn = true; else if (gateOn && pr > 0.55) gateOn = false; gate = gateOn; }
       vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
       const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false;
       if (S.solo.sus === 'thumb') sus = thumbT;
       slideOk = S.solo.slideMode !== 'thumb' || thumbT;
-      if (S.tab === 'chart' && S.chart.play === 'single') slideOk = false;
+      if (S.solo.play === 'single' || (S.tab === 'chart' && S.chart.play === 'single')) slideOk = false;
     } else gateOn = false;
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
@@ -290,8 +309,8 @@ export function initPerform(ctx) {
       const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null) { player?.jump(i, $('sgQuant').value); toast(`Bölüm ${i + 1}`); return true; }
     }
     if (S.tab === 'solo') {
-      if (g === 'fist') { S.solo.pad = !S.solo.pad; $('soPad').checked = S.solo.pad; if (S.solo.pad && prog[S.solo.cur]) synth?.chordOn(prog[S.solo.cur]); else synth?.chordOff(); toast('Akor pedi ' + (S.solo.pad ? 'AÇIK' : 'KAPALI')); save(); return true; }
-      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null && prog[i]) { selectChord(i); toast(prog[i].name); return true; }
+      if (g === 'fist') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return true; }
+      const i = { 1: 0, 2: 1, 3: 2, four: 3 }[g]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); return true; }
     }
     return false;
   }
@@ -340,7 +359,7 @@ export function initPerform(ctx) {
       for (const l of ['L', 'R']) if (!hands.lms.some(x => x.lab === l)) pinch[l] = false;
     }
     if ((S.tab === 'solo' || S.tab === 'chart') && notes.length) {
-      const [a, b] = hands.ranges.x, ch = prog[S.solo.cur]; c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`;
+      const a = XA, b = XB, ch = prog[S.solo.cur]; c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`;
       notes.forEach((n, i) => {
         const v = a + (b - a) * (notes.length > 1 ? i / (notes.length - 1) : 0.5), [x] = P({ x: flip ? 1 - v : v, y: 0 });
         const tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
@@ -376,5 +395,5 @@ export function initPerform(ctx) {
     },
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
-  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); songPage.frame(now); }, draw, onGesture, panic, renderPads };
+  return { get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onGesture, panic, renderPads };
 }

@@ -129,3 +129,9 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 - **Akor varyantı**: akora dokun, altta Em7 / Emadd9 / Em/B gibi önerilerden seç ya da kendi varyantını yaz; seçilen varyant hem eşlikte hem elle çalınan notalarda geçerlidir.
 - **Elle nota**: sağ elinle havada, o an çalan akorun notalarını çalarsın; "Tek tek nota" modunda ara seslere kayma olmaz.
 - **Nasıl kullanılır?** sayfası: sağ üstteki `?` düğmesi ya da açılış ekranı (ilk açılışta otomatik). Klavye sekmesi kaldırıldı.
+
+## Güncelleme (2026-12-20, 2)
+- Menü sırası: Pedallar · Looper · Pad · Solo · Şarkı · Davul · Akort · Eller · Ses·MIDI (Sahne sekmesi kaldırıldı). Pedallar yan yana kompakt.
+- Solo: akora dokun = tekrar dokunana (veya ✊) kadar çalar; 1-4 parmak akoru daha hızlı (~0,3 sn) seçer; "Tek tek nota" seçeneği; el bırakılınca imleç ortaya/köke dönmez; nota şeridi ekranı doldurur.
+- Pad: quantize 1/16 … 4 ölçü (şarkı, davul veya BPM ızgarası), döngü uzunluğu (vuruş), tempoya uydur, döngü çizgisi.
+- Şarkı: ✏️ Akorları düzenle (akoru seç → sözün üstünde yeni yere dokun; ekle/sil/değiştir/geri al).

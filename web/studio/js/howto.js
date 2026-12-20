@@ -18,12 +18,12 @@ function hand(f, o = {}) {
 }
 const T = [true], F = [false];
 const POSES = [
-  ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Sol el: efekti aç/kapat. Şarkı sekmesinde: akorlar sussun. Sahne: oynat/durdur. Solo: akor pedi.'],
+  ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Sol el: efekti aç/kapat. Şarkı sekmesinde: akorlar sussun. Solo: çalan akor durur.'],
   ['✋', 'Açık el', [1, 1, 1, 1, 1], 'Şarkı sekmesinde: akorlar çalmaya başlasın (yarım saniye açık tut).'],
-  ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Preset 1 · Sahne: bölüm 1 · Solo: 1. akor'],
-  ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Preset 2 · bölüm 2 · 2. akor'],
-  ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Preset 3 · bölüm 3 · 3. akor'],
-  ['🖐', '4 parmak (başparmak içeride)', [0, 1, 1, 1, 1], 'Looper kayıt/oynat · Sahne: bölüm 4 · Solo: 4. akor'],
+  ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Preset 1 · Solo: 1. akor çalmaya başlar (yumruğa kadar sürer)'],
+  ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Preset 2 · Solo: 2. akor'],
+  ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Preset 3 · Solo: 3. akor'],
+  ['🖐', '4 parmak (başparmak içeride)', [0, 1, 1, 1, 1], 'Looper kayıt/oynat · Solo: 4. akor'],
   ['🤏', 'Çimdik', [1, 1, 0, 0, 0], 'Sağ el: nota çal / pad vur (başparmak + işaret parmağı birleşir). Açılınca nota biter.', { pinch: 1 }],
   ['👍', 'Başparmak açık', [1, 1, 1, 1, 1], 'Solo ayarı "başparmak": havadayken ara seslere kaymadan tek tek notalar.'],
 ];
@@ -45,7 +45,6 @@ export function initHowto({ $ }) {
   <h3>3 · Hareketler</h3><div class="hmv">${moves.map(m => `<div><big>${m[0]}</big><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}</div>
   <h3>4 · Sekmeler ne işe yarar?</h3>
   <ul><li><b>Pedallar</b>: gitar efektleri; sağ elinle kontrol.</li>
-  <li><b>Sahne</b>: şarkının ayrı kanallarını (davul, bas, vokal…) yüklersin, senkron çalar; bölümlere atlarsın.</li>
   <li><b>Şarkı</b>: akor sayfası. ✋ açık el = akorlar çalmaya başlar, ✊ yumruk = durur. Akorun yanındaki varyantlardan (Em7, Emadd9…) seçersin.</li>
   <li><b>Solo</b>: sağ elinle havada nota çalarsın; gam ve akor seçilir.</li>
   <li><b>Pad · Looper · Davul · Akort</b>: örnek pedleri, katmanlı döngü, davul makinesi, akort aleti.</li></ul>
