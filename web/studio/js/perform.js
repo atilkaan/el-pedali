@@ -16,7 +16,7 @@ export function initPerform(ctx) {
   S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
   if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
   S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
-  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', sus: 'on', slideMode: 'on', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
+  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', sus: 'on', style: 'pose', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
   const song = () => S.songs.find(s => s.id === S.song);
   const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const info = t => { $('sgInfo').textContent = t; };
@@ -218,12 +218,12 @@ export function initPerform(ctx) {
     if (eng.drums?.running) return { anchor: eng.drums.startTime, bpm: eng.bpm };
     return { anchor: arp.t0, bpm: eng.bpm };
   }
-  bind('soSus', 'sus', v => v, () => { if (S.solo.sus === 'thumb' && S.solo.gate === 'pinch') toast('Başparmak ayrılınca ses anında kesilir'); }); bind('soDecay', 'decay', Number); bind('soSlideMode', 'slideMode');
-  bind('soSlide', 'slide', Number); bind('soFree', 'free');
+  if (S.solo.sus === 'thumb') S.solo.sus = 'on';
+  bind('soSus', 'sus'); bind('soDecay', 'decay', Number); bind('soSlide', 'slide', Number);
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
-  bind('soGate', 'gate');
-  S.solo.play ||= 'sustain'; bind('soPlay', 'play');
+  const gateSync = () => { $('soGate').disabled = (S.solo.style || 'pose') === 'pose'; };
+  bind('soGate', 'gate'); bind('soStyle', 'style', v => v, gateSync); S.solo.style ||= 'pose'; $('soStyle').value = S.solo.style; gateSync();
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
   bind('soFx', 'viaFx', v => v, () => routeSynth());
   bind('soBars', 'bars', Number, () => { soloT0 = eng.ac?.currentTime ?? 0; });
@@ -267,18 +267,18 @@ export function initPerform(ctx) {
   }
   const XA = 0.06, XB = 0.94;
   function soloLead() {
-    let x = soloX, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = true;
+    const style = S.solo.style || 'pose'; let x = soloX, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = style !== 'step';
     if (strip.on) { x = strip.x; y = strip.y; gate = true; }
     else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
     else if (hands.seen.A) {
       x = hands.raw['A.x'] != null ? soloX * 0.5 + 0.5 * Math.max(0, Math.min(1, (hands.raw['A.x'] - XA) / (XB - XA))) : soloX; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
-      if (S.solo.gate === 'visible') gate = true;
+      if (style === 'pose' || S.solo.gate === 'visible') gate = true;
       else { const pr = hands.raw['A.pinch']; if (!gateOn && pr < 0.35) gateOn = true; else if (gateOn && pr > 0.55) gateOn = false; gate = gateOn; }
       vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
       const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false;
-      if (S.solo.sus === 'thumb') sus = thumbT;
-      slideOk = S.solo.slideMode !== 'thumb' || thumbT;
-      if (S.solo.play === 'single' || (S.tab === 'chart' && S.chart.play === 'single')) slideOk = false;
+      // pose style: thumb out = separate sustained notes, fist / thumb tucked = glide through the in-between pitches
+      slideOk = style === 'glide' || (style === 'pose' && thumbT);
+      if (S.tab === 'chart' && S.chart.play === 'single') slideOk = false;
     } else gateOn = false;
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
@@ -287,8 +287,8 @@ export function initPerform(ctx) {
     const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
     if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
     synth.decay = S.solo.decay;
-    synth.update(S.solo.free && slideOk ? cont : step, y, vib, gate && !handArp, sus, !slideOk);
-    const txt = `${midiName(Math.round(S.solo.free && slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
+    synth.update(slideOk ? cont : step, y, vib, gate && !handArp, sus, !slideOk);
+    const txt = `${midiName(Math.round(slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (S.tab === 'solo' && txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     if (S.tab !== 'solo') return;
     drawStrip();
