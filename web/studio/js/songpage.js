@@ -88,20 +88,21 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   }
 
   // ---------- rendering ----------
+  const numOf = () => { const m = new Map(); uniqueSeq(parsed.seq, soloName).forEach((n, i) => m.set(n, i + 1)); return m; };
   function renderBody() {
-    const h = [];
+    const h = [], nums = numOf();
     parsed.rows.forEach((r, i) => {
       if (r.gap || r.section) h.push(`<div class="chsec">${r.section ? esc(r.section) : ''}</div>`);
       const c = layoutChords(r.chords, shown);
       let line = '', pos = 0;
-      c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}">${esc(x.name)}</b>`; pos = x.col + x.len; });
+      c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}">${esc(x.name)}</b>`; pos = x.col + x.len; });
       h.push(`<div class="chrow" data-r="${i}">${r.chords.length || editing ? `<div class="chl" data-r="${i}">${line}</div>` : ''}${r.lyric ? `<div class="chy">${esc(r.lyric)}</div>` : ''}</div>`);
     });
     $('chBody').innerHTML = h.join('') || '<p class="small">Boş</p>'; $('chBody').style.fontSize = S.chart.size + 'px'; $('chBody').classList.toggle('editing', editing);
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
-    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'sel' : ''}${song.sub?.[o] ? ' var' : ''}">${esc(shown(o))}</button>`).join('');
+    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'sel' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}</button>`).join('');
     renderVar();
     $('chInfo').textContent = `${parsed.rows.length} satır · akorlar: ${u.join(' ')}`;
     curRow = -1;
