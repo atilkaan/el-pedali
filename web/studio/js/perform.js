@@ -402,6 +402,7 @@ export function initPerform(ctx) {
       if (latched === name) { latched = null; synth.chordOff(); return; }
       latched = name; synth.chordOn(prog[i]);
     },
+    latched: () => latched,
     pick(name) { const i = prog.findIndex(c => c.name === name); if (i < 0 || i === S.solo.cur) return; S.solo.cur = i; rebuildNotes(); },
     refresh() { rebuildNotes(); },
     chord(name) {

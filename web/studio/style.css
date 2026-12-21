@@ -154,7 +154,7 @@ textarea{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;background:#
 .varrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .vchip{padding:6px 10px;border:1px solid #444;border-radius:16px;cursor:pointer;font-size:14px;background:#1c1c1c}
 .vchip.sel{background:#ff6b1a;color:#000;border-color:#ff6b1a}.vchip i{margin-left:6px;font-style:normal;opacity:.7}
-.varrow input{width:150px}.chords button.sel{outline:2px solid #ff6b1a}.chords button.var,.chart b.var{text-decoration:underline dotted #ff6b1a}
+.varrow input{width:150px}.chords button.cur{outline:2px solid #ff6b1a55}.chords button.on{background:var(--pedal);border-color:var(--pedal);color:#1a0c02;outline:0}.chords button.var,.chart b.var{text-decoration:underline dotted #ff6b1a}
 details.chp{border:1px solid #333;border-radius:8px;padding:6px 10px;margin:8px 0}details.chp summary{cursor:pointer;font-weight:600}
 dialog.how{max-width:min(760px,94vw);max-height:90vh;overflow:auto;background:#161616;color:#eee;border:1px solid #444;border-radius:14px;padding:16px;z-index:50}
 dialog.how::backdrop{background:#000a}.howh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#161616}

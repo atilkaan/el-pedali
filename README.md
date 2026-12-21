@@ -172,3 +172,5 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Şarkı → akor eşlikçisi "Tarz": Pad, Ölçü başı, Her vuruş, Folk (D-DU-UDU), Rock 8'likler, Pop, Reggae, Arpej ve Özel desen (8'lik adımlar: D aşağı, U yukarı, B bas, 1-5 tek nota, - boş).
 - "Akor hizası (snap)": Serbest / ½ vuruş / 1 vuruş / ½ ölçü / 1 ölçü. Akorlar ızgaraya oturur (sürüklerken yapışır, ekranda ve çalarken tam o noktada); düzenleme modunda ızgara çizgileri görünür. Varsayılan 1 vuruş.
 - Sadece akor yazılı satırlar ("Am F C G") satıra eşit aralıkla yayılır.
+
+- Şarkı akor düğmeleri: basınca turuncu (akor çalıyor), tekrar basınca ses kesilir ve düğme normale döner; seçili akor ince çerçeveyle gösterilir. Manuel akor modunda (şarkı çalarken) aynı şekilde: aynı düğmeye tekrar basmak eşlikçiyi susturur.

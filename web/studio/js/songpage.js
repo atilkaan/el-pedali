@@ -10,7 +10,7 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', ...S.chart };
-  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
+  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
@@ -109,7 +109,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
-    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'sel' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}</button>`).join('');
+    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}</button>`).join('');
     renderVar();
     $('chInfo').textContent = `${parsed.rows.length} satır · akorlar: ${u.join(' ')}`;
     curRow = -1; $('chBody').scrollTop = keepTop;
@@ -197,7 +197,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass, pat: S.chart.rhy }; comp.out.gain.value = S.chart.clevel;
     comp.out.disconnect(); comp.out.connect(S.chart.cfx ? eng.chainIn : eng.master);
     comp.getBpm = () => song.bpm;
-    comp.getChord = ahead => { const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), name = soloName(sym), chord = parseChord(name); return chord ? { key: name, chord } : null; };
+    comp.getChord = ahead => { if (!S.chart.auto && manualMute) return null; const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), name = soloName(sym), chord = parseChord(name); return chord ? { key: name, chord } : null; };
   }
 
   // ---------- transport / follow ----------
@@ -216,7 +216,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (nb && eng.drums) { let k = 0; const sched = () => { while (k < nb && tc + k * beat < ac.currentTime + 0.25) { eng.drums.click(tc + k * beat, k % 4 === 0 ? 1 : 0.55); k++; } if (k >= nb) { clearInterval(countTimer); countTimer = null; } }; sched(); if (k < nb) countTimer = setInterval(sched, 25); }
     if (S.chart.drums && eng.drums && run && !eng.drums.running) { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(t1); $('drPlay').textContent = '■ Durdur'; $('drPlay').classList.add('on'); }
     const ts = eng.drums?.running && S.chart.drums ? Math.max(t1, eng.drums.startTime) : t1;
-    rebase(ts); userScrollT = -1e9; countEnd = ts;
+    rebase(ts); userScrollT = -1e9; countEnd = ts; manualMute = false;
     if (S.chart.comp) { const c = ensureComp(); if (c) { wireComp(); c.start(run ? ts : undefined); } } else comp?.stop();
   }
   function highlight(force) {
@@ -237,7 +237,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!song) return;
     if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = 0; play(false); highlight(true); toast('Şarkı bitti'); } }
     if (playing && eng.ac && eng.ac.currentTime < countEnd) { const left = Math.ceil((countEnd - eng.ac.currentTime) / (60 / song.bpm)); $('chPlay').textContent = `❚❚ Giriş ${Math.ceil(left / 4)}·${((left - 1) % 4) + 1}`; counting = true; } else if (counting) { counting = false; syncPlayBtn(); }
-    if (S.tab === 'chart') highlight(false);
+    if (S.tab === 'chart') { highlight(false); paintStrip(); }
   }
 
   // ---------- editor: move / add / rename / delete chords over the lyrics ----------
@@ -351,10 +351,19 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (edSel) { const from = parsed.rows[edSel.r], [c] = from.chords.splice(edSel.k, 1); c.col = col; R.chords.push(c); edSel = null; commit(); }
     else openPop(e.clientX, e.clientY + 8, v => { R.chords.push({ col, sym: v }); commit(); });
   }
+  // orange = the chord that is ringing because of a tap
+  function paintStrip() {
+    const ringing = !S.chart.auto && playing && comp?.running ? (manualMute ? null : soloName(manualSym || selSym || parsed?.seq?.[0] || '')) : (solo?.latched?.() ?? null);
+    $('chStrip').querySelectorAll('button').forEach(x => x.classList.toggle('on', ringing != null && soloName(x.dataset.sym) === ringing));
+  }
   // tap a chord: manual mode = the accompaniment / hand notes switch to it; auto mode (or no accompaniment) = it rings until tapped again
   function tapChord(sym) {
-    selSym = sym; manualSym = sym; $('chStrip').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.sym === sym)); renderVar(); const name = soloName(sym);
-    if (!S.chart.auto && playing && comp?.running) solo?.pick(name); else solo?.toggle(name);
+    selSym = sym; $('chStrip').querySelectorAll('button').forEach(x => x.classList.toggle('cur', x.dataset.sym === sym)); renderVar(); const name = soloName(sym);
+    if (!S.chart.auto && playing && comp?.running) { // manual accompaniment: tap = that chord rings, tap again = silence
+      if (manualSym === sym && !manualMute) { manualMute = true; comp.releaseAll(eng.ac.currentTime); comp.curKey = null; }
+      else { manualMute = false; manualSym = sym; solo?.pick(name); }
+    } else { manualSym = sym; solo?.toggle(name); }
+    paintStrip();
   }
   // ---------- events ----------
   $('chSong').onchange = e => open(e.target.value);
