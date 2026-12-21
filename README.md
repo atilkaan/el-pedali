@@ -139,3 +139,8 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 ## Güncelleme (2026-12-20, 3)
 - El hareketi atamaları: her işlevin yanındaki "✋ El hareketi atamaları" düğmeleri ve Eller sekmesinde tam liste. Aynı kapsamda çakışma ⚠ uyarısı verir, başka hareket seçilene kadar kalkmaz. Açık el (5 parmak) ve yumruk ile akor başlat/durdur varsayılandan kaldırıldı (istenirse atanabilir).
 - Solo: "Çalış" (sustainli / tek tek) nota ayarlarının yanında. Şarkı: "Akorları düzenle" söz kutusunun hemen üstünde.
+
+## Şarkı ızgarası (2026-12-21)
+- Satırlar ölçü ızgarasında: ince çizgi = vuruş, kalın çizgi = ölçü (küçük numaralar ölçü no). Söz ve akorlar satır genişliğine orantılı yerleşir; yeşil imleç şu anki konumu gösterir.
+- Akış ses saatine bağlı (davul/eşlikle kayma yapmaz). Çubuğu sürükle ya da satıra dokun = o ana git; ◀/▶ ¼ vuruş = ince senkron.
+- Otomatik kaydırma çalarken satırı takip eder; fare/dokunmayla yukarı kaydırırsan takip durur (⤓ Şimdiki yere dön ya da 6 sn sonra devam).

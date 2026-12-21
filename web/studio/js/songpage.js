@@ -10,7 +10,7 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', ...S.chart };
-  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, selSym = null, editing = false, edSel = null, undoStack = [];
+  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, playPos0 = 0, playT0 = 0, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
@@ -94,11 +94,20 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     parsed.rows.forEach((r, i) => {
       if (r.gap || r.section) h.push(`<div class="chsec">${r.section ? esc(r.section) : ''}</div>`);
       const c = layoutChords(r.chords, shown);
+      if (!editing) {
+        const L = Math.max(1, ...c.map(x => x.col + x.len), (r.lyric || '').length), bpl = S.chart.bpl, pc = x => (x / L * 100).toFixed(3) + '%';
+        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}" style="left:${pc(x.col)}">${esc(x.name)}</b>`).join('');
+        const ws = [...(r.lyric || '').matchAll(/\S+/g)].map(m => `<span style="left:${pc(m.index)}">${esc(m[0])}</span>`).join('');
+        let bars = ''; for (let j = 0; j < Math.ceil(bpl); j++) { const b0 = i * bpl + j; if (Number.isInteger(b0)) bars += `<em style="left:${(j / bpl * 100).toFixed(3)}%">${b0 + 1}</em>`; }
+        h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" style="--beats:${bpl * 4};--bars:${bpl};font-size:min(${S.chart.size}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
+        return;
+      }
       let line = '', pos = 0;
       c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}">${esc(x.name)}</b>`; pos = x.col + x.len; });
       h.push(`<div class="chrow" data-r="${i}">${r.chords.length || editing ? `<div class="chl" data-r="${i}">${line}</div>` : ''}${r.lyric ? `<div class="chy">${esc(r.lyric)}</div>` : ''}</div>`);
     });
     $('chBody').innerHTML = h.join('') || '<p class="small">Boş</p>'; $('chBody').style.fontSize = S.chart.size + 'px'; $('chBody').classList.toggle('editing', editing);
+    if (!editing) { const cur = document.createElement('i'); cur.id = 'chCur'; $('chBody').appendChild(cur); }
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
@@ -184,11 +193,15 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
 
   // ---------- transport / follow ----------
   const rate = () => song.bpm / 60 / (4 * S.chart.bpl); // rows per second
+  const rebase = (t0) => { playPos0 = rowPos; playT0 = t0 ?? (eng.ac ? eng.ac.currentTime : 0); lastT = performance.now(); };
+  const seek = pos => { rowPos = Math.max(0, Math.min(rowEls.length - 0.001, pos)); rebase(playT0 > (eng.ac?.currentTime ?? 0) ? playT0 : undefined); highlight(true); };
   function syncPlayBtn() { $('chPlay').textContent = playing ? '❚❚ Dur' : '▶ Başlat'; $('chPlay').classList.toggle('on', playing); }
   function play(on) {
-    if (!song) return; playing = on; lastT = performance.now(); syncPlayBtn();
+    if (!song) return; playing = on; lastT = performance.now(); syncPlayBtn(); $('chFollow').hidden = true;
     if (S.chart.drums && eng.drums && !eng.ac?.suspended) { if (on && !eng.drums.running) $('drPlay').click(); else if (!on && eng.drums.running) $('drPlay').click(); }
-    if (on && S.chart.comp) { const c = ensureComp(); if (c) { wireComp(); c.start(eng.drums?.running ? eng.drums.startTime : undefined); } } else comp?.stop();
+    const t0 = on ? (eng.drums?.running ? eng.drums.startTime : (eng.ac ? eng.ac.currentTime + 0.05 : 0)) : null;
+    if (on) { rebase(t0); userScrollT = -1e9; }
+    if (on && S.chart.comp) { const c = ensureComp(); if (c) { wireComp(); c.start(t0 ?? undefined); } } else comp?.stop();
   }
   function highlight(force) {
     if (!song || !rowEls.length) return;
@@ -197,12 +210,15 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const cs = cells[i] || []; const L = Math.max(1, ...cs.map(c => c.col + c.len), (parsed.rows[i].lyric || '').length);
     let k = -1; cs.forEach((c, j) => { if (c.col / L <= f + 0.02) k = j; });
     if (k !== curChord) { rowEls[i].querySelectorAll('b').forEach((b, j) => b.classList.toggle('now', j === k)); curChord = k; if (k >= 0 && S.tab === 'chart') solo?.pick(soloName(parsed.rows[i].chords[k].sym)); }
-    const box = $('chBody'), el = rowEls[i], nxt = rowEls[i + 1] || el, y = el.offsetTop + (nxt.offsetTop - el.offsetTop) * f;
-    if (S.tab === 'chart') box.scrollTop += (y - box.clientHeight * 0.3 - box.scrollTop) * 0.2;
+    const box = $('chBody'), el = rowEls[i], nxt = rowEls[i + 1] || el, y = el.offsetTop + (nxt.offsetTop - el.offsetTop) * f, cur = $('chCur'), gl = el.querySelector('.gl');
+    if (cur && gl) { cur.style.display = ''; cur.style.transform = `translate(${el.offsetLeft + gl.offsetLeft + f * gl.offsetWidth}px,${el.offsetTop}px)`; cur.style.height = el.offsetHeight + 'px'; } else if (cur) cur.style.display = 'none';
+    const following = performance.now() - userScrollT > 6000;
+    if (S.tab === 'chart' && ((playing && following) || force)) { const tgt = y - box.clientHeight * 0.3; if (force && !playing) box.scrollTop = tgt; else box.scrollTop += (tgt - box.scrollTop) * 0.2; }
+    $('chFollow').hidden = !(playing && !following);
   }
   function frame(now) {
     if (!song) return;
-    if (playing) { const dt = Math.min(1.5, (now - lastT) / 1000); lastT = now; rowPos += dt * rate(); if (rowPos >= rowEls.length) { rowPos = rowEls.length - 0.001; play(false); toast('Şarkı bitti'); } }
+    if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = rowEls.length - 0.001; play(false); toast('Şarkı bitti'); } }
     if (S.tab === 'chart') highlight(false);
   }
 
@@ -275,17 +291,17 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
     if (b) { selSym = b.dataset.sym; renderBody(); solo?.toggle(soloName(selSym)); }
-    if (r) { rowPos = +r.dataset.r; highlight(true); }
+    if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
   };
   $('chStrip').onclick = e => { const b = e.target.closest('button'); if (b) { selSym = b.dataset.sym; renderBody(); solo?.toggle(soloName(selSym)); } };
   $('chMinus').onclick = () => song && setShift(song.shift - 1); $('chPlus').onclick = () => song && setShift(song.shift + 1);
   $('chKeySel').onchange = e => setShift(+e.target.value);
   $('chCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); };
   $('chFlat').onchange = e => { song.flats = e.target.value; persist(); rerender(); };
-  $('chBpm').onchange = e => { song.bpm = Math.max(50, Math.min(220, +e.target.value || 100)); persist(); renderControls(); applyTempo(); };
+  $('chBpm').onchange = e => { song.bpm = Math.max(50, Math.min(220, +e.target.value || 100)); rebase(); persist(); renderControls(); applyTempo(); };
   $('chPat').innerHTML = Object.entries(PATTERNS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
   $('chPat').onchange = e => { song.pattern = e.target.value; persist(); applyTempo(); };
-  $('chBars').oninput = e => { S.chart.bpl = +e.target.value; $('chBarsV').textContent = S.chart.bpl; save(); };
+  $('chBars').oninput = e => { const keep = song && rowEls.length ? rowPos * S.chart.bpl : 0; S.chart.bpl = +e.target.value; $('chBarsV').textContent = S.chart.bpl; save(); if (song) { renderBody(); rowPos = Math.min(rowEls.length - 0.001, keep / S.chart.bpl); rebase(); highlight(true); } };
   $('chSize').oninput = e => { S.chart.size = +e.target.value; $('chBody').style.fontSize = S.chart.size + 'px'; save(); };
   $('chDr').onchange = e => { S.chart.drums = e.target.checked; save(); };
   $('chSolo').onchange = e => { S.chart.solo = e.target.checked; save(); sendSolo(); };
@@ -295,7 +311,16 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });
   bindC('chCSound', 'csound'); bindC('chCStyle', 'cstyle'); bindC('chCLevel', 'clevel', Number); bindC('chCBass', 'cbass'); bindC('chCFx', 'cfx');
   bindC('chNotes', 'notes', v => v, () => solo?.refresh());
-  $('chRew').onclick = () => { rowPos = 0; highlight(true); $('chBody').scrollTop = 0; };
+  $('chRew').onclick = () => { userScrollT = -1e9; seek(0); $('chBody').scrollTop = 0; };
+  let scrubEnd = 0;
+  const scrubTo = e => { const gl = e.target.closest?.('.gl') || scrub.gl; if (!gl) return; const rc = gl.getBoundingClientRect(); scrub.gl = gl; seek(+gl.dataset.r + Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width))); };
+  $('chBody').addEventListener('pointerdown', e => { if (editing) return; if (e.target === $('chBody')) userScrollT = performance.now(); const gl = e.target.closest('.gl'); if (gl) scrub = { x: e.clientX, gl, on: false }; });
+  $('chBody').addEventListener('pointermove', e => { if (!scrub || editing) return; if (!scrub.on && Math.abs(e.clientX - scrub.x) > 8) { scrub.on = true; $('chBody').setPointerCapture?.(e.pointerId); } if (scrub.on) scrubTo(e); });
+  for (const ev of ['pointerup', 'pointercancel']) $('chBody').addEventListener(ev, () => { if (scrub?.on) scrubEnd = Date.now() + 250; scrub = null; });
+  for (const ev of ['wheel', 'touchmove']) $('chBody').addEventListener(ev, () => { userScrollT = performance.now(); }, { passive: true });
+  $('chFollow').onclick = () => { userScrollT = -1e9; };
+  const nudge = d => { if (song) seek(rowPos + d / (4 * S.chart.bpl)); };
+  $('chNudgeL').onclick = () => nudge(-0.25); $('chNudgeR').onclick = () => nudge(0.25);
   $('chSave').onclick = () => {
     const s = addSong($('chTitle').value.trim(), $('chArtist').value.trim(), $('chText').value, $('chKeyIn').value.trim()); if (!s) return;
     $('chText').value = $('chTitle').value = $('chArtist').value = $('chKeyIn').value = ''; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);
