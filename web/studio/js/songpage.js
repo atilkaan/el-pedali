@@ -330,6 +330,12 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const ri = +row.dataset.r, ki = parsed.rows[ri]?.chords.findIndex(x => x.col === col && x.sym === c.sym); if (ki >= 0) { edSel = { r: ri, k: ki }; renderBody(); edShow(); }
   };
   $('chBody').addEventListener('pointerup', endDrag); $('chBody').addEventListener('pointercancel', endDrag);
+  // keyboard 1-9 on the Şarkı tab = the chord with that number (same as tapping its button)
+  document.addEventListener('keydown', e => {
+    if (S.tab !== 'chart' || !song || !parsed || editing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,textarea') || !/^[1-9]$/.test(e.key)) return;
+    const n = +e.key, nums = numOf(), o = uniqueSeq(parsed.seq).find(s => nums.get(soloName(s)) === n); if (!o) return;
+    e.preventDefault(); tapChord(o);
+  });
   document.addEventListener('keydown', e => {
     if (!editing || !edSel || e.target.closest?.('input,select,textarea')) return;
     const c = parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) return;

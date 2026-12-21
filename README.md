@@ -174,3 +174,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Sadece akor yazılı satırlar ("Am F C G") satıra eşit aralıkla yayılır.
 
 - Şarkı akor düğmeleri: basınca turuncu (akor çalıyor), tekrar basınca ses kesilir ve düğme normale döner; seçili akor ince çerçeveyle gösterilir. Manuel akor modunda (şarkı çalarken) aynı şekilde: aynı düğmeye tekrar basmak eşlikçiyi susturur.
+- Şarkı sekmesinde klavye 1-9 = o numaralı akor (düğmeye basmakla aynı; yazı alanındayken ve akor düzenleme modunda çalışmaz).
