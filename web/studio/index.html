@@ -139,6 +139,7 @@
           <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
         </div>
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
+        <button class="btn" id="perfModeC" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button>
         <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
         <label>Girişte boş metronom: <input type="number" id="chCount" min="0" max="8" style="width:60px"> ölçü (0 = yok)</label>
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
@@ -187,6 +188,7 @@
         <label>Çalma tarzı <select id="soStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
         <label>Oktav <select id="soOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
       </div>
+      <button class="btn" id="perfModeS" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
       <label class="check"><input type="checkbox" id="soAuto"> Akorlar kendiliğinden aksın (her <input type="number" id="soBars" min="1" max="16" style="width:60px"> ölçüde bir)</label>
       <p class="small" id="soInfo2"></p>

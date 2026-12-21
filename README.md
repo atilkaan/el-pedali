@@ -152,3 +152,6 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 ### Oktav yükseltme (Solo + Şarkı)
 - Solo'da "Oktav" seçimi (Normal / +1 / +2 / −1), Şarkı → "Notaları elle çal" içinde aynı ayar (ikisi ortak).
 - El hareketi atanabilir: "Oktav yükselt (aç/kapa)" — Solo ve Şarkı sekmelerinde ayrı chip.
+
+### Performans modu
+Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4 (1/2/3/4 parmak) + oktav (açık el), sağ el = nota; akor eşlikçisi açık, akorlar şarkıyla otomatik, solo'da otomatik akor kapalı, çalma tarzı başparmak/yumruk. Boşluk = başlat/durdur.

@@ -158,6 +158,16 @@ hands.onGesture = (lab, g) => {
   else if (a.id.startsWith('pre')) loadPreset(+a.id.slice(3) - 1);
   else if (a.id === 'loop') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
 };
+function perfMode() {
+  Object.assign(S.gmap, { sc1: '1', sc2: '2', sc3: '3', sc4: 'four', octup: 'palm', coctup: 'palm', sstop: 'none', cplay: 'none', cstop: 'none' });
+  S.gHand = hands.gestureHand = 'L'; $('gHand').value = 'L';
+  const chk = (id, v) => { const el = $(id); if (el && el.checked !== v) { el.checked = v; el.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const sel = (id, v) => { const el = $(id); if (el && el.value !== v) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } };
+  chk('chAuto', true); chk('chComp', true); chk('soAuto', false); sel('soStyle', 'pose'); sel('chNotes', 'chord'); sel('soSus', 'on');
+  save(); G.mount();
+  toast('🎛 Performans modu: SOL el = akor (1-4 parmak) + oktav (açık el) · SAĞ el = nota · Boşluk = başlat/durdur');
+}
+$('perfModeC').onclick = $('perfModeS').onclick = perfMode;
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
 
 // ---------- hands tab ----------
