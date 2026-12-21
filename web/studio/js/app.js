@@ -11,8 +11,8 @@ import { initGestures } from './gestures.js';
 import { VERSION } from './version.js';
 
 const $ = id => document.getElementById(id);
-{ const t = $('verTag'); if (t) { t.textContent = VERSION;
-  fetch('js/version.js', { cache: 'no-store' }).then(r => r.text()).then(s => { const v = /'(v\d+)'/.exec(s)?.[1]; if (v && v !== VERSION) { t.textContent = `${VERSION} → ${v} ⟳`; t.classList.add('old'); t.title = 'Yeni sürüm var, yenilemek için dokun'; t.onclick = () => location.reload(); } }).catch(() => {}); } }
+document.querySelectorAll('.verTag').forEach(t => { t.textContent = VERSION;
+  fetch('js/version.js', { cache: 'no-store' }).then(r => r.text()).then(s => { const v = /'(v\d+)'/.exec(s)?.[1]; if (v && v !== VERSION) { t.textContent = `${VERSION} → ${v} ⟳`; t.classList.add('old'); t.title = 'Yeni sürüm var, yenilemek için dokun'; t.onclick = () => location.reload(); } }).catch(() => {}); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let uid = Date.now();
 const nid = () => 'p' + (uid++).toString(36);
