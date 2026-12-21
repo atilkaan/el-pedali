@@ -25,11 +25,14 @@ const POSES = [
   ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Preset 3 · Solo: 3. akor'],
   ['🖐', '4 parmak (başparmak içeride)', [0, 1, 1, 1, 1], 'Looper kayıt/oynat · Solo: 4. akor'],
   ['🤏', 'Çimdik', [1, 1, 0, 0, 0], 'Sağ el: nota çal / pad vur (başparmak + işaret parmağı birleşir). Açılınca nota biter.', { pinch: 1 }],
-  ['👍', 'Başparmak açık', [1, 1, 1, 1, 1], 'Solo ayarı "başparmak": havadayken ara seslere kaymadan tek tek notalar.'],
+  ['👍', 'Başparmak açık', [1, 0, 0, 0, 0], 'Solo ayarı "başparmak": havadayken ara seslere kaymadan tek tek notalar.'],
 ];
+// real photos for the poses we have; the rest fall back to the drawing
+const PHOTOS = new Set(['11111', 'pinch', '01000', '01100', '01110', '10000']);
+export const art = (f, o = {}) => { const k = o.pinch ? 'pinch' : f.map(x => +!!x).join(''); return PHOTOS.has(k) ? `<img class="hp" src="img/hand-${k}.jpg" alt="" loading="lazy">` : hand(f, o); };
 export function initHowto({ $ }) {
   const dlg = $('howDlg'), body = $('howBody');
-  const card = (ic, t, f, d, o) => `<div class="hc"><div class="hg">${hand(f.map(Boolean), o)}</div><b>${ic} ${t}</b><span>${d}</span></div>`;
+  const card = (ic, t, f, d, o) => `<div class="hc"><div class="hg">${art(f.map(Boolean), o)}</div><b>${ic} ${t}</b><span>${d}</span></div>`;
   const moves = [
     ['↔', 'Sağa-sola', 'Sağ el (pedal eli): pedalın değeri. Solo’da nota seçimi.'],
     ['↕', 'Yukarı-aşağı', 'Parlaklık / ikinci parametre.'],

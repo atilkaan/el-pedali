@@ -157,3 +157,5 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4 (1/2/3/4 parmak) + oktav (açık el), sağ el = nota; akor eşlikçisi açık, akorlar şarkıyla otomatik, solo'da otomatik akor kapalı, çalma tarzı başparmak/yumruk. Boşluk = başlat/durdur.
 
 - Performans modu için görsel "❓ Nasıl?" penceresi (Solo/Şarkı düğmelerinin yanında) ve genel ? rehberinde 7. bölüm.
+
+- How-to ve el hareketi seçicisinde gerçek el fotoğrafları (web/studio/img/hand-*.jpg): açık el, 1-2-3 parmak, çimdik, başparmak açık. Yumruk ve 4 parmak için fotoğraf yok, çizim kullanılır.
