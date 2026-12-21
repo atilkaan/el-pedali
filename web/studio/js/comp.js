@@ -4,9 +4,10 @@ const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
 // chord → MIDI notes: bass (root or slash bass) around octave 2, chord tones around octave 3
 export function voicing(ch, bass = true) {
-  const r = 48 + ch.root - (ch.root > 6 ? 12 : 0), up = ch.iv.map(v => r + v);
+  // chord tones E3..D#4 (audible on laptop / phone speakers), bass E2..D#3
+  const r = 52 + ((ch.root - 4 + 12) % 12), up = ch.iv.map(v => r + v);
   const out = { up, bass: null };
-  if (bass) { const b = ch.bass ?? ch.root; out.bass = 36 + b - (b > 6 ? 12 : 0); }
+  if (bass) { const b = ch.bass ?? ch.root; out.bass = 40 + ((b - 4 + 12) % 12); }
   return out;
 }
 
@@ -22,12 +23,15 @@ export class Comp {
   tick() {
     const now = this.ac.currentTime, beat = 60 / this.getBpm();
     let k = Math.max(this.lastBeat + 1, Math.ceil((now - this.t0) / beat - 1e-6));
-    for (; ; k++) { const t = this.t0 + k * beat; if (t > now + 0.2) break; if (t < now - 0.15) { this.lastBeat = k; continue; } this.beat(k, Math.max(t, now), beat); this.lastBeat = k; }
+    let missed = -1, did = false;
+    for (; ; k++) { const t = this.t0 + k * beat; if (t > now + 0.2) break; if (t < now - 0.15) { this.lastBeat = k; missed = k; continue; } this.beat(k, Math.max(t, now), beat); this.lastBeat = k; did = true; }
+    // the page stalled (camera / tracking work on the main thread): don't drop the chord change, play the latest missed beat late
+    if (missed >= 0 && !did) this.beat(missed, now + 0.01, beat, true);
   }
-  beat(k, t, beat) {
+  beat(k, t, beat, late = false) {
     const ch = this.getChord(t - this.ac.currentTime); if (!ch) return; const st = this.cfg.style, key = ch.key;
     if (st === 'pad') { if (key !== this.curKey) { this.releaseAll(t); this.curKey = key; this.hold(ch, t); this.onChord?.(ch); } }
-    else if (st === 'bar') { if (k % 4 === 0) { this.releaseAll(t); this.hold(ch, t, beat * 3.85); this.curKey = key; this.onChord?.(ch); } }
+    else if (st === 'bar') { if (late && k % 4 !== 0) { if (key !== this.curKey) { this.releaseAll(t); this.hold(ch, t, beat * (4 - k % 4) * 0.96); this.curKey = key; this.onChord?.(ch); } } else if (k % 4 === 0) { this.releaseAll(t); this.hold(ch, t, beat * 3.85); this.curKey = key; this.onChord?.(ch); } }
     else { this.releaseAll(t); this.hold(ch, t, beat * 0.92); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } }
   }
   hold(ch, t, dur = null) {

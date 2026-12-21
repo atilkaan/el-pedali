@@ -159,3 +159,8 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Performans modu için görsel "❓ Nasıl?" penceresi (Solo/Şarkı düğmelerinin yanında) ve genel ? rehberinde 7. bölüm.
 
 - How-to ve el hareketi seçicisinde gerçek el fotoğrafları (web/studio/img/hand-*.jpg): açık el, yumruk, 1-2-3-4 parmak, çimdik, başparmak açık (hepsi fotoğraf).
+
+### Akor eşlikçisi düzeltmeleri
+- Sayfa takılırsa (kamera/el takibi) kaçan akor değişimi artık geç de olsa çalınır; eskiden o ölçü yanlış/boş kalabiliyordu.
+- Şarkı sonunda başa sarar; sonda kalmışsa Başlat ilk ölçüden başlar.
+- Akor sesleri hoparlörde duyulur aralığa alındı (akor E3–D#4, bas E2–D#3); eskiden bas ve akor çok pestti, akor farklı duyulabiliyordu.

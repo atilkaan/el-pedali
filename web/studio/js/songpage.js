@@ -195,7 +195,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   let countEnd = 0;
   function syncPlayBtn() { $('chPlay').textContent = playing ? '❚❚ Dur' : '▶ Başlat'; $('chPlay').classList.toggle('on', playing); }
   function play(on) {
-    if (!song) return; const was = playing; playing = on; lastT = performance.now(); syncPlayBtn(); $('chFollow').hidden = true;
+    if (!song) return; if (on && rowPos > rowEls.length - 0.05) rowPos = 0; const was = playing; playing = on; lastT = performance.now(); syncPlayBtn(); $('chFollow').hidden = true;
     clearInterval(countTimer); countTimer = null;
     const ac = eng.ac, run = ac && !ac.suspended;
     if (!on) { if (S.chart.drums && eng.drums?.running) $('drPlay').click(); comp?.stop(); return; }
@@ -223,7 +223,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   let counting = false;
   function frame(now) {
     if (!song) return;
-    if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = rowEls.length - 0.001; play(false); toast('Şarkı bitti'); } }
+    if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = 0; play(false); highlight(true); toast('Şarkı bitti'); } }
     if (playing && eng.ac && eng.ac.currentTime < countEnd) { const left = Math.ceil((countEnd - eng.ac.currentTime) / (60 / song.bpm)); $('chPlay').textContent = `❚❚ Giriş ${Math.ceil(left / 4)}·${((left - 1) % 4) + 1}`; counting = true; } else if (counting) { counting = false; syncPlayBtn(); }
     if (S.tab === 'chart') highlight(false);
   }
