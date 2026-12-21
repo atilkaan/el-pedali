@@ -16,7 +16,7 @@ export function initPerform(ctx) {
   S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
   if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
   S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
-  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 0, level: 0.7, key: 'chord', sus: 'on', style: 'pose', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
+  S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 2, auto: false, level: 0.7, key: 'chord', sus: 'on', style: 'pose', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
   const song = () => S.songs.find(s => s.id === S.song);
   const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const info = t => { $('sgInfo').textContent = t; };
@@ -222,8 +222,9 @@ export function initPerform(ctx) {
   bind('soSus', 'sus'); bind('soDecay', 'decay', Number); bind('soSlide', 'slide', Number);
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
-  const gateSync = () => { $('soGate').disabled = (S.solo.style || 'pose') === 'pose'; };
-  bind('soGate', 'gate'); bind('soStyle', 'style', v => v, gateSync); S.solo.style ||= 'pose'; $('soStyle').value = S.solo.style; gateSync();
+  if (!S.solo.bars) S.solo.bars = 2; S.solo.style ||= 'pose'; const styleSet = v => { S.solo.style = v; $('soStyle').value = v; $('chStyle').value = v; save(); };
+  $('soStyle').onchange = e => styleSet(e.target.value); $('chStyle').onchange = e => styleSet(e.target.value); styleSet(S.solo.style);
+  $('soAuto').checked = !!S.solo.auto; $('soAuto').onchange = e => { S.solo.auto = e.target.checked; if (S.solo.auto) soloT0 = eng.ac?.currentTime ?? 0; save(); };
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
   bind('soFx', 'viaFx', v => v, () => routeSynth());
   bind('soBars', 'bars', Number, () => { soloT0 = eng.ac?.currentTime ?? 0; });
@@ -259,7 +260,7 @@ export function initPerform(ctx) {
     soloLead();
   }
   function autoAdvance() {
-    if (S.solo.bars > 0 && prog.length > 1) {
+    if (S.solo.auto && S.solo.bars > 0 && prog.length > 1) {
       const bars = player?.playing ? Math.floor(Math.max(0, player.barAt(player.pos()) - 1) / S.solo.bars)
         : Math.floor((eng.ac.currentTime - soloT0) / (4 * 60 / eng.bpm * S.solo.bars));
       const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
@@ -272,13 +273,11 @@ export function initPerform(ctx) {
     else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
     else if (hands.seen.A) {
       x = hands.raw['A.x'] != null ? soloX * 0.5 + 0.5 * Math.max(0, Math.min(1, (hands.raw['A.x'] - XA) / (XB - XA))) : soloX; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
-      if (style === 'pose' || S.solo.gate === 'visible') gate = true;
-      else { const pr = hands.raw['A.pinch']; if (!gateOn && pr < 0.35) gateOn = true; else if (gateOn && pr > 0.55) gateOn = false; gate = gateOn; }
+      gate = true; // sound while the hand is visible
       vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
       const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false;
       // pose style: thumb out = separate sustained notes, fist / thumb tucked = glide through the in-between pitches
       slideOk = style === 'glide' || (style === 'pose' && thumbT);
-      if (S.tab === 'chart' && S.chart.play === 'single') slideOk = false;
     } else gateOn = false;
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
@@ -292,7 +291,7 @@ export function initPerform(ctx) {
     if (S.tab === 'solo' && txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     if (S.tab !== 'solo') return;
     drawStrip();
-    const pr = hands.raw['A.pinch'], dg = `El ${hands.seen.A ? '✓' : '✗ yok'} · çimdik ${pr == null ? '—' : pr.toFixed(2)} · ses kapısı ${gate ? 'AÇIK' : 'kapalı'}${eng.muted ? ' · MUTE!' : ''}`;
+    const dg = `El ${hands.seen.A ? '✓' : '✗ yok'} · ${style === 'pose' ? (thumbT ? 'yumruk: kayma' : 'başparmak açık: tek tek') : style === 'glide' ? 'kayarak' : 'tek tek'}${S.solo.arp ? ' · arp ' + (arp?.running ? 'çalıyor' : 'BEKLİYOR') : ''}${eng.muted ? ' · MUTE!' : ''}`;
     if (dg !== lastDiag) { lastDiag = dg; $('soDiag').textContent = dg; }
   }
   function drawStrip() {

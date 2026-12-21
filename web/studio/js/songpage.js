@@ -293,7 +293,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   const bindC = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.chart[key]; else el.value = S.chart[key]; el.oninput = el.onchange = () => { S.chart[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); wireComp(); after?.(); }; };
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });
   bindC('chCSound', 'csound'); bindC('chCStyle', 'cstyle'); bindC('chCLevel', 'clevel', Number); bindC('chCBass', 'cbass'); bindC('chCFx', 'cfx');
-  bindC('chNotes', 'notes', v => v, () => solo?.refresh()); bindC('chPlayMode', 'play');
+  bindC('chNotes', 'notes', v => v, () => solo?.refresh());
   $('chRew').onclick = () => { rowPos = 0; highlight(true); $('chBody').scrollTop = 0; };
   $('chSave').onclick = () => {
     const s = addSong($('chTitle').value.trim(), $('chArtist').value.trim(), $('chText').value, $('chKeyIn').value.trim()); if (!s) return;

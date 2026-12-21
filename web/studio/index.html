@@ -156,7 +156,7 @@
         <details class="chp"><summary>✋ Notaları elle çal (kamera)</summary>
           <div class="row">
             <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo sekmesindeki gam</option></select></label>
-            <label>Çalış <select id="chPlayMode"><option value="sustain">Sustainli (kayarak)</option><option value="single">Tek tek nota (ara ses yok)</option></select></label>
+            <label>Çalma tarzı <select id="chStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
           </div>
           <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
         </details>
@@ -181,9 +181,9 @@
         <label>Ses <select id="soSound"></select></label>
         <label>Gam / mod <select id="soSet"></select></label>
         <label>Çalma tarzı <select id="soStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
-        <label>Ses ne zaman çıksın <select id="soGate"><option value="pinch">Çimdik basılıyken</option><option value="visible">El görününce</option></select></label>
       </div>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
+      <label class="check"><input type="checkbox" id="soAuto"> Akorlar kendiliğinden aksın (her <input type="number" id="soBars" min="1" max="16" style="width:60px"> ölçüde bir)</label>
       <p class="small" id="soInfo2"></p>
       <details class="chp"><summary>⚙ Ayarlar</summary>
         <div class="grid2">
@@ -191,7 +191,6 @@
           <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
           <label>Başlangıç <select id="soBase"><option value="2">Oktav 2 (bas)</option><option value="3">Oktav 3</option><option value="4">Oktav 4</option><option value="5">Oktav 5 (tiz)</option></select></label>
           <label>Ses uzunluğu <select id="soSus"><option value="on">Sürsün (sustain)</option><option value="off">Kısa vuruş</option></select></label>
-          <label>Akor ilerlesin: her <input type="number" id="soBars" min="0" max="16"> ölçü (0 = elle)</label>
         </div>
         <label>Kayma süresi <input type="range" id="soSlide" min="0" max="1" step="0.01"></label>
         <label>Kısa ses uzunluğu <input type="range" id="soDecay" min="0.04" max="0.5" step="0.01"></label>
