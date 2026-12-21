@@ -42,6 +42,8 @@ export function parseChart(text) {
     push({ chords: pending || [], lyric: line }); pending = null;
   }
   flush();
+  // a chord-only line typed compactly ("Am F C G") is spread evenly over the row instead of crowding its first beats
+  for (const r of rows) if (!r.lyric && r.chords.length > 1) { const end = Math.max(...r.chords.map(c => c.col + c.sym.length)); if (end < 20) r.chords.forEach((c, i) => { c.col = Math.round(i * 32 / r.chords.length); }); }
   return { rows, seq };
 }
 // Best-fit key: how many chords are diatonic to each of the 24 keys, plus a bonus when the

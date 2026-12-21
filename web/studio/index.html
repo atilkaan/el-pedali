@@ -138,6 +138,10 @@
           <label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label>
           <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
         </div>
+        <div class="row">
+          <label>Akor hizası (snap) <select id="chSnap"><option value="0">Serbest</option><option value="0.5">½ vuruş</option><option value="1">1 vuruş</option><option value="2">½ ölçü</option><option value="4">1 ölçü</option></select></label>
+          <small>Akorlar bu ızgaraya oturur: sürüklerken yapışır, çalarken de tam o noktada değişir.</small>
+        </div>
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
         <button class="btn" id="perfModeC" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button> <button class="btn perfHow" style="margin:6px 0">❓ Nasıl?</button>
         <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
@@ -150,7 +154,8 @@
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
           <div class="row">
             <label>Ses <select id="chCSound"></select></label>
-            <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option></select></label>
+            <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option><option value="folk">Folk (D-DU-UDU)</option><option value="rock">Rock 8'likler</option><option value="pop">Pop (D--U-UD-)</option><option value="reggae">Reggae (ters vuruş)</option><option value="arp">Arpej</option><option value="custom">Özel desen…</option></select></label>
+            <label id="chRhyRow" hidden>Desen <input id="chRhy" maxlength="32" style="width:150px" placeholder="D-DU-UDU"> <small>8'lik adımlar: D aşağı, U yukarı, B bas, 1-5 tek nota, - boş</small></label>
             <label>Seviye <input type="range" id="chCLevel" min="0" max="1" step="0.05"></label>
           </div>
           <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>

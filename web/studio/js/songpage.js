@@ -9,7 +9,7 @@ const LIB = 'elpedali-songs';
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch { return []; } };
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
-  S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', ...S.chart };
+  S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', ...S.chart };
   let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
@@ -91,15 +91,16 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   const numOf = () => { const m = new Map(); uniqueSeq(parsed.seq, soloName).forEach((n, i) => m.set(n, i + 1)); return m; };
   function renderBody() {
     const keepTop = $('chBody').scrollTop, h = [], nums = numOf();
+    cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     parsed.rows.forEach((r, i) => {
       if (r.gap || r.section) h.push(`<div class="chsec">${r.section ? esc(r.section) : ''}</div>`);
       const c = layoutChords(r.chords, shown);
       {
-        const L = Math.max(1, ...c.map(x => x.col + x.len), (r.lyric || '').length), bpl = S.chart.bpl, pc = x => (x / L * 100).toFixed(3) + '%';
-        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}" style="left:${pc(x.col)}">${esc(x.name)}</b>`).join('');
+        const L = rowLen(i), bpl = S.chart.bpl, pc = x => (x / L * 100).toFixed(3) + '%', st = snapStep();
+        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}" style="left:${(fracOf(i, k, L) * 100).toFixed(3)}%">${esc(x.name)}</b>`).join('');
         const ws = [...(r.lyric || '').matchAll(/\S+/g)].map(m => `<span style="left:${pc(m.index)}">${esc(m[0])}</span>`).join('');
         let bars = ''; for (let j = 0; j < Math.ceil(bpl); j++) { const b0 = i * bpl + j; if (Number.isInteger(b0)) bars += `<em style="left:${(j / bpl * 100).toFixed(3)}%">${b0 + 1}</em>`; }
-        h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" data-l="${L}" style="--beats:${bpl * 4};--bars:${bpl};font-size:min(${S.chart.size}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
+        h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" data-l="${L}" style="--beats:${bpl * 4};--bars:${bpl};--snapn:${st ? bpl * 4 / st : 0};font-size:min(${S.chart.size}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
         return;
       }
     });
@@ -139,11 +140,22 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   }
 
   // ---------- chord position (shared by highlight and the accompaniment) ----------
+  // ---------- grid snap (quantize) ----------
+  const snapStep = () => +S.chart.snap || 0;                       // beats; 0 = free
+  const rowBeats = () => 4 * S.chart.bpl;
+  const stepIdx = f => { const st = snapStep(), B = rowBeats(); return Math.max(0, Math.min(Math.ceil(B / st) - 1, Math.round(f * B / st))); };
+  const qf = f => { const st = snapStep(); return st ? stepIdx(f) * st / rowBeats() : f; };
+  const rowLen = r => {
+    const cs = cells[r] || [], st = snapStep(), has = !!(parsed.rows[r].lyric || '').trim();
+    return Math.max(1, ...cs.map(c => c.col + c.len), (parsed.rows[r].lyric || '').length, has ? 0 : Math.max(32, st ? Math.ceil(2 * rowBeats() / st) : 0));
+  };
+  // start of chord j in row r as a fraction of the row (quantized when snap is on)
+  const fracOf = (r, j, L) => { const c = (cells[r] || [])[j]; if (!c) return 0; return qf((snapStep() ? parsed.rows[r].chords[j].col : c.col) / (L || rowLen(r))); };
   function locate(pos) {
     const n = rowEls.length, i = Math.max(0, Math.min(n - 1, Math.floor(pos))), f = Math.min(1, pos - i);
     for (let r = i; r >= 0; r--) {
       const cs = cells[r] || []; if (!cs.length) continue;
-      if (r === i) { const L = Math.max(1, ...cs.map(c => c.col + c.len), (parsed.rows[r].lyric || '').length); let k = -1; cs.forEach((c, j) => { if (c.col / L <= f + 0.02) k = j; }); if (k >= 0) return { row: r, k, sym: parsed.rows[r].chords[k].sym }; }
+      if (r === i) { const L = rowLen(r), sl = snapStep() ? 0.002 : 0.02; let k = -1; cs.forEach((c, j) => { if (fracOf(r, j, L) <= f + sl) k = j; }); if (k >= 0) return { row: r, k, sym: parsed.rows[r].chords[k].sym }; }
       else return { row: r, k: cs.length - 1, sym: parsed.rows[r].chords.at(-1).sym };
     }
     return { row: i, k: -1, sym: parsed.seq[0] };
@@ -182,7 +194,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (comp || !eng.ac) return comp; comp = new Comp(eng.ac, eng.master); wireComp(); return comp;
   }
   function wireComp() {
-    if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass }; comp.out.gain.value = S.chart.clevel;
+    if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass, pat: S.chart.rhy }; comp.out.gain.value = S.chart.clevel;
     comp.out.disconnect(); comp.out.connect(S.chart.cfx ? eng.chainIn : eng.master);
     comp.getBpm = () => song.bpm;
     comp.getChord = ahead => { const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), name = soloName(sym), chord = parseChord(name); return chord ? { key: name, chord } : null; };
@@ -211,8 +223,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!song || !rowEls.length) return;
     const i = Math.max(0, Math.min(rowEls.length - 1, Math.floor(rowPos))), f = Math.min(1, rowPos - i);
     if (i !== curRow || force) { rowEls[curRow]?.classList.remove('on'); rowEls[i].classList.add('on'); curRow = i; curChord = -1; }
-    const cs = cells[i] || []; const L = Math.max(1, ...cs.map(c => c.col + c.len), (parsed.rows[i].lyric || '').length);
-    let k = -1; cs.forEach((c, j) => { if (c.col / L <= f + 0.02) k = j; });
+    const cs = cells[i] || []; const L = rowLen(i), sl = snapStep() ? 0.002 : 0.02;
+    let k = -1; cs.forEach((c, j) => { if (fracOf(i, j, L) <= f + sl) k = j; });
     if (k !== curChord) { rowEls[i].querySelectorAll('b').forEach((b, j) => b.classList.toggle('now', j === k)); curChord = k; if (k >= 0 && S.tab === 'chart' && S.chart.auto) solo?.pick(soloName(parsed.rows[i].chords[k].sym)); }
     const box = $('chBody'), el = rowEls[i], nxt = rowEls[i + 1] || el, y = el.offsetTop + (nxt.offsetTop - el.offsetTop) * f, cur = $('chCur'), gl = el.querySelector('.gl');
     if (cur && gl) { cur.style.display = ''; cur.style.transform = `translate(${el.offsetLeft + gl.offsetLeft + f * gl.offsetWidth}px,${el.offsetTop}px)`; cur.style.height = el.offsetHeight + 'px'; } else if (cur) cur.style.display = 'none';
@@ -287,7 +299,13 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!edSel) return; const cr = edSel.r, ck = edSel.k, rc = (anchor || $('chBody').querySelector('b.edsel'))?.getBoundingClientRect(); if (!rc) return;
     openPop(rc.left, rc.bottom + 4, v => { parsed.rows[cr].chords[ck].sym = v; commit(); }, '', () => { parsed.rows[cr].chords.splice(ck, 1); edSel = null; commit(); });
   }
-  const colAt = (gl, x) => { const L = +gl.dataset.l || 1, rc = gl.getBoundingClientRect(); return Math.max(0, Math.min(L - 1, Math.round((x - rc.left) / rc.width * L))); };
+  const colAt = (gl, x) => {
+    const L = +gl.dataset.l || 1, rc = gl.getBoundingClientRect(), f = Math.max(0, Math.min(1, (x - rc.left) / rc.width)), ideal = Math.max(0, Math.min(L - 1, Math.round(f * L)));
+    if (!snapStep()) return ideal;
+    const want = stepIdx(f), target = qf(f); let best = ideal, bd = 1e9; // a column whose quantized position is the wanted grid step (closest to it)
+    for (let c = 0; c < L; c++) { if (stepIdx(c / L) !== want) continue; const d = Math.abs(c / L - target); if (d < bd) { bd = d; best = c; } }
+    return best;
+  };
   // drag a chord to reposition it (any row); Delete / Backspace removes it; ← → nudge one column
   let drag = null, dragEnd = 0, suppress = false;
   $('chBody').addEventListener('pointerdown', e => {
@@ -364,6 +382,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   const bindC = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.chart[key]; else el.value = S.chart[key]; el.oninput = el.onchange = () => { S.chart[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); wireComp(); after?.(); }; };
   bindC('chAuto', 'auto', v => v, () => { if (!S.chart.auto) manualSym = selSym; }); bindC('chCount', 'count', v => Math.max(0, Math.min(8, +v || 0)));
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });
+  bindC('chSnap', 'snap', v => v, () => { renderBody(); highlight(true); }); bindC('chRhy', 'rhy', v => v.replace(/[^DUBdu1-5-]/g, '').slice(0, 32) || 'D-DU-UDU');
+  const rhyShow = () => { $('chRhyRow').hidden = S.chart.cstyle !== 'custom'; }; $('chCStyle').addEventListener('change', rhyShow); rhyShow();
   bindC('chCSound', 'csound'); bindC('chCStyle', 'cstyle'); bindC('chCLevel', 'clevel', Number); bindC('chCBass', 'cbass'); bindC('chCFx', 'cfx');
   bindC('chNotes', 'notes', v => v, () => solo?.refresh());
   $('chRew').onclick = () => { userScrollT = -1e9; seek(0); $('chBody').scrollTop = 0; };

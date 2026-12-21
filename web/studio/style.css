@@ -201,3 +201,5 @@ h4{margin:12px 0 4px;color:var(--dim)}
 
 h1 #verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;margin-left:6px;letter-spacing:.5px;text-shadow:none;vertical-align:middle}
 #verTag.old{color:#ff6b1a;opacity:1;cursor:pointer}
+
+.chart.editing .chrow.g .gl{background-image:linear-gradient(90deg,#ffffff26 1px,transparent 1px),linear-gradient(90deg,#ffffff70 1px,transparent 1px),linear-gradient(90deg,#ff6b1a55 1px,transparent 1px);background-size:calc(100%/var(--beats)) 100%,calc(100%/var(--bars)) 100%,calc(100%/max(var(--snapn),1)) 100%}

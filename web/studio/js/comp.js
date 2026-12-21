@@ -11,6 +11,10 @@ export function voicing(ch, bass = true) {
   return out;
 }
 
+// rhythm patterns: one char per 8th note.  D = down strum, U = up strum (top strings), B = bass, 1 = bass note, 2-5 = chord tones, - = rest (previous sound rings)
+export const PATS = { folk: 'D-DU-UDU', rock: 'DDDDDDDD', pop: 'D--U-UD-', reggae: '-U-U-U-U', arp: '12343432' };
+const patOf = cfg => cfg.style === 'custom' ? (cfg.pat || 'D-DU-UDU') : PATS[cfg.style] || null;
+
 export class Comp {
   constructor(ac, dest) {
     this.ac = ac; this.out = ac.createGain(); this.out.gain.value = 0.7; this.out.connect(dest);
@@ -21,7 +25,7 @@ export class Comp {
   start(t0) { if (this.timer) return; this.t0 = t0 != null ? Math.max(t0, this.ac.currentTime + 0.02) : this.ac.currentTime + 0.05; this.lastBeat = -1; this.curKey = null; this.timer = setInterval(() => this.tick(), 25); this.tick(); }
   stop() { clearInterval(this.timer); this.timer = null; this.releaseAll(this.ac.currentTime, true); this.curKey = null; }
   tick() {
-    const now = this.ac.currentTime, beat = 60 / this.getBpm();
+    const now = this.ac.currentTime, pat = patOf(this.cfg), beat = 60 / this.getBpm() / (pat ? 2 : 1);
     let k = Math.max(this.lastBeat + 1, Math.ceil((now - this.t0) / beat - 1e-6));
     // chord changes that fall between beats (the chord sits at a lyric column): switch exactly there, not on the next beat
     const LA = 0.1, tt = now + LA;
@@ -31,7 +35,7 @@ export class Comp {
         const ch = this.getChord(LA);
         if (ch && ch.key !== this.curKey) {
           const st = this.cfg.style; this.releaseAll(tt); this.curKey = ch.key;
-          this.hold(ch, tt, st === 'pad' ? null : st === 'bar' ? beat * (4 - (x % 4)) * 0.96 : beat * (1 - (x % 1)) * 0.92); this.onChord?.(ch);
+          this.hold(ch, tt, pat ? beat * 3 : st === 'pad' ? null : st === 'bar' ? beat * (4 - (x % 4)) * 0.96 : beat * (1 - (x % 1)) * 0.92); this.onChord?.(ch);
         }
       }
     }
@@ -41,10 +45,23 @@ export class Comp {
     if (missed >= 0 && !did) this.beat(missed, now + 0.01, beat, true);
   }
   beat(k, t, beat, late = false) {
-    const ch = this.getChord(t - this.ac.currentTime); if (!ch) return; const st = this.cfg.style, key = ch.key;
+    const ch = this.getChord(t - this.ac.currentTime); if (!ch) return; const st = this.cfg.style, key = ch.key, pat = patOf(this.cfg);
+    if (pat) { this.pattern(pat, k, t, beat, ch); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } return; }
     if (st === 'pad') { if (key !== this.curKey) { this.releaseAll(t); this.curKey = key; this.hold(ch, t); this.onChord?.(ch); } }
     else if (st === 'bar') { if (late && k % 4 !== 0) { if (key !== this.curKey) { this.releaseAll(t); this.hold(ch, t, beat * (4 - k % 4) * 0.96); this.curKey = key; this.onChord?.(ch); } } else if (k % 4 === 0) { this.releaseAll(t); this.hold(ch, t, beat * 3.85); this.curKey = key; this.onChord?.(ch); } }
     else { this.releaseAll(t); this.hold(ch, t, beat * 0.92); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } }
+  }
+  // one 8th-note step of a rhythm pattern
+  pattern(pat, k, t, u, ch) {
+    const tok = pat[k % pat.length]; if (tok === '-') return;
+    let gap = 1; for (let j = 1; j <= pat.length; j++) { if (pat[(k + j) % pat.length] !== '-') break; gap++; }
+    const v = voicing(ch.chord, this.cfg.bass), ring = Math.max(0.12, u * gap * 0.95), up = v.up, strum = 0.012;
+    const hit = (notes, dur, vel, gain, dir) => { const arr = dir < 0 ? [...notes].reverse() : notes; arr.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur, vel, gain))); };
+    if (tok === 'D') { this.releaseAll(t); if (v.bass != null && k % 4 === 0) this.held.push(this.note(v.bass, t, ring, 0.9, 0.5)); hit(up, ring, 0.8, 1, 1); }
+    else if (tok === 'd') { this.releaseAll(t); hit(up.slice(-3), ring, 0.6, 1, 1); }
+    else if (tok === 'U') { hit(up.slice(-3), Math.min(ring, u * 1.8), 0.55, 0.9, -1); }
+    else if (tok === 'B') { this.releaseAll(t); if (v.bass != null) this.held.push(this.note(v.bass, t, ring * 2, 0.9, 0.55)); }
+    else if (/[1-5]/.test(tok)) { const n = +tok; const m = n === 1 ? (v.bass ?? up[0]) : up[(n - 2) % up.length]; this.held.push(this.note(m, t, u * 4, 0.7, n === 1 ? 0.6 : 1)); }
   }
   hold(ch, t, dur = null) {
     const v = voicing(ch.chord, this.cfg.bass), strum = this.cfg.style === 'pad' ? 0.014 : 0.008;
