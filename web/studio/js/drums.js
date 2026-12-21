@@ -18,9 +18,9 @@ export class Drums {
     const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
   set volume(v) { this.out.gain.value = v; }
-  start() {
+  start(at) {
     if (this.running) return;
-    this.running = true; this.step = 0; this.next = this.ac.currentTime + 0.08; this.startTime = this.next;
+    this.running = true; this.step = 0; this.next = at != null ? Math.max(at, this.ac.currentTime + 0.02) : this.ac.currentTime + 0.08; this.startTime = this.next;
     this.timer = setInterval(() => this.tick(), 25);
   }
   stop() { this.running = false; clearInterval(this.timer); }
