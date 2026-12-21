@@ -277,18 +277,52 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function edShow() {
     $('chEdBar').hidden = !editing; $('chEdit').classList.toggle('on', editing);
     const c = edSel && parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) edSel = null;
-    $('chEdHelp').textContent = c ? `Seçili: ${shown(c.sym)} — tekrar dokun = değiştir, başka yere dokun = taşı.` : 'Akora dokun = seç. Seçiliyken yine dokun = akoru yazarak/listeden değiştir. Seçiliyken sözün üstünde başka yere dokun = taşı. Hiçbiri seçili değilken boş yere dokun = yeni akor ekle.';
+    $('chEdHelp').textContent = c ? `Seçili: ${shown(c.sym)} — tekrar dokun = değiştir, başka yere dokun = taşı.` : 'Akoru sürükle = taşı · Delete/Backspace = sil · ← → = 1 sütun kaydır. Akora dokun = seç. Seçiliyken yine dokun = akoru yazarak/listeden değiştir. Seçiliyken sözün üstünde başka yere dokun = taşı. Hiçbiri seçili değilken boş yere dokun = yeni akor ekle.';
   }
+  $('chEdit').title = 'Akora çift dokunarak da düzenlemeye girebilirsin';
   $('chEdit').onclick = () => { if (!song) return; editing = !editing; edSel = null; if (editing) play(false); renderBody(); edShow(); };
   $('chEdUndo').onclick = () => { if (!undoStack.length) return; song.text = undoStack.pop(); persist(); parsed = parseChart(song.text); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
   $('chEdDel').onclick = () => { if (!edSel) return; parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); };
+  // drag a chord to reposition it (any row); Delete / Backspace removes it; ← → nudge one column
+  let drag = null, dragEnd = 0, suppress = false;
+  $('chBody').addEventListener('pointerdown', e => {
+    if (!editing) return; const b = e.target.closest('b'); if (!b) return;
+    const r = +b.dataset.r, k = +b.dataset.k, was = !!(edSel && edSel.r === r && edSel.k === k);
+    if (!was) { $('chBody').querySelectorAll('b.edsel').forEach(x => x.classList.remove('edsel')); b.classList.add('edsel'); edSel = { r, k }; edShow(); suppress = true; }
+    drag = { b, r, k, x: e.clientX, y: e.clientY, on: false }; b.setPointerCapture?.(e.pointerId);
+  });
+  $('chBody').addEventListener('pointermove', e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && Math.hypot(dx, dy) > 5) { drag.on = true; drag.b.classList.add('dragging'); }
+    if (drag.on) drag.b.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  const endDrag = e => {
+    if (!drag) return; const d = drag; drag = null; d.b.releasePointerCapture?.(e.pointerId);
+    if (!d.on) return; dragEnd = Date.now() + 300; suppress = true;
+    const left = d.b.getBoundingClientRect().left; d.b.style.transform = ''; d.b.classList.remove('dragging');
+    d.b.style.pointerEvents = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); d.b.style.pointerEvents = '';
+    const row = under?.closest?.('.chrow') || d.b.closest('.chrow'); if (!row) return;
+    const R = parsed.rows[+row.dataset.r], rect = (row.querySelector('.chl') || row.querySelector('.chy')).getBoundingClientRect();
+    const col = Math.max(0, Math.round((left - rect.left) / charW())), [c] = parsed.rows[d.r].chords.splice(d.k, 1);
+    c.col = col; R.chords.push(c); edSel = null; commit();
+  };
+  $('chBody').addEventListener('pointerup', endDrag); $('chBody').addEventListener('pointercancel', endDrag);
+  document.addEventListener('keydown', e => {
+    if (!editing || !edSel || e.target.closest?.('input,select,textarea')) return;
+    const c = parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { c.col = Math.max(0, c.col + (e.key === 'ArrowLeft' ? -1 : 1)); const r = edSel.r, col = c.col; commit(); edSel = { r, k: parsed.rows[r].chords.findIndex(x => x.col === col) }; renderBody(); edShow(); e.preventDefault(); }
+    else if (e.key === 'Escape') { edSel = null; renderBody(); edShow(); }
+  });
   function editClick(e) {
+    if (suppress) { suppress = false; return; }
     const b = e.target.closest('b'), row = e.target.closest('.chrow'); if (!row) return; const ri = +row.dataset.r;
     if (b) {
       const r = +b.dataset.r, k = +b.dataset.k;
       if (edSel && edSel.r === r && edSel.k === k) { const rc = b.getBoundingClientRect(), cr = r, ck = k; openPop(rc.left, rc.bottom + 4, v => { parsed.rows[cr].chords[ck].sym = v; commit(); }, ''); return; }
       edSel = { r, k }; renderBody(); edShow(); return;
     }
+    if (Date.now() < dragEnd) return;
     const rect = (row.querySelector('.chl') || row.querySelector('.chy')).getBoundingClientRect();
     const R = parsed.rows[ri], col = Math.max(0, Math.min(Math.max(R.lyric.length - 1, 0) || 99, Math.round((e.clientX - rect.left) / charW())));
     if (edSel) { const from = parsed.rows[edSel.r], [c] = from.chords.splice(edSel.k, 1); c.col = col; R.chords.push(c); edSel = null; commit(); }
@@ -296,7 +330,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   }
   // tap a chord: manual mode = the accompaniment / hand notes switch to it; auto mode (or no accompaniment) = it rings until tapped again
   function tapChord(sym) {
-    selSym = sym; manualSym = sym; renderBody(); const name = soloName(sym);
+    selSym = sym; manualSym = sym; $('chStrip').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.sym === sym)); renderVar(); const name = soloName(sym);
     if (!S.chart.auto && playing && comp?.running) solo?.pick(name); else solo?.toggle(name);
   }
   // ---------- events ----------
@@ -305,8 +339,9 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
     if (b) tapChord(b.dataset.sym);
-    if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
+    else if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
   };
+  $('chBody').addEventListener('dblclick', e => { if (editing) return; const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); editing = true; edSel = { r, k }; renderBody(); edShow(); });
   $('chStrip').onclick = e => { const b = e.target.closest('button'); if (b) tapChord(b.dataset.sym); };
   $('chMinus').onclick = () => song && setShift(song.shift - 1); $('chPlus').onclick = () => song && setShift(song.shift + 1);
   $('chKeySel').onchange = e => setShift(+e.target.value);
