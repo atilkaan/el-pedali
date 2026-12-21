@@ -159,6 +159,7 @@
           <div class="row">
             <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo sekmesindeki gam</option></select></label>
             <label>Çalma tarzı <select id="chStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
+            <label>Oktav <select id="chOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
           </div>
           <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
         </details>
@@ -184,6 +185,7 @@
         <label>Ses <select id="soSound"></select></label>
         <label>Gam / mod <select id="soSet"></select></label>
         <label>Çalma tarzı <select id="soStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
+        <label>Oktav <select id="soOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
       </div>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
       <label class="check"><input type="checkbox" id="soAuto"> Akorlar kendiliğinden aksın (her <input type="number" id="soBars" min="1" max="16" style="width:60px"> ölçüde bir)</label>

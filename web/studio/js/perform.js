@@ -209,7 +209,7 @@ export function initPerform(ctx) {
     const ch = prog[S.solo.cur]; if (!ch) return [];
     if (S.solo.arpSrc === 'chord') { const lo = 12 * (S.solo.base + 1), top = lo + 12 * S.solo.arpOct; return noteSet(ch, 'chord', S.solo.base, S.solo.arpOct).filter(n => n < top - 0.01); }
     if (!arpHand.on || !notes.length) return [];
-    const st = [0, 2, 4, ...(notes.length >= 7 ? [6] : [])].map(d => notes[arpHand.idx + d]).filter(n => n != null);
+    const st = [0, 2, 4, ...(notes.length >= 7 ? [6] : [])].map(d => notes[arpHand.idx + d]).map(n => n == null ? n : n + 12 * (S.solo.octUp || 0)).filter(n => n != null);
     const out = []; for (let o = 0; o < S.solo.arpOct; o++) for (const n of st) out.push(n + 12 * o); return out;
   }
   function arpClock() {
@@ -223,6 +223,8 @@ export function initPerform(ctx) {
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
   if (!S.solo.bars) S.solo.bars = 2; S.solo.style ||= 'pose'; const styleSet = v => { S.solo.style = v; $('soStyle').value = v; $('chStyle').value = v; save(); };
+  const octSet = v => { S.solo.octUp = +v || 0; $('soOctUp').value = $('chOctUp').value = String(S.solo.octUp); save(); };
+  $('soOctUp').onchange = e => octSet(e.target.value); $('chOctUp').onchange = e => octSet(e.target.value); octSet(S.solo.octUp || 0);
   $('soStyle').onchange = e => styleSet(e.target.value); $('chStyle').onchange = e => styleSet(e.target.value); styleSet(S.solo.style);
   $('soAuto').checked = !!S.solo.auto; $('soAuto').onchange = e => { S.solo.auto = e.target.checked; if (S.solo.auto) soloT0 = eng.ac?.currentTime ?? 0; save(); };
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
@@ -281,7 +283,7 @@ export function initPerform(ctx) {
     } else gateOn = false;
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
-    const cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo), step = notes[Math.round(idx)];
+    const sh = 12 * (S.solo.octUp || 0), cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo) + sh, step = notes[Math.round(idx)] + sh;
     synth.glide = slideOk ? 0.006 + S.solo.slide * 0.14 : 0.004;
     const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
     if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
@@ -308,6 +310,7 @@ export function initPerform(ctx) {
 
   // ================= gestures / keys / panic =================
   function onAction(id) {
+    if (id === 'octup' || id === 'coctup') { octSet(S.solo.octUp ? 0 : 1); toast(S.solo.octUp ? '⬆ +1 oktav' : '⬇ Normal oktav'); return; }
     if (id === 'cplay' || id === 'cstop') return songPage.act(id);
     if (id === 'pstop') { pads?.panic(); return; }
     if (id === 'sstop') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return; }

@@ -148,3 +148,7 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 ### Şarkı ızgarasında akor düzenleme + global Boşluk tuşu
 - Şarkı artık hep ızgara görünümünde; "Akorları düzenle" modunda akoru doğrudan ızgarada sürükleyip (satırlar arası dahil) bırakabilirsin.
 - **Boşluk (Space)**: akor eşlikçisi dahil her şeyi başlatır/durdurur (yazı alanındayken devre dışı). Durdurma, DURDUR düğmesiyle aynı rutindir.
+
+### Oktav yükseltme (Solo + Şarkı)
+- Solo'da "Oktav" seçimi (Normal / +1 / +2 / −1), Şarkı → "Notaları elle çal" içinde aynı ayar (ikisi ortak).
+- El hareketi atanabilir: "Oktav yükselt (aç/kapa)" — Solo ve Şarkı sekmelerinde ayrı chip.

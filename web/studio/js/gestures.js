@@ -13,6 +13,7 @@ export const ACTIONS = [
   { id: 'dplay', scope: 'drums', label: 'Davul çal/durdur', def: 'none' },
   { id: 'sc1', scope: 'solo', label: 'Akor 1 (çalıp tutar)', def: '1' }, { id: 'sc2', scope: 'solo', label: 'Akor 2', def: '2' }, { id: 'sc3', scope: 'solo', label: 'Akor 3', def: '3' }, { id: 'sc4', scope: 'solo', label: 'Akor 4', def: 'four' },
   { id: 'sstop', scope: 'solo', label: 'Akoru durdur', def: 'none' },
+  { id: 'octup', scope: 'solo', label: 'Oktav yükselt (aç/kapa)', def: 'none' }, { id: 'coctup', scope: 'chart', label: 'Oktav yükselt (aç/kapa)', def: 'none' },
   { id: 'cplay', scope: 'chart', label: 'Akorları başlat', def: 'none' }, { id: 'cstop', scope: 'chart', label: 'Akorları durdur', def: 'none' },
 ];
 export function initGestures({ S, save, $, toast, onChange }) {
