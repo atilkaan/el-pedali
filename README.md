@@ -158,4 +158,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 
 - Performans modu için görsel "❓ Nasıl?" penceresi (Solo/Şarkı düğmelerinin yanında) ve genel ? rehberinde 7. bölüm.
 
-- How-to ve el hareketi seçicisinde gerçek el fotoğrafları (web/studio/img/hand-*.jpg): açık el, 1-2-3-4 parmak, çimdik, başparmak açık. Yumruk için fotoğraf yok, çizim kullanılır.
+- How-to ve el hareketi seçicisinde gerçek el fotoğrafları (web/studio/img/hand-*.jpg): açık el, yumruk, 1-2-3-4 parmak, çimdik, başparmak açık (hepsi fotoğraf).

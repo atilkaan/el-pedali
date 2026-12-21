@@ -28,7 +28,7 @@ const POSES = [
   ['👍', 'Başparmak açık', [1, 0, 0, 0, 0], 'Solo ayarı "başparmak": havadayken ara seslere kaymadan tek tek notalar.'],
 ];
 // real photos for the poses we have; the rest fall back to the drawing
-const PHOTOS = new Set(['11111', 'pinch', '01000', '01100', '01110', '01111', '10000']);
+const PHOTOS = new Set(['11111', 'pinch', '01000', '01100', '01110', '01111', '00000', '10000']);
 export const art = (f, o = {}) => { const k = o.pinch ? 'pinch' : f.map(x => +!!x).join(''); return PHOTOS.has(k) ? `<img class="hp" src="img/hand-${k}.jpg" alt="" loading="lazy">` : hand(f, o); };
 export function initHowto({ $ }) {
   const dlg = $('howDlg'), body = $('howBody');
