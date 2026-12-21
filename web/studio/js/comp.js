@@ -23,6 +23,18 @@ export class Comp {
   tick() {
     const now = this.ac.currentTime, beat = 60 / this.getBpm();
     let k = Math.max(this.lastBeat + 1, Math.ceil((now - this.t0) / beat - 1e-6));
+    // chord changes that fall between beats (the chord sits at a lyric column): switch exactly there, not on the next beat
+    const LA = 0.1, tt = now + LA;
+    if (tt >= this.t0 && this.curKey !== null) {
+      const x = (tt - this.t0) / beat;
+      if (Math.abs(x - Math.round(x)) * beat > 0.08) {
+        const ch = this.getChord(LA);
+        if (ch && ch.key !== this.curKey) {
+          const st = this.cfg.style; this.releaseAll(tt); this.curKey = ch.key;
+          this.hold(ch, tt, st === 'pad' ? null : st === 'bar' ? beat * (4 - (x % 4)) * 0.96 : beat * (1 - (x % 1)) * 0.92); this.onChord?.(ch);
+        }
+      }
+    }
     let missed = -1, did = false;
     for (; ; k++) { const t = this.t0 + k * beat; if (t > now + 0.2) break; if (t < now - 0.15) { this.lastBeat = k; missed = k; continue; } this.beat(k, Math.max(t, now), beat); this.lastBeat = k; did = true; }
     // the page stalled (camera / tracking work on the main thread): don't drop the chord change, play the latest missed beat late

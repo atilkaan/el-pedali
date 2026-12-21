@@ -164,3 +164,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Sayfa takılırsa (kamera/el takibi) kaçan akor değişimi artık geç de olsa çalınır; eskiden o ölçü yanlış/boş kalabiliyordu.
 - Şarkı sonunda başa sarar; sonda kalmışsa Başlat ilk ölçüden başlar.
 - Akor sesleri hoparlörde duyulur aralığa alındı (akor E3–D#4, bas E2–D#3); eskiden bas ve akor çok pestti, akor farklı duyulabiliyordu.
+- Akor değişimi artık vuruşa yuvarlanmıyor: akor sözün üstündeki yerine denk gelince tam o anda (imleçle aynı anda, ~30 ms) çalar.
