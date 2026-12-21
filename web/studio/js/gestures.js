@@ -6,7 +6,7 @@ export const SCOPES = { g: 'Her sekmede', looper: 'Looper sekmesinde', pad: 'Pad
 export const ACTIONS = [
   { id: 'foot', scope: 'g', label: 'Efekt aç/kapa (footswitch)', def: 'fist' },
   { id: 'pre1', scope: 'g', label: 'Preset 1', def: '1' }, { id: 'pre2', scope: 'g', label: 'Preset 2', def: '2' }, { id: 'pre3', scope: 'g', label: 'Preset 3', def: '3' },
-  { id: 'loop', scope: 'g', label: 'Looper kayıt/oynat', def: 'four' },
+  { id: 'loop', scope: 'g', label: 'Looper kayıt / oynat / overdub', def: 'none' },
   { id: 'stopall', scope: 'g', label: 'DURDUR (çalan her şeyi durdur)', def: 'none' },
   { id: 'lplay', scope: 'looper', label: 'Döngüyü oynat/durdur', def: 'none' }, { id: 'lundo', scope: 'looper', label: 'Son katmanı sil', def: 'none' },
   { id: 'pstop', scope: 'pad', label: 'Tüm padleri durdur', def: 'none' },
@@ -17,6 +17,7 @@ export const ACTIONS = [
 ];
 export function initGestures({ S, save, $, toast, onChange }) {
   S.gmap = { ...Object.fromEntries(ACTIONS.map(a => [a.id, a.def])), ...(S.gmap || {}) };
+  if (S.gmapV !== 2) { S.gmap.loop = 'none'; S.gmapV = 2; save(); } // opening the hand passed through 4 fingers and started recording
   const get = id => S.gmap[id] || 'none', act = id => ACTIONS.find(a => a.id === id);
   const sameScope = a => ACTIONS.filter(b => b.scope === a.scope && b.id !== a.id);
   const conflicts = id => { const a = act(id), g = get(id); return g === 'none' ? [] : sameScope(a).filter(b => get(b.id) === g); };
@@ -32,7 +33,7 @@ export function initGestures({ S, save, $, toast, onChange }) {
     document.querySelectorAll('[data-gc]').forEach(el => {
       const sc = el.dataset.gc;
       if (sc === 'all') el.innerHTML = Object.entries(SCOPES).map(([k, n]) => `<h4>${n}</h4><div class="gchips">${ACTIONS.filter(a => a.scope === k).map(chip).join('')}</div>`).join('');
-      else el.innerHTML = ACTIONS.filter(a => a.scope === sc).map(chip).join('');
+      else el.innerHTML = ACTIONS.filter(a => a.scope === sc || (sc === 'looper' && a.id === 'loop')).map(chip).join('');
     });
     const w = $('gWarn'); if (w) { const bad = ACTIONS.filter(a => conflicts(a.id).length); w.hidden = !bad.length; w.textContent = bad.length ? '⚠ Çakışan el hareketleri var: ' + bad.map(a => `${a.label} (${GL[get(a.id)]})`).join(', ') + '. Birine farklı bir hareket ata; uyarı o zaman kalkar.' : ''; }
     onChange?.();
