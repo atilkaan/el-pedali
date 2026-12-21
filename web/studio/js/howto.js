@@ -52,6 +52,32 @@ export function initHowto({ $ }) {
   <h3>6 · Kurtarıcılar</h3>
   <ul><li><b>Esc</b> ya da PANİK düğmesi: her şeyi durdurur.</li><li>Sol üstteki kırmızı <b>MUTE</b>: çıkışı anında keser.</li><li>Sağ üstteki ⛶: tam ekran.</li></ul>
   <p class="small">Not: el takibi kamera ve ışığa bağlıdır; yumruk/açık el için pozu yarım saniye sabit tut.</p>`;
+  const perf = `
+  <p>Tek tuşla ("🎛 Performans modu") iki eli ayrı işlere böler: <b>sol el yönetir, sağ el çalar</b>.</p>
+  <h3>Sol el: akor seç + oktav</h3>
+  <div class="hgrid">${[
+    ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Solo: 1. akor çalıp tutar'], ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Solo: 2. akor'],
+    ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Solo: 3. akor'], ['🖐', '4 parmak', [0, 1, 1, 1, 1], 'Solo: 4. akor'],
+    ['✋', 'Açık el (5)', [1, 1, 1, 1, 1], 'Oktav yükselt / geri al (Solo ve Şarkı)']].map(p => card(...p)).join('')}</div>
+  <h3>Sağ el: nota çal</h3>
+  <div class="hgrid">${[
+    ['🤏', 'Çimdik / başparmak açık', [1, 1, 0, 0, 0], 'Başparmak açık: nota nota ayrı ses', { pinch: 1 }],
+    ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Notalar arasında kayarak gez']].map(p => card(...p)).join('')}</div>
+  <div class="hmv"><div><big>↔</big><b>Sağa-sola</b><span>Nota seç</span></div><div><big>↕</big><b>Yukarı-aşağı</b><span>Parlaklık</span></div><div><big>⟳</big><b>Yana yatır</b><span>Vibrato</span></div></div>
+  <h3>Bir şarkıda akış</h3>
+  <ol><li><b>Boşluk</b> tuşuna bas: giriş metronomu, sonra davul + akor eşlikçisi + şarkı birlikte başlar (ellerin boş).</li>
+  <li>Verse: sağ elle hafif notalar. Sol el kapalı kalabilir.</li>
+  <li>Solo: sağ elle çal, doruk noktada sol elini açıp <b>oktavı yükselt</b>; tekrar açınca geri döner.</li>
+  <li>Solo sekmesinde akoru elle seçmek istersen sol elle 1–4 parmak göster.</li>
+  <li>Bitince <b>Boşluk</b> ile her şeyi durdur. Panik: <b>Esc</b>.</li></ol>
+  <h3>İpuçları</h3>
+  <ul><li>Eller kamerada yan yana, birbirinin önüne geçmeden dursun; sol el kameraya göre solda, sağ el sağda.</li>
+  <li>Hareketi yarım saniye sabit tut. Yanlış tetiklenen olursa ✋ atamalardan değiştir (çakışma uyarısı yardım eder).</li>
+  <li>Performans modu hareket atamalarını bu sekmeler için yeniden yazar; "Her sekmede" atamalara dokunmaz.</li></ul>`;
+  body.insertAdjacentHTML('beforeend', `<h3>7 · Performans modu (iki el)</h3>${perf}`);
+  const pd = document.createElement('dialog'); pd.className = 'how'; pd.innerHTML = `<div class="howh"><h2>🎛 Performans modu nasıl kullanılır?</h2><button class="round" id="perfClose" aria-label="Kapat">✕</button></div><div>${perf}</div>`; document.body.appendChild(pd);
+  pd.querySelector('#perfClose').onclick = () => { pd.close?.(); pd.removeAttribute('open'); };
+  document.addEventListener('click', e => { if (e.target.closest('.perfHow')) { try { pd.showModal(); } catch { pd.setAttribute('open', ''); } } });
   const open = () => { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } };
   $('btnHow').onclick = $('btnHowStart').onclick = open;
   $('howClose').onclick = () => { dlg.close?.(); dlg.removeAttribute('open'); try { localStorage.setItem('elpedali-how', '1'); } catch {} };
