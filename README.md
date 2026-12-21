@@ -144,3 +144,7 @@ Tuşlar: **H** topuk · **T** parmak ucu · **A** otomatik kalibrasyon · **R** 
 - Satırlar ölçü ızgarasında: ince çizgi = vuruş, kalın çizgi = ölçü (küçük numaralar ölçü no). Söz ve akorlar satır genişliğine orantılı yerleşir; yeşil imleç şu anki konumu gösterir.
 - Akış ses saatine bağlı (davul/eşlikle kayma yapmaz). Çubuğu sürükle ya da satıra dokun = o ana git; ◀/▶ ¼ vuruş = ince senkron.
 - Otomatik kaydırma çalarken satırı takip eder; fare/dokunmayla yukarı kaydırırsan takip durur (⤓ Şimdiki yere dön ya da 6 sn sonra devam).
+
+### Şarkı ızgarasında akor düzenleme + global Boşluk tuşu
+- Şarkı artık hep ızgara görünümünde; "Akorları düzenle" modunda akoru doğrudan ızgarada sürükleyip (satırlar arası dahil) bırakabilirsin.
+- **Boşluk (Space)**: akor eşlikçisi dahil her şeyi başlatır/durdurur (yazı alanındayken devre dışı). Durdurma, DURDUR düğmesiyle aynı rutindir.

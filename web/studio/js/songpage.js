@@ -94,20 +94,17 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     parsed.rows.forEach((r, i) => {
       if (r.gap || r.section) h.push(`<div class="chsec">${r.section ? esc(r.section) : ''}</div>`);
       const c = layoutChords(r.chords, shown);
-      if (!editing) {
+      {
         const L = Math.max(1, ...c.map(x => x.col + x.len), (r.lyric || '').length), bpl = S.chart.bpl, pc = x => (x / L * 100).toFixed(3) + '%';
-        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}" style="left:${pc(x.col)}">${esc(x.name)}</b>`).join('');
+        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}" style="left:${pc(x.col)}">${esc(x.name)}</b>`).join('');
         const ws = [...(r.lyric || '').matchAll(/\S+/g)].map(m => `<span style="left:${pc(m.index)}">${esc(m[0])}</span>`).join('');
         let bars = ''; for (let j = 0; j < Math.ceil(bpl); j++) { const b0 = i * bpl + j; if (Number.isInteger(b0)) bars += `<em style="left:${(j / bpl * 100).toFixed(3)}%">${b0 + 1}</em>`; }
-        h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" style="--beats:${bpl * 4};--bars:${bpl};font-size:min(${S.chart.size}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
+        h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" data-l="${L}" style="--beats:${bpl * 4};--bars:${bpl};font-size:min(${S.chart.size}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
         return;
       }
-      let line = '', pos = 0;
-      c.forEach((x, k) => { line += ' '.repeat(Math.max(0, x.col - pos)) + `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}">${esc(x.name)}</b>`; pos = x.col + x.len; });
-      h.push(`<div class="chrow" data-r="${i}">${r.chords.length || editing ? `<div class="chl" data-r="${i}">${line}</div>` : ''}${r.lyric ? `<div class="chy">${esc(r.lyric)}</div>` : ''}</div>`);
     });
     $('chBody').innerHTML = h.join('') || '<p class="small">Boş</p>'; $('chBody').style.fontSize = S.chart.size + 'px'; $('chBody').classList.toggle('editing', editing);
-    if (!editing) { const cur = document.createElement('i'); cur.id = 'chCur'; $('chBody').appendChild(cur); }
+    { const cur = document.createElement('i'); cur.id = 'chCur'; $('chBody').appendChild(cur); }
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
@@ -290,6 +287,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!edSel) return; const cr = edSel.r, ck = edSel.k, rc = (anchor || $('chBody').querySelector('b.edsel'))?.getBoundingClientRect(); if (!rc) return;
     openPop(rc.left, rc.bottom + 4, v => { parsed.rows[cr].chords[ck].sym = v; commit(); }, '', () => { parsed.rows[cr].chords.splice(ck, 1); edSel = null; commit(); });
   }
+  const colAt = (gl, x) => { const L = +gl.dataset.l || 1, rc = gl.getBoundingClientRect(); return Math.max(0, Math.min(L - 1, Math.round((x - rc.left) / rc.width * L))); };
   // drag a chord to reposition it (any row); Delete / Backspace removes it; ← → nudge one column
   let drag = null, dragEnd = 0, suppress = false;
   $('chBody').addEventListener('pointerdown', e => {
@@ -309,8 +307,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const left = d.b.getBoundingClientRect().left; d.b.style.transform = ''; d.b.classList.remove('dragging');
     d.b.style.pointerEvents = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); d.b.style.pointerEvents = '';
     const row = under?.closest?.('.chrow') || d.b.closest('.chrow'); if (!row) return;
-    const R = parsed.rows[+row.dataset.r], rect = (row.querySelector('.chl') || row.querySelector('.chy')).getBoundingClientRect();
-    const col = Math.max(0, Math.round((left - rect.left) / charW())), [c] = parsed.rows[d.r].chords.splice(d.k, 1);
+    const R = parsed.rows[+row.dataset.r], col = colAt(row.querySelector('.gl'), left), [c] = parsed.rows[d.r].chords.splice(d.k, 1);
     c.col = col; R.chords.push(c); edSel = null; commit();
     const ri = +row.dataset.r, ki = parsed.rows[ri]?.chords.findIndex(x => x.col === col && x.sym === c.sym); if (ki >= 0) { edSel = { r: ri, k: ki }; renderBody(); edShow(); }
   };
@@ -332,8 +329,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
       edSel = { r, k }; renderBody(); edShow(); return;
     }
     if (Date.now() < dragEnd) return;
-    const rect = (row.querySelector('.chl') || row.querySelector('.chy')).getBoundingClientRect();
-    const R = parsed.rows[ri], col = Math.max(0, Math.min(Math.max(R.lyric.length - 1, 0) || 99, Math.round((e.clientX - rect.left) / charW())));
+    const R = parsed.rows[ri], col = colAt(row.querySelector('.gl'), e.clientX);
     if (edSel) { const from = parsed.rows[edSel.r], [c] = from.chords.splice(edSel.k, 1); c.col = col; R.chords.push(c); edSel = null; commit(); }
     else openPop(e.clientX, e.clientY + 8, v => { R.chords.push({ col, sym: v }); commit(); });
   }
@@ -398,6 +394,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
       else if (id === 'cstop') { if (playing) { play(false); toast('■ Durdu'); } }
     },
     panic() { play(false); comp?.stop(); },
+    start() { if (!song) return false; if (!playing) { play(true); toast('▶ Başladı'); } return true; },
     get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
   };
 }

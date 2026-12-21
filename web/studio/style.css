@@ -193,4 +193,5 @@ h4{margin:12px 0 4px;color:var(--dim)}
 .gl span{top:2.05em;color:var(--ink)}.gl em{position:absolute;top:0;font:700 .5em/1 "IBM Plex Sans",sans-serif;color:#ffffff66;font-style:normal;padding-left:2px}
 .gl b::before{content:attr(data-n);position:absolute;left:2px;top:-.9em;font:700 .55em/1 "IBM Plex Sans",sans-serif;color:#ffd24a;opacity:.9}
 #chCur{position:absolute;left:0;top:0;width:3px;margin-left:-1px;background:#5be37d;box-shadow:0 0 8px #5be37d;pointer-events:none;z-index:3;border-radius:2px}
-.chart.editing .chl b{cursor:grab;touch-action:none;user-select:none}.chart b.dragging{cursor:grabbing;position:relative;z-index:5;background:#5be37d55;box-shadow:0 4px 12px #000a}
+.chart.editing .chl b{cursor:grab;touch-action:none;user-select:none}.chart b.dragging{cursor:grabbing;z-index:5;background:#5be37d55;box-shadow:0 4px 12px #000a}
+.chart.editing .chrow.g .gl{outline:1px dashed #ff6b1a55;cursor:crosshair}.chart.editing .gl b{cursor:grab;touch-action:none;user-select:none;background:#ff6b1a22}.chart.editing .gl b.edsel{outline:2px solid #5be37d;background:#5be37d33}

@@ -320,10 +320,18 @@ export function initPerform(ctx) {
   addEventListener('keydown', e => {
     if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') return panic();
+    if (e.code === 'Space') { // global start / stop (accompaniment, song, drums, loop, arp, stems)
+      e.preventDefault(); document.activeElement?.blur?.(); if (e.repeat) return;
+      const ls = eng.loopState?.state, busy = songPage.playing || eng.drums?.running || songPage.comp?.running || player?.playing || arp?.running || ls === 'play' || ls === 'dub' || ls === 'rec';
+      if (busy) { panic(); toast('■ Durduruldu'); }
+      else if (S.tab === 'drums') $('drPlay').click();
+      else if (S.tab === 'looper') $('lpPlay').click();
+      else if (!songPage.start()) $('drPlay').click();
+      return;
+    }
     if (e.repeat) return; const k = e.key.toLowerCase();
     if (S.tab === 'scene') {
-      if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); player?.toggle(); }
-      else if (/^[1-9]$/.test(k)) player?.jump(+k - 1, $('sgQuant').value);
+      if (/^[1-9]$/.test(k)) player?.jump(+k - 1, $('sgQuant').value);
       else if (e.key === 'ArrowRight') player?.step(1, $('sgQuant').value); else if (e.key === 'ArrowLeft') player?.step(-1, $('sgQuant').value);
     } else if (S.tab === 'pad') { const i = PAD_KEYS.indexOf(k); if (i >= 0) hitPad(i); }
     else if (S.tab === 'solo') {
