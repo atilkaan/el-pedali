@@ -137,6 +137,15 @@
           <label>BPM <input type="number" id="chBpm" min="50" max="220"></label>
           <label>Davul <select id="chPat"></select></label>
         </div>
+        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
+        <div id="tcCard" hidden>
+          <div id="tcSvg"></div>
+          <div class="tcr">
+            <div class="cdh"><b id="tcName">–</b><small id="tcMode"></small></div>
+            <div class="cdt"><span id="tcTab"></span><small id="tcLabel"></small><small id="tcNote"></small></div>
+            <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
+          </div>
+        </div>
         <div class="row">
           <label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label>
           <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
@@ -152,15 +161,6 @@
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
         <div class="varrow" id="chVar"></div>
-        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
-        <div id="tcCard" hidden>
-          <div id="tcSvg"></div>
-          <div class="tcr">
-            <div class="cdh"><b id="tcName">–</b><small id="tcMode"></small></div>
-            <div class="cdt"><span id="tcTab"></span><small id="tcLabel"></small><small id="tcNote"></small></div>
-            <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
-          </div>
-        </div>
         <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="chart"></div></details>
         <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
@@ -361,9 +361,8 @@
 <div id="liveStage" hidden>
   <div class="stbar">
     <button id="stClose" aria-label="Kapat">✕</button>
-    <div class="stt"><b id="stTitle"></b><small id="stMeta"></small></div>
-    <div class="stnow" aria-live="off"><span id="stCur">–</span><i>›</i><span id="stNext">–</span></div>
-    <button id="stChordBtn" aria-label="Akor şekli göster">🎸 Akor</button><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="sttr"><button id="stDown" aria-label="Yarım ton aşağı">♭ −1</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">♯ +1</button></span><button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
+    <div class="sttitle"><b id="stTitle"></b><small id="stMeta"></small></div>
+    <button id="stChordBtn" aria-label="Akor şekli göster">🎸 Akor</button><select id="stSong" aria-label="Şarkı seç"></select><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="sttr"><button id="stDown" aria-label="Yarım ton aşağı">♭ −1</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">♯ +1</button></span><button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
   </div>
   <div class="stbody" id="stBody"></div>
   <div id="stChordPanel" hidden>

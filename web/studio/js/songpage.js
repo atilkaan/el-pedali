@@ -248,9 +248,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function stageFrame() {
     const loc = locate(Math.min(rowEls.length - 0.001, rowPos)), i = flatIdx.get(loc.row + ':' + Math.max(0, loc.k)) ?? 0, cur = flat[i];
     let nx = null; for (let j = i + 1; j < flat.length; j++) if (flat[j] !== cur) { nx = flat[j]; break; }
-    const a = cur ? shown(cur) : '–', b = nx ? shown(nx) : '–';
-    if ($('stCur').textContent !== a) $('stCur').textContent = a; if ($('stNext').textContent !== b) $('stNext').textContent = b;
-    if (!pinSym) diagUpdate(cur);
+        if (!pinSym) diagUpdate(cur);
     const pl = $('chPlay').textContent; if ($('stPlay').textContent !== pl) { $('stPlay').textContent = pl; $('stPlay').classList.toggle('on', playing); }
   }
   // chord diagram for the stage: follows the playing chord, or the chord you tapped on the sheet
@@ -301,7 +299,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
     $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 ? ' (orijinal)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
-    $('stMeta').textContent = `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+    $('stSong').innerHTML = $('chSong').innerHTML; $('stSong').value = song.id; $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
@@ -313,8 +311,9 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
-  $('stCapo').innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i || 'yok'}</option>`).join('');
+  $('stCapo').innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i}</option>`).join('');
   $('stCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
+  $('stSong').onchange = e => { open(e.target.value); if (stageOn) { stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); } };
   $('stKey').onchange = e => { setShift(+e.target.value); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   $('stDown').onclick = () => stShift(-1); $('stUp').onclick = () => stShift(1);
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);
