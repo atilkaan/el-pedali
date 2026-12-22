@@ -47,7 +47,7 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="orig">Orijinal</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
     </nav>
 
     <div class="tab" id="t-pedals">
@@ -289,6 +289,18 @@
       <p class="small">El hareketi: Sol elinle <b>4 parmak</b> (başparmak içeride) göster = kayıt / döngü / overdub. Davul çalıyorsa döngü uzunluğu vuruşa oturtulur.</p>
     </div>
 
+    <div class="tab" id="t-orig">
+      <div class="orcard" id="orCard">
+        <div class="orvid"><div id="orPlayer"><span>YouTube oynatıcı</span></div></div>
+        <div class="orinfo"><h3 id="orTitle">Şarkı seç</h3><p id="orArtist"></p>
+          <div class="orbtn"><button id="orPrev" aria-label="Önceki şarkı">⏮</button><button id="orPlay">▶ Çal</button><button id="orNext" aria-label="Sonraki şarkı">⏭</button></div>
+          <input type="range" id="orSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><div class="ortime"><span id="orNow">0:00</span><span id="orDur">0:00</span></div></div>
+        <p id="orMsg" role="status" hidden></p>
+        <div class="orlink"><input type="text" id="orLink" inputmode="url" autocomplete="off" aria-label="YouTube linki"><button id="orSave">Linki değiştir</button><button id="orReset" hidden>Eskisine dön</button></div>
+      </div>
+      <input type="text" id="orSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara">
+      <div id="orList"></div>
+    </div>
     <div class="tab" id="t-drums">
       <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="drums"></div></details>
       <div class="row">

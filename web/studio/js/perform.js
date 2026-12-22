@@ -3,6 +3,7 @@ import { putFile, delFile } from './store.js';
 import { SongPlayer, detectTempo } from './stage.js';
 import { PadBank } from './pads.js';
 import { initSongPage } from './songpage.js';
+import { initOriginal } from './original.js';
 import { SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
@@ -317,7 +318,7 @@ export function initPerform(ctx) {
     const i = { sc1: 0, sc2: 1, sc3: 2, sc4: 3 }[id]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); }
   }
   function panic() {
-    songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
+    dispatchEvent(new Event('elpedali-panic')); songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
     $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('PANİK'); try { navigator.vibrate?.(60); } catch {}
   }
   addEventListener('keydown', e => {
@@ -413,5 +414,6 @@ export function initPerform(ctx) {
     },
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
+  initOriginal({ S, $, esc, toast, lib: () => songPage.lib, current: () => songPage.song });
   return { get synth() { return synth; }, get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }

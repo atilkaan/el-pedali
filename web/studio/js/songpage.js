@@ -583,6 +583,6 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     },
     panic() { play(false); comp?.stop(); },
     start() { if (!song) return false; if (!playing) { play(true); toast('▶ Başladı'); } return true; },
-    get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
+    get lib() { return lib; }, get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
   };
 }
