@@ -183,3 +183,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Sahne ekranı ortada uzun tek sütun: siyah zemin, çok büyük sarı akorlar, beyaz sözler, mavi sıradaki akor, şimdiki akor sarı dolgulu; A−/A+ ile 18-80 px yazı boyu.
 
 - Sahne ekranı: ♭ −1 / ♯ +1 ile transpoze (şarkının tonu ve akor şekilleri birlikte değişir); "🎸 Akor" düğmesi ile akor şekli paneli (6 telli diyagram + tab yazısı + açık/barre alternatifleri ◀ ▶). Panel çalan akoru takip eder; sayfadaki bir akora dokunursan o akor sabitlenir ("Çalanı takip et" ile geri dönülür).
+- Sahne ekranında Ton seçimi: açılır liste (12 ton) + ♭ −1 / ♯ +1.
