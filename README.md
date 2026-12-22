@@ -197,3 +197,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Sahne: şarkı listesinde .json içe aktarma; uzun akor adları sığacak şekilde küçülür; sürüm sağ üst köşede.
 - v55: yüklenen seslerde "Sürekli (pad)" modu: en durağan bölgeyi otomatik bulur, dikişsiz çapraz geçişli döngüye alır, tuş basılı kaldıkça kesilmeden çalar; "Döngüyü yeniden bul" düğmesi.
 - v56: sürüm yalnızca sağ üstte (başlangıç ekranında büyük); Şarkı sekmesinde Ses yanında "➕ Kendi sesim" kısayolu (yükleyince otomatik seçilir).
+- v57: Ses bankası Şarkı sekmesinin en üstüne taşındı (şarkı seçili olmasa da görünür).
