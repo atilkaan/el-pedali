@@ -199,3 +199,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - v56: sürüm yalnızca sağ üstte (başlangıç ekranında büyük); Şarkı sekmesinde Ses yanında "➕ Kendi sesim" kısayolu (yükleyince otomatik seçilir).
 - v57: Ses bankası Şarkı sekmesinin en üstüne taşındı (şarkı seçili olmasa da görünür).
 - v58: akor düğmeleri de seçili "Ses"i çalar; yüklenen ses için kök nota algılama (kroma), "Her akor notası / Sadece kök" çalma biçimi (akor/doku sesleri için), ince ayar (cent) ve kök nota referans tonu.
+- v60: dış sunucu bağımlılığı kalmadı. MediaPipe (kod + wasm + el modeli) ve yazı tipleri `web/studio/vendor/` altında; internet/ağ filtresi olan bilgisayarlarda da çalışır. Kamera yoksa/izin verilmezse ya da el modeli yüklenemezse uygulama el takibi olmadan açılır (ses, şarkı, sahne çalışır). MediaPipe Tasks Vision Apache-2.0 (vendor/mediapipe/LICENSE).

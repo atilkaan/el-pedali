@@ -11,9 +11,13 @@ const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function loadLandmarker(onInfo) {
   onInfo?.('El takip modeli yükleniyor… (ilk seferde ~10 MB)');
-  const { HandLandmarker, FilesetResolver } = await import(`${MP_BASE}/vision_bundle.mjs`);
-  const fs = await FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
-  const o = delegate => ({ baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  // own copy first (works on any network / computer), the public CDN only as a fallback
+  const local = new URL('../vendor/mediapipe/', import.meta.url).href;
+  let mp, base, model;
+  try { const r = await fetch(local + 'hand_landmarker.task', { method: 'HEAD' }); if (!r.ok) throw 0; mp = await import(local + 'vision_bundle.mjs'); base = local + 'wasm'; model = local + 'hand_landmarker.task'; }
+  catch { mp = await import(`${MP_BASE}/vision_bundle.mjs`); base = `${MP_BASE}/wasm`; model = MODEL_URL; }
+  const { HandLandmarker, FilesetResolver } = mp, fs = await FilesetResolver.forVisionTasks(base);
+  const o = delegate => ({ baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
   try { return await HandLandmarker.createFromOptions(fs, o('GPU')); } catch { return await HandLandmarker.createFromOptions(fs, o('CPU')); }
 }
 

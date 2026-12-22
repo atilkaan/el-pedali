@@ -322,8 +322,8 @@ $('btnStart').onclick = async () => {
     eng.build(S.chain); applyOn(); await perf.startAudio();
     if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'off'; toast('Ses girişi açılamadı'); }
     $('loadInfo').textContent = 'Kamera açılıyor…';
-    await openCam();
-    lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t);
+    let camOk = true; try { await openCam(); } catch (e) { camOk = false; toast('Kamera açılamadı (' + (e.name || e.message) + '): el takibi olmadan devam ediyor'); }
+    if (camOk) { try { lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t); } catch (e) { toast('El takip modeli yüklenemedi: el takibi kapalı, ses ve şarkı çalışır'); } }
     $('startScr').style.display = 'none'; document.body.classList.add('running'); running = true; keepAwake(); listInputs(); showLat();
     requestAnimationFrame(loop);
   } catch (e) {
