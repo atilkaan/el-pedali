@@ -240,7 +240,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (!song) return;
     if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = 0; play(false); highlight(true); toast('Şarkı bitti'); } }
     if (playing && eng.ac && eng.ac.currentTime < countEnd) { const left = Math.ceil((countEnd - eng.ac.currentTime) / (60 / song.bpm)); $('chPlay').textContent = `❚❚ Giriş ${Math.ceil(left / 4)}·${((left - 1) % 4) + 1}`; counting = true; } else if (counting) { counting = false; syncPlayBtn(); }
-    if (S.tab === 'chart') { highlight(false); paintStrip(); }
+    if (S.tab === 'chart') { highlight(false); paintStrip(); tcUpdate(false); }
     if (stageOn) stageFrame();
   }
   // ---------- stage screen: full-screen big chords for playing live ----------
@@ -254,15 +254,29 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const pl = $('chPlay').textContent; if ($('stPlay').textContent !== pl) { $('stPlay').textContent = pl; $('stPlay').classList.toggle('on', playing); }
   }
   // chord diagram for the stage: follows the playing chord, or the chord you tapped on the sheet
-  function diagUpdate(sym, force) {
-    if ($('stChordPanel').hidden || !sym) return; const name = shown(sym), key = name + '|' + (pinSym ? 'p' : 'f'); if (key === cdKey && !force) return;
-    if (key !== cdKey) cdIdx = 0; cdKey = key;
-    const p = parseSym(name), list = shapes(name), sh = list[Math.max(0, Math.min(cdIdx, list.length - 1))];
-    $('cdName').textContent = name; $('cdMode').textContent = pinSym ? '📌 seçili' : 'çalan akor';
-    $('cdSvg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
-    $('cdTab').textContent = sh ? tabText(sh) : ''; $('cdLabel').textContent = sh ? sh.label : ''; $('cdNote').textContent = [p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
-    $('cdIdx').textContent = list.length ? `${Math.max(0, Math.min(cdIdx, list.length - 1)) + 1}/${list.length}` : ''; $('cdFollow').hidden = !pinSym;
+  // fills one diagram card (ids cdXxx on the stage, tcXxx on the Şarkı tab)
+  function fillDiag(pre, sym, pinned, idx) {
+    const name = shown(sym), p = parseSym(name), list = shapes(name), i = Math.max(0, Math.min(idx, list.length - 1)), sh = list[i], g = x => $(pre + x);
+    g('Name').textContent = name; g('Mode').textContent = pinned ? '📌 seçili' : 'çalan akor';
+    g('Svg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
+    g('Tab').textContent = sh ? tabText(sh) : ''; g('Label').textContent = sh ? sh.label : ''; g('Note').textContent = [p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
+    g('Idx').textContent = list.length ? `${i + 1}/${list.length}` : ''; g('Follow').hidden = !pinned; return list.length;
   }
+  function diagUpdate(sym, force) {
+    if ($('stChordPanel').hidden || !sym) return; const key = shown(sym) + '|' + (pinSym ? 'p' : 'f'); if (key === cdKey && !force) return;
+    if (key !== cdKey) cdIdx = 0; cdKey = key; fillDiag('cd', sym, !!pinSym, cdIdx);
+  }
+  // the same card on the Şarkı tab (under the chord buttons); can be hidden
+  let tcPin = null, tcIdx = 0, tcKey = '';
+  const tcSym = () => tcPin || (playing && S.chart.auto ? curSymNow() : selSym || parsed?.seq?.[0]);
+  function tcUpdate(force) {
+    const on = !!S.chart.cdOn; $('tcCard').hidden = !on || !song; $('tcToggle').textContent = on ? '🎸 Akor şeklini gizle' : '🎸 Akor şeklini göster'; if (!on || !song || !parsed) return;
+    const sym = tcSym(); if (!sym) return; const key = shown(sym) + '|' + (tcPin ? 'p' : 'f'); if (key === tcKey && !force) return;
+    if (key !== tcKey) tcIdx = 0; tcKey = key; fillDiag('tc', sym, !!tcPin, tcIdx);
+  }
+  const tcStep = d => { const n = shapes(shown(tcSym())).length; if (!n) return; tcIdx = (tcIdx + d + n) % n; tcUpdate(true); };
+  $('tcToggle').onclick = () => { S.chart.cdOn = !S.chart.cdOn; save(); tcKey = ''; tcUpdate(true); };
+  $('tcPrev').onclick = () => tcStep(-1); $('tcNext').onclick = () => tcStep(1); $('tcFollow').onclick = () => { tcPin = null; tcKey = ''; tcUpdate(true); };
   const cdStep = d => { const list = shapes(shown(pinSym || flat[flatIdx.get(locate(rowPos).row + ':' + Math.max(0, locate(rowPos).k)) ?? 0] || '')); if (!list.length) return; cdIdx = (cdIdx + d + list.length) % list.length; diagUpdate(pinSym || curSymNow(), true); };
   const curSymNow = () => { const l = locate(Math.min(rowEls.length - 0.001, rowPos)); return flat[flatIdx.get(l.row + ':' + Math.max(0, l.k)) ?? 0]; };
   function pinChord(sym) { pinSym = sym; $('stChordPanel').hidden = false; cdKey = ''; diagUpdate(sym, true); }
@@ -446,7 +460,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
       if (manualSym === sym && !manualMute) { manualMute = true; comp.releaseAll(eng.ac.currentTime); comp.curKey = null; }
       else { manualMute = false; manualSym = sym; solo?.pick(name); }
     } else { manualSym = sym; solo?.toggle(name); }
-    paintStrip();
+    tcPin = sym; tcKey = ''; paintStrip(); tcUpdate(true);
   }
   // ---------- events ----------
   $('chSong').onchange = e => open(e.target.value);

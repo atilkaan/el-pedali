@@ -152,6 +152,15 @@
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
         <div class="varrow" id="chVar"></div>
+        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
+        <div id="tcCard" hidden>
+          <div id="tcSvg"></div>
+          <div class="tcr">
+            <div class="cdh"><b id="tcName">–</b><small id="tcMode"></small></div>
+            <div class="cdt"><span id="tcTab"></span><small id="tcLabel"></small><small id="tcNote"></small></div>
+            <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
+          </div>
+        </div>
         <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="chart"></div></details>
         <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>

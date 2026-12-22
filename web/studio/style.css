@@ -242,3 +242,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 @media (max-width:1280px){#liveStage #stChordPanel{top:auto;bottom:0;right:0;left:0;width:auto;border-radius:14px 14px 0 0;display:grid;grid-template-columns:150px 1fr;gap:4px 12px;align-items:center}#liveStage #stChordPanel[hidden]{display:none}#cdSvg{grid-row:1/4}.cdhint{display:none}}
 
 .sttr select{font:900 22px/1 'Big Shoulders Display',Impact,sans-serif;color:#7fd8ff;background:#111;border:1px solid #356;border-radius:10px;min-height:52px;padding:0 10px;min-width:96px}
+
+#tcCard{display:flex;gap:14px;align-items:center;background:#111;border:1px solid #ff6b1a;border-radius:12px;padding:10px;margin:6px 0}
+#tcCard[hidden]{display:none}#tcSvg{width:120px;flex:none}#tcSvg svg{width:100%;height:auto;display:block}.tcr{flex:1;min-width:0}
+#tcCard .cdt{text-align:left}#tcCard .cdh b{font-size:34px}#tcCard .cdn{justify-content:flex-start}
