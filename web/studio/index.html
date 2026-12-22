@@ -137,15 +137,6 @@
           <label>BPM <input type="number" id="chBpm" min="50" max="220"></label>
           <label>Davul <select id="chPat"></select></label>
         </div>
-        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
-        <div id="tcCard" hidden>
-          <div id="tcSvg"></div>
-          <div class="tcr">
-            <div class="cdh"><b id="tcName">–</b><small id="tcMode"></small></div>
-            <div class="cdt"><span id="tcTab"></span><small id="tcLabel"></small><small id="tcNote"></small></div>
-            <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
-          </div>
-        </div>
         <div class="row">
           <label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label>
           <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
@@ -186,7 +177,15 @@
           <div class="row"><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
           <p class="small" id="chEdHelp"></p>
         </div>
-        <div class="row"><span class="small">Senk:</span><button id="chNudgeL" title="Akışı çeyrek vuruş geri al">◀ ¼ vuruş</button><button id="chNudgeR" title="Akışı çeyrek vuruş ileri al">¼ vuruş ▶</button><span class="small">Çubuğu sürükle ya da satıra dokun = o ana git (çalarken ritme göre hizalar)</span></div>
+        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
+        <div id="tcCard" hidden>
+          <div id="tcSvg"></div>
+          <div class="tcr">
+            <div class="cdh"><b id="tcName">–</b><small id="tcMode"></small></div>
+            <div class="cdt"><span id="tcTab"></span><small id="tcLabel"></small><small id="tcNote"></small></div>
+            <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
+          </div>
+        </div>
         <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
         <p class="small" id="chInfo"></p>
         <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✋ açık = akorlar başlasın, ✊ yumruk = dursun.</p>

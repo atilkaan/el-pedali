@@ -508,8 +508,6 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   for (const ev of ['pointerup', 'pointercancel']) $('chBody').addEventListener(ev, () => { if (scrub?.on) scrubEnd = Date.now() + 250; scrub = null; });
   for (const ev of ['wheel', 'touchmove']) $('chBody').addEventListener(ev, () => { userScrollT = performance.now(); }, { passive: true });
   $('chFollow').onclick = () => { userScrollT = -1e9; };
-  const nudge = d => { if (song) seek(rowPos + d / (4 * S.chart.bpl)); };
-  $('chNudgeL').onclick = () => nudge(-0.25); $('chNudgeR').onclick = () => nudge(0.25);
   $('chSave').onclick = () => {
     const s = addSong($('chTitle').value.trim(), $('chArtist').value.trim(), $('chText').value, $('chKeyIn').value.trim()); if (!s) return;
     $('chText').value = $('chTitle').value = $('chArtist').value = $('chKeyIn').value = ''; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);

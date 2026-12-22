@@ -187,3 +187,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Şarkı sekmesinde akor şekli kartı (akor düğmelerinin altında): "🎸 Akor şeklini göster/gizle" düğmesiyle açılır/kapanır (tercih saklanır). Çalan akoru takip eder; akor düğmesine basınca o akor sabitlenir.
 - Akor şekli: 12. perdeye kadar çok sayıda alternatif (CAGED taşımaları + 3-4 telli inversiyonlar); şekle dokununca o basış kapo dahil çalınır. Sahne ekranında Kapo seçimi; panel sağ altta yarı saydam dikdörtgen.
 - Sahne üst çubuğu: sıradaki akor kaldırıldı; parlak sarı şarkı adı + Ton · BPM; dar Kapo seçimi, şarkı listesi. Şarkı sekmesinde akor şekli kartı Başlat satırının hemen altına taşındı.
+- Şarkı sekmesinde "Senk" (¼ vuruş) düğmeleri kaldırıldı; yerine akor şekli düğmesi/kartı, akor sayfasının hemen üstünde.
