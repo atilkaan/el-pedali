@@ -180,3 +180,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Şarkı sekmesi → "🎭 Sahne ekranı": tam ekran, siyah zemin, büyük akor sayfası; üstte şimdiki akor › sıradaki akor, başlat/durdur, başa sar, A−/A+ yazı boyu. Ekran kapanmaz (wake lock destekleyen tarayıcıda). Boşluk ve 1-9 tuşları çalışır; kapatmak için ✕ ya da Esc (tam ekran çıkışı).
 - Şarkı → "＋ Şarkı ekle" içinde "Dışa aktar / İçe aktar (.json)". Şarkılar yalnızca tarayıcıda saklanır; depoya şarkı eklenmez. İçe aktarmada aynı adlı şarkılar atlanır.
 - Akor satırı ayrıştırıcıda "Tekrar" bölüm etiketi tanınır.
+- Sahne ekranı ortada uzun tek sütun: siyah zemin, çok büyük sarı akorlar, beyaz sözler, mavi sıradaki akor, şimdiki akor sarı dolgulu; A−/A+ ile 18-80 px yazı boyu.

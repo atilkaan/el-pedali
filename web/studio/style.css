@@ -206,15 +206,25 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 
 .start .verTag{opacity:.6;font-size:12px;letter-spacing:.5px}
 
-/* sahne ekranı */
+/* sahne ekranı: ortada uzun sütun, yüksek kontrast */
 #liveStage{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 #liveStage[hidden]{display:none}
-.stbar{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #2a2a2a;flex-wrap:wrap}
-.stbar button{min-height:48px;font-size:18px}
-.stt{display:flex;flex-direction:column;min-width:0;flex:1 1 160px}.stt b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stt small{opacity:.7}
-.stnow{display:flex;align-items:center;gap:14px;font:900 clamp(34px,9vh,84px)/1 "Big Shoulders Display",Impact,sans-serif}
-.stnow #stCur{color:#ff6b1a}.stnow #stNext{color:#f3ece4;opacity:.55}.stnow i{opacity:.4;font-style:normal}
-.stbody{flex:1;min-height:0;display:flex}
-#liveStage .chwrap{flex:1;min-width:0}
-#liveStage .chart{height:100%;border:0;border-radius:0;background:#000;padding-bottom:45dvh}
-#liveStage .gl b{font-weight:900}
+.stbar{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px 14px;border-bottom:1px solid #2a2a2a;flex-wrap:wrap;background:#0a0a0a}
+.stbar button{min-height:52px;font-size:18px}
+.stt{display:flex;flex-direction:column;min-width:0;flex:1 1 140px;max-width:260px}.stt b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}.stt small{opacity:.75;color:#cfd8dc}
+.stnow{display:flex;align-items:center;gap:18px;font:900 clamp(52px,13vh,120px)/1 "Big Shoulders Display",Impact,sans-serif;padding:0 10px}
+.stnow #stCur{color:#ffd23f;text-shadow:0 0 24px #ffd23f55}.stnow #stNext{color:#7fd8ff;opacity:.85;font-size:.72em}.stnow i{color:#fff;opacity:.35;font-style:normal;font-size:.6em}
+.stbody{flex:1;min-height:0;display:flex;justify-content:center;background:#050505}
+#liveStage .chwrap{flex:0 1 min(940px,100%);min-width:0;background:#000;border-left:1px solid #1f1f1f;border-right:1px solid #1f1f1f}
+#liveStage .chart{height:100%;border:0;border-radius:0;background:#000;padding:6px 16px 55dvh}
+#liveStage .chrow.g{padding:7px 0}
+#liveStage .chrow.g .gl{height:4.9em;background-color:#0b0b0b;border-radius:10px;
+ background-image:linear-gradient(90deg,#ffffff1c 1px,transparent 1px),linear-gradient(90deg,#ffffff55 1px,transparent 1px)}
+#liveStage .chrow.g.on .gl{background-color:#1d1500;box-shadow:inset 4px 0 0 #ffd23f}
+#liveStage .gl b{font-size:1.55em;top:.1em;font-weight:900;color:#ffd23f;padding:0 .12em;letter-spacing:.01em}
+#liveStage .gl b.now{background:#ffd23f;color:#000}
+#liveStage .gl b::before{top:-.5em;font-size:.34em;color:#9ad}
+#liveStage .gl span{top:2.75em;color:#fff;font-weight:600}
+#liveStage .gl em{color:#ffffff88;font-size:.42em}
+#liveStage #chCur{width:5px;background:#3dff7a}
+#liveStage #chFollow{font-size:18px;min-height:52px}

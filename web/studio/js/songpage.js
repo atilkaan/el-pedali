@@ -9,7 +9,7 @@ const LIB = 'elpedali-songs';
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch { return []; } };
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
-  S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSize: 28, ...S.chart };
+  S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
   let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
@@ -141,7 +141,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   }
 
   // ---------- chord position (shared by highlight and the accompaniment) ----------
-  const fontPx = () => stageOn ? S.chart.stSize : S.chart.size;
+  const fontPx = () => stageOn ? S.chart.stSz : S.chart.size;
   // ---------- grid snap (quantize) ----------
   const snapStep = () => +S.chart.snap || 0;                       // beats; 0 = free
   const rowBeats = () => 4 * S.chart.bpl;
@@ -267,7 +267,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   document.addEventListener('fullscreenchange', () => { if (stageOn && !document.fullscreenElement) stageClose(); });
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
-  const stSz = d => { S.chart.stSize = Math.max(14, Math.min(64, S.chart.stSize + d)); save(); renderBody(); highlight(true); };
+  const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);
   // ---------- library export / import (songs stay on this device; the file is only what you save) ----------
   $('chExport').onclick = () => {
