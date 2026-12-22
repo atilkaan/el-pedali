@@ -354,9 +354,16 @@
     <button id="stClose" aria-label="Kapat">✕</button>
     <div class="stt"><b id="stTitle"></b><small id="stMeta"></small></div>
     <div class="stnow" aria-live="off"><span id="stCur">–</span><i>›</i><span id="stNext">–</span></div>
-    <button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
+    <button id="stChordBtn" aria-label="Akor şekli göster">🎸 Akor</button><span class="sttr"><button id="stDown" aria-label="Yarım ton aşağı">♭ −1</button><b id="stKey">Am</b><button id="stUp" aria-label="Yarım ton yukarı">♯ +1</button></span><button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
   </div>
   <div class="stbody" id="stBody"></div>
+  <div id="stChordPanel" hidden>
+    <div class="cdh"><b id="cdName">–</b><small id="cdMode"></small><button id="cdX" aria-label="Kapat">✕</button></div>
+    <div id="cdSvg"></div>
+    <div class="cdt"><span id="cdTab"></span><small id="cdLabel"></small><small id="cdNote"></small></div>
+    <div class="cdn"><button id="cdPrev" aria-label="Önceki şekil">◀</button><span id="cdIdx"></span><button id="cdNext" aria-label="Sonraki şekil">▶</button><button id="cdFollow">▶ Çalanı takip et</button></div>
+    <small class="cdhint">Sayfadaki bir akora dokun: şekli burada sabitlenir.</small>
+  </div>
 </div>
 </body>
 </html>

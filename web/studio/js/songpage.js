@@ -3,6 +3,7 @@
 import { parseChart, detectKey, transposeSym, preferFlats, isMinor, layoutChords, uniqueSeq, pcOf, splitChord, isChord } from './chart.js';
 import { parseChord, SOUND_NAMES } from './solo.js';
 import { Comp } from './comp.js';
+import { shapes, diagram, tabText, parseSym } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
 
 const LIB = 'elpedali-songs';
@@ -10,7 +11,7 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
-  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
+  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdIdx = 0, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
@@ -249,25 +250,50 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     let nx = null; for (let j = i + 1; j < flat.length; j++) if (flat[j] !== cur) { nx = flat[j]; break; }
     const a = cur ? shown(cur) : '–', b = nx ? shown(nx) : '–';
     if ($('stCur').textContent !== a) $('stCur').textContent = a; if ($('stNext').textContent !== b) $('stNext').textContent = b;
+    if (!pinSym) diagUpdate(cur);
     const pl = $('chPlay').textContent; if ($('stPlay').textContent !== pl) { $('stPlay').textContent = pl; $('stPlay').classList.toggle('on', playing); }
   }
+  // chord diagram for the stage: follows the playing chord, or the chord you tapped on the sheet
+  function diagUpdate(sym, force) {
+    if ($('stChordPanel').hidden || !sym) return; const name = shown(sym), key = name + '|' + (pinSym ? 'p' : 'f'); if (key === cdKey && !force) return;
+    if (key !== cdKey) cdIdx = 0; cdKey = key;
+    const p = parseSym(name), list = shapes(name), sh = list[Math.max(0, Math.min(cdIdx, list.length - 1))];
+    $('cdName').textContent = name; $('cdMode').textContent = pinSym ? '📌 seçili' : 'çalan akor';
+    $('cdSvg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
+    $('cdTab').textContent = sh ? tabText(sh) : ''; $('cdLabel').textContent = sh ? sh.label : ''; $('cdNote').textContent = [p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
+    $('cdIdx').textContent = list.length ? `${Math.max(0, Math.min(cdIdx, list.length - 1)) + 1}/${list.length}` : ''; $('cdFollow').hidden = !pinSym;
+  }
+  const cdStep = d => { const list = shapes(shown(pinSym || flat[flatIdx.get(locate(rowPos).row + ':' + Math.max(0, locate(rowPos).k)) ?? 0] || '')); if (!list.length) return; cdIdx = (cdIdx + d + list.length) % list.length; diagUpdate(pinSym || curSymNow(), true); };
+  const curSymNow = () => { const l = locate(Math.min(rowEls.length - 0.001, rowPos)); return flat[flatIdx.get(l.row + ':' + Math.max(0, l.k)) ?? 0]; };
+  function pinChord(sym) { pinSym = sym; $('stChordPanel').hidden = false; cdKey = ''; diagUpdate(sym, true); }
+  $('stChordBtn').onclick = () => { const h = !$('stChordPanel').hidden; $('stChordPanel').hidden = h; if (!h) { cdKey = ''; diagUpdate(pinSym || curSymNow(), true); } };
+  $('cdX').onclick = () => { $('stChordPanel').hidden = true; };
+  $('cdPrev').onclick = () => cdStep(-1); $('cdNext').onclick = () => cdStep(1);
+  $('cdFollow').onclick = () => { pinSym = null; cdKey = ''; diagUpdate(curSymNow(), true); };
   async function stageOpen() {
     if (!song) { toast('Önce bir şarkı seç'); return; } if (editing) $('chEdit').click();
     stageOn = true; const w = document.querySelector('.chwrap'); stHome = document.createComment('chwrap'); w.before(stHome); $('stBody').appendChild(w);
-    $('stTitle').textContent = song.title; $('stMeta').textContent = `Ton ${transposeSym(song.key, song.shift, flatsOn())}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
-    $('liveStage').hidden = false; renderBody(); highlight(true); stageFrame();
+
+    stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); stageFrame();
     try { await document.documentElement.requestFullscreen?.(); } catch {}
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
   }
+  function stageMeta() {
+    const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
+    $('stTitle').textContent = song.title; $('stKey').textContent = k;
+    $('stMeta').textContent = `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+  }
+  const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
     if (!stageOn) return; stageOn = false; $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
-    try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    pinSym = null; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     renderBody(); highlight(true);
   }
   document.addEventListener('fullscreenchange', () => { if (stageOn && !document.fullscreenElement) stageClose(); });
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
+  $('stDown').onclick = () => stShift(-1); $('stUp').onclick = () => stShift(1);
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);
   // ---------- library export / import (songs stay on this device; the file is only what you save) ----------
   $('chExport').onclick = () => {
@@ -426,7 +452,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   $('chBody').onclick = e => {
     if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
-    if (b) tapChord(b.dataset.sym);
+    if (b && stageOn) pinChord(b.dataset.sym); // on the stage a tap picks the chord for the diagram
+    else if (b) tapChord(b.dataset.sym);
     else if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
   };
   $('chBody').addEventListener('dblclick', e => { if (editing) { const b = e.target.closest('b'); if (b && edSel) renameSel(b); return; } const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); editing = true; edSel = { r, k }; renderBody(); edShow(); });
