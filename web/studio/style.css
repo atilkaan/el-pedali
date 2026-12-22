@@ -231,7 +231,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 
 .sttr{display:flex;align-items:center;gap:6px}.sttr b{font:900 26px/1 'Big Shoulders Display',Impact,sans-serif;color:#7fd8ff;min-width:46px;text-align:center}
 
-#liveStage #stChordPanel{position:fixed;right:14px;top:150px;width:230px;background:#0c0c0c;border:2px solid #ffd23f;border-radius:14px;padding:10px 12px;z-index:70;box-shadow:0 10px 40px #000}
+#liveStage #stChordPanel{position:fixed;right:max(14px,calc(50% - 560px));bottom:14px;width:190px;background:rgba(8,8,8,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1.5px solid rgba(255,210,63,.7);border-radius:14px;padding:8px 10px;z-index:70;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #liveStage #stChordPanel[hidden]{display:none}
 .cdh{display:flex;align-items:baseline;gap:8px}.cdh b{font:900 40px/1 'Big Shoulders Display',Impact,sans-serif;color:#ffd23f}.cdh small{flex:1;color:#9ad;font-size:12px}.cdh button{min-height:36px;padding:0 10px}
 #cdSvg svg{width:100%;height:auto;display:block}
@@ -239,10 +239,14 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 .cdn{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px}.cdn button{min-height:44px}.cdn #cdFollow{flex:1;font-size:13px}.cdn #cdIdx{color:#cfd8dc;font-size:13px;min-width:34px;text-align:center}
 .cdhint{display:block;margin-top:6px;color:#889;font-size:11px;text-align:center}
 #liveStage .gl b{cursor:pointer}
-@media (max-width:1280px){#liveStage #stChordPanel{top:auto;bottom:0;right:0;left:0;width:auto;border-radius:14px 14px 0 0;display:grid;grid-template-columns:150px 1fr;gap:4px 12px;align-items:center}#liveStage #stChordPanel[hidden]{display:none}#cdSvg{grid-row:1/4}.cdhint{display:none}}
 
 .sttr select{font:900 22px/1 'Big Shoulders Display',Impact,sans-serif;color:#7fd8ff;background:#111;border:1px solid #356;border-radius:10px;min-height:52px;padding:0 10px;min-width:96px}
 
 #tcCard{display:flex;gap:14px;align-items:center;background:#111;border:1px solid #ff6b1a;border-radius:12px;padding:10px;margin:6px 0}
 #tcCard[hidden]{display:none}#tcSvg{width:120px;flex:none}#tcSvg svg{width:100%;height:auto;display:block}.tcr{flex:1;min-width:0}
 #tcCard .cdt{text-align:left}#tcCard .cdh b{font-size:34px}#tcCard .cdn{justify-content:flex-start}
+
+#liveStage #stChordPanel .cdh b{font-size:30px}#liveStage #stChordPanel .cdt span{font-size:17px}#liveStage #stChordPanel .cdn button{min-height:38px;padding:0 10px}#liveStage #stChordPanel .cdn #cdFollow{flex-basis:100%;font-size:12px}#liveStage #stChordPanel .cdn{flex-wrap:wrap}
+#cdSvg,#tcSvg{cursor:pointer}
+.stcapo{display:flex;align-items:center;gap:4px;color:#9ab;font-size:12px}.stcapo select{min-height:52px;background:#111;color:#ffd23f;border:1px solid #543;border-radius:10px;font:800 18px 'Big Shoulders Display',Impact,sans-serif;padding:0 6px}
+#cdFollow[hidden],#tcFollow[hidden]{display:none!important}

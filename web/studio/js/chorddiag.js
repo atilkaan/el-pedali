@@ -31,14 +31,42 @@ export function parseSym(sym) {
 }
 export function shapes(sym) {
   const p = parseSym(sym); if (!p || p.r == null) return [];
-  const out = [], seen = new Set(), add = (frets, label, barre) => { const k = frets.join(); if (!seen.has(k) && Math.max(...frets) <= 15) { seen.add(k); out.push({ frets, label, barre }); } };
-  const op = OPEN[p.root + p.q]; if (op) { const bar = ['F', 'Fm', 'Cm', 'Gm', 'Bm', 'B'].includes(p.root + p.q), lo = Math.min(...op.split(',').map(Number).filter(x => x > 0)); add(op.split(',').map(Number), bar ? `${lo}. perde barre` : 'açık', bar); }
-  if (EF[p.q]) { const r = (p.r - 4 + 12) % 12; const f = EF[p.q].map(x => x === -9 ? -1 : x + r); add(f, r ? `${r}. perde barre (E şekli)` : 'açık', r > 0); if (r === 0) add(f, 'açık', false); }
-  if (AF[p.q]) { const r = (p.r - 9 + 12) % 12; const f = AF[p.q].map(x => x === -9 ? -1 : x + r); if (f.every(x => x >= -1)) add(f, r ? `${r}. perde barre (A şekli)` : 'açık', r > 0); }
-  if (EF[p.q]) { const r = (p.r - 4 + 12) % 12 + 12; if (r <= 14) { const f = EF[p.q].map(x => x === -9 ? -1 : x + r); add(f, `${r}. perde (yüksek)`, true); } }
-  for (let i = out.length - 1; i >= 0; i--) if (out.length > 1 && Math.min(...out[i].frets.filter(x => x > 0), 99) > 10) out.splice(i, 1);
-  out.sort((a, b) => Math.min(...a.frets.filter(x => x > 0), 99) - Math.min(...b.frets.filter(x => x > 0), 99));
+  const out = [], seen = new Set();
+  const add = (frets, label, barre) => { const k = frets.join(); const mx = Math.max(...frets); if (!seen.has(k) && mx <= 12 && frets.filter(x => x >= 0).length >= 3) { seen.add(k); out.push({ frets, label, barre }); } };
+  // every open shape of the same quality, moved up the neck (CAGED-style): open strings become the barre
+  for (const [nm, str] of Object.entries(OPEN)) {
+    const m = /^([A-G])(.*)$/.exec(nm); if (m[2] !== p.q) continue;
+    const base = str.split(',').map(Number), n = (p.r - PC[m[1]] + 12) % 12, f = base.map(x => x < 0 ? -1 : x + n);
+    add(f, n ? `${n}. perde barre (${m[1]} şekli)` : (['F', 'Fm', 'Cm', 'Gm', 'Bm', 'B'].includes(nm) ? `${Math.min(...base.filter(x => x > 0))}. perde barre` : 'açık'), n > 0 || ['F', 'Fm', 'Cm', 'Gm', 'Bm', 'B'].includes(nm));
+  }
+  for (const [tbl, rt, nm] of [[EF, 4, 'E'], [AF, 9, 'A']]) if (tbl[p.q]) { const r = (p.r - rt + 12) % 12, f = tbl[p.q].map(x => x === -9 ? -1 : x + r); add(f, r ? `${r}. perde barre (${nm} şekli)` : 'açık', r > 0); }
+  if (EF[p.q]) { const r = (p.r - 4 + 12) % 12 + 12; if (r <= 12) add(EF[p.q].map(x => x === -9 ? -1 : x + r), `${r}. perde`, true); }
+  // small voicings (inversions) on 3-4 adjacent strings, within 12 frets
+  const IV = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], dim: [0, 3, 6], m7b5: [0, 3, 6, 10], 5: [0, 7], 9: [0, 4, 7, 10, 2] }[p.q];
+  if (IV) {
+    const pcs = IV.map(i => (p.r + i) % 12), need = new Set(IV.length > 3 ? IV.filter(i => i !== 7).map(i => (p.r + i) % 12) : pcs), extra = [];
+    for (const n of [4, 3]) for (let s0 = 0; s0 + n <= 6; s0++) {
+      const cand = []; for (let k = 0; k < n; k++) { const st = s0 + k; cand.push([...Array(13).keys()].filter(f => pcs.includes((OPEN_MIDI[st] + f) % 12))); }
+      const rec = (k, cur) => { if (k === n) { const fr = cur.filter(f => f > 0); if (fr.length && (Math.max(...fr) - Math.min(...fr) > 3 || (cur.includes(0) && Math.min(...fr) > 3))) return; if (![...need].every(pc => cur.some((f, j) => (OPEN_MIDI[s0 + j] + f) % 12 === pc))) return; const full = Array(6).fill(-1); cur.forEach((f, j) => full[s0 + j] = f); extra.push(full); return; } for (const f of cand[k]) rec(k + 1, [...cur, f]); };
+      rec(0, []);
+    }
+    extra.sort((a, b) => Math.min(...a.filter(x => x > 0), 99) - Math.min(...b.filter(x => x > 0), 99));
+    const used = new Set(); extra.sort((a, b) => b.filter(x => x >= 0).length - a.filter(x => x >= 0).length); const pick = extra.filter(f => { const lo = Math.min(...f.filter(x => x > 0), 99), k = lo + '|' + f.findIndex(x => x >= 0); if (used.has(k) || f.includes(0) && lo < 99 && f.filter(x => x > 0).length < 2) return false; used.add(k); return true; }).sort((a, b) => Math.min(...a.filter(x => x > 0), 99) - Math.min(...b.filter(x => x > 0), 99)).slice(0, 12);
+    for (const f of pick) { const lo = Math.min(...f.filter(x => x > 0), 99), cnt = f.filter(x => x >= 0).length; add(f, `${cnt} tel · ${lo === 99 ? 'açık' : lo + '. perde civarı'}`, false); }
+  }
+  const low = s => Math.min(...s.frets.filter(x => x > 0), 99);
+  out.sort((a, b) => low(a) - low(b));
   return out;
+}
+// sound the shape: plucked strings (Karplus-Strong), strummed low → high. capo raises every string.
+const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+export function strum(ac, out, frets, capo = 0) {
+  const t0 = ac.currentTime + 0.02;
+  frets.forEach((x, i) => {
+    if (x < 0) return; const f = 440 * Math.pow(2, (OPEN_MIDI[i] + x + capo - 69) / 12), len = Math.floor(ac.sampleRate * 1.8), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0), N = Math.max(2, Math.round(ac.sampleRate / f)), ring = new Float32Array(N).map(() => Math.random() * 2 - 1);
+    for (let k = 0, p = 0; k < len; k++, p = (p + 1) % N) { const n = (p + 1) % N; ch[k] = ring[p]; ring[p] = 0.996 * 0.5 * (ring[p] + ring[n]); }
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; g.gain.value = 0.2; src.connect(g).connect(out); src.start(t0 + i * 0.025);
+  });
 }
 // SVG diagram: 6 strings, 5 frets window
 export function diagram(shape, w = 170) {
