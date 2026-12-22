@@ -125,8 +125,9 @@ export class SoloSynth {
   }
   silence() { this.gate = false; this.amp.gain.setTargetAtTime(0, this.ac.currentTime, 0.02); this.chordOff(true); }
 
-  chordOn(chord, oct = 3) {
-    this.chordOff(); const ac = this.ac, g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 1500;
+  chordOn(chord, oct = 3, viaVoice = false) {
+    this.chordOff();
+    if (viaVoice && this.chordVoice) { const hs = this.chordVoice(chord); if (hs) { this.chord = { custom: hs }; return; } } const ac = this.ac, g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 1500;
     g.connect(f).connect(this.padOut); const oscs = [];
     for (const iv of chord.iv) {
       const m = 12 * (oct + 1) + chord.root + iv;
@@ -136,6 +137,7 @@ export class SoloSynth {
   }
   chordOff(now = false) {
     const c = this.chord; if (!c) return; this.chord = null; const t = this.ac.currentTime;
+    if (c.custom) { for (const h of c.custom) h.stop(t, now); return; }
     c.g.gain.setTargetAtTime(0, t, now ? 0.02 : 0.2);
     setTimeout(() => { c.oscs.forEach(o => { try { o.stop(); } catch {} }); c.g.disconnect(); }, now ? 200 : 1400);
   }

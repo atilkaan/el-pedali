@@ -385,13 +385,13 @@ export function initPerform(ctx) {
     player = new SongPlayer(eng); player.init(); player.loopSec = $('sgLoop').checked;
     player.onChange = () => { $('sgPlay').textContent = player.playing ? '❚❚ Duraklat' : '▶ Oynat'; $('sgPlay').classList.toggle('on', player.playing); };
     pads = new PadBank(eng, player, () => S.pads); pads.onChange = renderPads;
-    synth = new SoloSynth(eng.ac); synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
+    synth = new SoloSynth(eng.ac); if (pendingVoice) synth.chordVoice = pendingVoice; synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
     arp = new Arpeggiator(eng.ac, synth.out); arp.out.gain.value = S.solo.arpLevel; arp.cfg = S.solo; arp.getNotes = arpNotes; arp.getClock = arpClock;
     reload();
   }
   rebuildNotes(); renderChords(); renderScene(); renderPads();
   // hooks used by the Şarkı (chord sheet) tab
-  let latched = null;
+  let latched = null, pendingVoice = null;
   const soloApi = {
     setup(progStr, set, key) {
       Object.assign(S.solo, { prog: progStr, cur: 0, set, key });
@@ -400,8 +400,9 @@ export function initPerform(ctx) {
     toggle(name) { // tap a chord = sounds until tapped again
       const i = prog.findIndex(c => c.name === name); if (i < 0 || !synth) return;
       if (latched === name) { latched = null; synth.chordOff(); return; }
-      latched = name; synth.chordOn(prog[i]);
+      latched = name; synth.chordOn(prog[i], 3, true);
     },
+    setChordVoice(fn) { if (synth) synth.chordVoice = fn; else pendingVoice = fn; },
     latched: () => latched,
     pick(name) { const i = prog.findIndex(c => c.name === name); if (i < 0 || i === S.solo.cur) return; S.solo.cur = i; rebuildNotes(); },
     refresh() { rebuildNotes(); },

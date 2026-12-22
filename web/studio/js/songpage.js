@@ -210,6 +210,12 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function ensureComp() {
     if (comp || !eng.ac) return comp; comp = new Comp(eng.ac, eng.master); wireComp(); return comp;
   }
+  // chord buttons (and anything the solo pad rings for the song page) use the accompaniment sound chosen in "Ses"
+  const chordVoice = chord => {
+    const c = ensureComp(); if (!c || !eng.ac) return null; const t = eng.ac.currentTime + 0.01, v = c.vc(chord), hs = [];
+    if (v.bass != null) hs.push(c.note(v.bass, t, null, 0.9, 0.5)); v.up.forEach((m, i) => hs.push(c.note(m, t + i * 0.014, null, 0.8, 1))); return hs;
+  };
+  solo?.setChordVoice?.(chordVoice);
   function wireComp() {
     if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass, pat: S.chart.rhy }; comp.out.gain.value = S.chart.clevel;
     comp.out.disconnect(); comp.out.connect(S.chart.cfx ? eng.chainIn : eng.master);
@@ -521,7 +527,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     $('chCSound').innerHTML = opts.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join(''); $('chCSound').value = S.chart.csound;
   }
   $('chCUp').onclick = () => { $('bkBox').open = true; $('bkFile').click(); };
-  fillCSound(); initBankUI({ eng, $, toast, esc }); $('bkBox').addEventListener('bankchange', fillCSound); $('bkFile').addEventListener('change', () => setTimeout(() => { const last = bank.sounds[bank.sounds.length - 1]; if (last) { S.chart.csound = 'u:' + last.id; save(); fillCSound(); if (comp) comp.cfg.sound = S.chart.csound; } }, 1500));
+  fillCSound(); initBankUI({ eng, $, toast, esc }); $('bkBox').addEventListener('bankchange', fillCSound); $('bkBox').addEventListener('soundadded', e => { S.chart.csound = 'u:' + e.detail; save(); fillCSound(); if (comp) comp.cfg.sound = S.chart.csound; });
   const bindC = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.chart[key]; else el.value = S.chart[key]; el.oninput = el.onchange = () => { S.chart[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); wireComp(); after?.(); }; };
   bindC('chAuto', 'auto', v => v, () => { if (!S.chart.auto) manualSym = selSym; }); bindC('chCount', 'count', v => Math.max(0, Math.min(8, +v || 0)));
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });

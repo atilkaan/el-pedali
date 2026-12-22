@@ -63,9 +63,9 @@ export function findLoop(buf) {
     rms.push(Math.sqrt(e / N)); fft(re, im);
     const bands = new Float64Array(nb), ch = new Float64Array(12);
     for (let k = 1; k < N / 2; k++) {
-      const fr = k * rate / N, mag = Math.hypot(re[k], im[k]); sum[k] += mag; if (fr < 55 || fr > 3500) continue;
+      const fr = k * rate / N, mag = Math.hypot(re[k], im[k]); sum[k] += mag; if (fr < 55 || fr > 3500) continue; const mag2 = mag * mag;
       bands[Math.min(nb - 1, Math.floor(Math.log2(fr / 55) / Math.log2(3500 / 55) * nb))] += mag;
-      if (fr < 1800) ch[((Math.round(69 + 12 * Math.log2(fr / 440)) % 12) + 12) % 12] += mag;
+      if (fr < 1800) ch[((Math.round(69 + 12 * Math.log2(fr / 440)) % 12) + 12) % 12] += mag2;
     }
     feats.push(bands.map(b => Math.log1p(b * 50))); chroma.push(ch);
   }
@@ -83,9 +83,10 @@ export function findLoop(buf) {
   if (!best) best = { s: 0, cm: new Float64Array(12), score: 0 };
   const t0 = best.s * fdur, t1 = Math.min(total, t0 + nf * fdur), a = Math.min(t1 - F * 2, t0 + F), b = t1;
   // root: strongest low pitch in the chosen stretch
-  let pk = 0, pm = 60; { const f0 = best.s, mean = new Float64Array(N / 2); for (let f = f0; f < Math.min(frames, f0 + nf); f++) { for (let i = 0; i < N; i++) { let v = 0; for (let d = 0; d < dec; d++) v += ch0[(f * hop + i) * dec + d]; re[i] = v / dec * win[i]; im[i] = 0; } fft(re, im); for (let k = 1; k < N / 2; k++) mean[k] += Math.hypot(re[k], im[k]); }
-    for (let k = 1; k < N / 2; k++) { const fr = k * rate / N; if (fr > 60 && fr < 500 && mean[k] > pk) { pk = mean[k]; pm = Math.round(69 + 12 * Math.log2(fr / 440)); } } }
-  return { a: Math.max(F, a), b, F, root: Math.max(24, Math.min(96, pm)) };
+  let pk = 0, pm = 60, poly = 1; { const f0 = best.s, mean = new Float64Array(N / 2); for (let f = f0; f < Math.min(frames, f0 + nf); f++) { for (let i = 0; i < N; i++) { let v = 0; for (let d = 0; d < dec; d++) v += ch0[(f * hop + i) * dec + d]; re[i] = v / dec * win[i]; im[i] = 0; } fft(re, im); for (let k = 1; k < N / 2; k++) mean[k] += Math.hypot(re[k], im[k]); }
+    const cs = best.cm.reduce((a, b) => a + b, 0) || 1, pc = best.cm.indexOf(Math.max(...best.cm)); poly = [...best.cm].filter(v => v / cs >= 0.12).length;
+    for (let k = 1; k < N / 2; k++) { const fr = k * rate / N, md = Math.round(69 + 12 * Math.log2(fr / 440)); if (fr > 60 && fr < 700 && ((md % 12) + 12) % 12 === pc && mean[k] > pk) { pk = mean[k]; pm = md; } } }
+  return { v: 2, a: Math.max(F, a), b, F, root: Math.max(24, Math.min(96, pm)), poly };
 }
 // cross-faded loop buffer: out = x[a-F .. b]; its last F seconds fade into x[a-F .. a], so wrapping from the end to loopStart (= F) is seamless
 export function bakeLoop(ac, buf, seg) {
@@ -113,7 +114,7 @@ class Bank {
     for (const s of this.sounds) if (!this.bufs.has(s.id)) {
       try {
         const raw = await loadBuffer(ac, s.id);
-        if (s.loop && s.auto !== false) { if (!s.seg) { s.seg = findLoop(raw); if (s.rootAuto !== false && !s.rootSet) s.root = s.seg.root; this.save(true); } this.bufs.set(s.id, { ...bakeLoop(ac, raw, s.seg), baked: true }); }
+        if (s.loop && s.auto !== false) { if (!s.seg || s.seg.v !== 2) { s.seg = findLoop(raw); if (!s.rootSet) s.root = s.seg.root; if (s.mode == null || s.modeAuto !== false) { s.mode = s.seg.poly >= 3 ? 'root' : 'notes'; s.modeAuto = true; } this.save(true); } this.bufs.set(s.id, { ...bakeLoop(ac, raw, s.seg), baked: true }); }
         else this.bufs.set(s.id, { buf: raw, loopStart: 0, loopEnd: 0 });
       } catch {}
     }
@@ -123,18 +124,18 @@ class Bank {
   }
   // ---- sounds
   async addSounds(files) {
-    let n = 0;
+    const ids = [];
     for (const f of files) {
       const id = 'snd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name = f.name.replace(/\.[a-z0-9]+$/i, '');
-      await putFile(id, f, f.name); this.sounds.push({ id, name, root: guessRoot(f.name), rootSet: /(?:^|[\s_\-.])[A-G][#b]?-?\d(?:[\s_\-.]|\.|$)/.test(f.name), loop: true, auto: true, pitch: true, att: 0.35, rel: 0.7, gain: 1 }); n++;
+      await putFile(id, f, f.name); this.sounds.push({ id, name, root: guessRoot(f.name), rootSet: /(?:^|[\s_\-.])[A-G][#b]?-?\d(?:[\s_\-.]|\.|$)/.test(f.name), loop: true, auto: true, pitch: true, att: 0.35, rel: 0.7, gain: 1 }); ids.push(id);
     }
-    this.save(); await this.loadAll(); return n;
+    this.save(); const p = this.loadAll(); this.lastAdded = ids; await p; return ids;
   }
   async removeSound(id) { this.sounds = this.sounds.filter(s => s.id !== id); this.bufs.delete(id); await delFile(id); this.save(); }
   // one pitched note of a user sound; null when it is not ready (caller falls back to the built-in synth)
   note(ac, out, id, m, when, dur, vel, gain = 1) {
     const s = this.sounds.find(x => x.id === id), buf = this.bufs.get(id); if (!s || !buf) { this.ac ||= ac; this.loadAll(); return null; }
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf.buf; src.loop = !!s.loop; if (s.loop && buf.loopEnd) { src.loopStart = buf.loopStart; src.loopEnd = buf.loopEnd; } src.playbackRate.value = s.pitch ? Math.pow(2, (m - s.root) / 12) : 1;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf.buf; src.loop = !!s.loop; if (s.loop && buf.loopEnd) { src.loopStart = buf.loopStart; src.loopEnd = buf.loopEnd; } src.playbackRate.value = s.pitch ? Math.pow(2, (m - s.root) / 12 + (s.cents || 0) / 1200) : 1;
     const peak = 0.45 * vel * gain * (s.gain ?? 1), att = Math.max(0.004, s.att), rel = Math.max(0.03, s.rel);
     g.gain.setValueAtTime(0, when); g.gain.setTargetAtTime(peak, when, att / 3); src.connect(g).connect(out); src.start(when);
     let ended = false; const kill = end => { try { src.stop(end); } catch {} src.onended = () => { try { g.disconnect(); } catch {} }; };
@@ -167,7 +168,7 @@ export const bank = new Bank();
 // ---- UI
 export function initBankUI({ eng, $, toast, esc }) {
   const root = $('bkBox'); if (!root) return;
-  const row = s => `<div class="bkrow" data-id="${s.id}"><b>${esc(s.name)}</b><label>Kök nota <select class="bkRoot">${Array.from({ length: 73 }, (_, i) => 24 + i).map(m => `<option value="${m}"${m === s.root ? ' selected' : ''}>${midiLabel(m)}</option>`).join('')}</select></label><label class="check" title="Sesin en durağan yerini bulur, dikişsiz döngüye alır: tuş basılı kaldığı sürece kesilmeden çalar"><input type="checkbox" class="bkLoop"${s.loop ? ' checked' : ''}> Sürekli (pad)</label><button class="bkRe" title="Döngü yerini yeniden bul">🔄 Döngüyü yeniden bul</button>${s.seg ? `<small class="bkseg">döngü ${s.seg.a.toFixed(1)}–${s.seg.b.toFixed(1)} sn</small>` : ''}<label class="check"><input type="checkbox" class="bkPitch"${s.pitch ? ' checked' : ''}> Akora göre perdele</label><label>Giriş <input type="range" class="bkAtt" min="0.005" max="1" step="0.005" value="${s.att}"></label><label>Çıkış <input type="range" class="bkRel" min="0.03" max="2" step="0.01" value="${s.rel}"></label><button class="bkTest">▶ Dene</button><button class="bkDel" aria-label="Sil">🗑</button></div>`;
+  const row = s => `<div class="bkrow" data-id="${s.id}"><b>${esc(s.name)}</b><label>Kök nota <select class="bkRoot">${Array.from({ length: 73 }, (_, i) => 24 + i).map(m => `<option value="${m}"${m === s.root ? ' selected' : ''}>${midiLabel(m)}</option>`).join('')}</select></label><label class="check" title="Sesin en durağan yerini bulur, dikişsiz döngüye alır: tuş basılı kaldığı sürece kesilmeden çalar"><input type="checkbox" class="bkLoop"${s.loop ? ' checked' : ''}> Sürekli (pad)</label><button class="bkRe" title="Döngü yerini yeniden bul">🔄 Döngüyü yeniden bul</button>${s.seg ? `<small class="bkseg">döngü ${s.seg.a.toFixed(1)}–${s.seg.b.toFixed(1)} sn</small>` : ''}<label class="check"><input type="checkbox" class="bkPitch"${s.pitch ? ' checked' : ''}> Akora göre perdele</label><label>Çalma <select class="bkMode"><option value="notes"${s.mode !== 'root' ? ' selected' : ''}>Her akor notasını çal</option><option value="root"${s.mode === 'root' ? ' selected' : ''}>Sadece kök notayı çal (akor/doku sesi)</option></select></label><label>İnce ayar <input type="range" class="bkCents" min="-100" max="100" step="1" value="${s.cents || 0}"><small>${s.cents || 0} cent</small></label><button class="bkRef" title="Kök notanın saf tonunu çalar; sesle karşılaştırıp kök notayı ayarla">🔊 Kök notayı dinle</button><label>Giriş <input type="range" class="bkAtt" min="0.005" max="1" step="0.005" value="${s.att}"></label><label>Çıkış <input type="range" class="bkRel" min="0.03" max="2" step="0.01" value="${s.rel}"></label><button class="bkTest">▶ Dene</button><button class="bkDel" aria-label="Sil">🗑</button></div>`;
   function paint() {
     $('bkList').innerHTML = bank.sounds.map(row).join('') || '<p class="small">Henüz ses yok. "Ses yükle" ile bir pad/ses dosyası ekle (wav, mp3, m4a, ogg).</p>';
     const kit = bank.pack; $('bkKit').innerHTML = kit ? `<p class="small"><b>${esc(kit.name)}</b>: ` + Object.keys(ROLES).map(r => { const n = kit.roles[r]?.length || 0; return `<span class="bkpill${n ? ' on' : ''}" title="${USED.has(r) ? 'şu an kullanılıyor' : 'saklı; ritimlerde henüz çalınmıyor'}">${ROLES[r]}${n ? ' ×' + n : ''}</span>`; }).join(' ') + '</p>' : '<p class="small">Henüz davul paketi yok.</p>';
@@ -176,15 +177,16 @@ export function initBankUI({ eng, $, toast, esc }) {
   bank.onChange = () => { paint(); root.dispatchEvent(new CustomEvent('bankchange')); };
   paint();
   $('bkAdd').onclick = () => $('bkFile').click();
-  $('bkFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; try { const n = await bank.addSounds(fs); toast(`${n} ses eklendi`); } catch (er) { toast('Yüklenemedi: ' + er.message); } };
+  $('bkFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; try { const ids = await bank.addSounds(fs); root.dispatchEvent(new CustomEvent('soundadded', { detail: ids[ids.length - 1] })); toast(`${ids.length} ses eklendi`); } catch (er) { toast('Yüklenemedi: ' + er.message); } };
   $('bkList').addEventListener('change', e => {
     const r = e.target.closest('.bkrow'); if (!r) return; const s = bank.sounds.find(x => x.id === r.dataset.id); if (!s) return;
-    if (e.target.matches('.bkRoot')) s.root = +e.target.value; else if (e.target.matches('.bkLoop')) { s.loop = e.target.checked; bank.bufs.delete(s.id); bank.save(); bank.loadAll(); return; } else if (e.target.matches('.bkPitch')) s.pitch = e.target.checked; else if (e.target.matches('.bkAtt')) s.att = +e.target.value; else if (e.target.matches('.bkRel')) s.rel = +e.target.value; bank.save();
+    if (e.target.matches('.bkRoot')) { s.root = +e.target.value; s.rootSet = true; } else if (e.target.matches('.bkMode')) { s.mode = e.target.value; s.modeAuto = false; } else if (e.target.matches('.bkCents')) { s.cents = +e.target.value; e.target.nextElementSibling.textContent = s.cents + ' cent'; } else if (e.target.matches('.bkLoop')) { s.loop = e.target.checked; bank.bufs.delete(s.id); bank.save(); bank.loadAll(); return; } else if (e.target.matches('.bkPitch')) s.pitch = e.target.checked; else if (e.target.matches('.bkAtt')) s.att = +e.target.value; else if (e.target.matches('.bkRel')) s.rel = +e.target.value; bank.save();
   });
   $('bkList').addEventListener('click', async e => {
     const r = e.target.closest('.bkrow'); if (!r) return; const id = r.dataset.id;
     if (e.target.closest('.bkRe')) { const s = bank.sounds.find(x => x.id === id); s.seg = null; bank.bufs.delete(id); bank.loadAll(); toast('Döngü yeniden aranıyor…'); }
     else if (e.target.closest('.bkDel')) { if (confirm('Bu ses silinsin mi?')) await bank.removeSound(id); }
+    else if (e.target.closest('.bkRef')) { if (!eng.ac) { toast('Ses için önce Başlat'); return; } const s = bank.sounds.find(x => x.id === id), ac = eng.ac, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + 0.02; o.frequency.value = 440 * Math.pow(2, (s.root - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.25, t + 0.05); g.gain.setTargetAtTime(0, t + 1.3, 0.1); o.connect(g).connect(eng.master); o.start(t); o.stop(t + 2); }
     else if (e.target.closest('.bkTest')) { if (!eng.ac) { toast('Ses için önce Başlat'); return; } bank.ac ||= eng.ac; const s = bank.sounds.find(x => x.id === id); await bank.loadAll(); const out = eng.master; bank.note(eng.ac, out, id, s.root, eng.ac.currentTime + 0.02, 1.6, 1); }
   });
   $('bkDrumAdd').onclick = () => $('bkDrumFile').click();
