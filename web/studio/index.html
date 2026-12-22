@@ -18,7 +18,7 @@
     <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button></div>
     <div class="top">
       <div>
-        <h1>El Pedalı <small class="verTag" title="Sürüm"></small></h1>
+        <h1>El Pedalı</h1>
         <div class="chips"><span class="chip" id="stHands">Eller: —</span><span class="chip" id="stFps">— fps</span><span class="chip" id="stLat">— ms</span></div>
       </div>
       <div class="topbtns">
@@ -41,7 +41,6 @@
         <button class="big" id="btnStart">Başlat</button>
         <button id="btnHowStart">❓ Nasıl kullanılır? (el pozları)</button>
         <p class="small" id="loadInfo">Kamera ve ses izni istenecek. Görüntü cihazından çıkmaz.</p>
-        <p class="small"><span class="verTag" title="Sürüm"></span></p>
       </div>
     </div>
   </section>
@@ -156,7 +155,7 @@
         <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
           <div class="row">
-            <label>Ses <select id="chCSound"></select></label>
+            <label>Ses <select id="chCSound"></select></label><button id="chCUp" title="Kendi sesini yükle (pad, org…)">➕ Kendi sesim</button>
             <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option><option value="folk">Folk (D-DU-UDU)</option><option value="rock">Rock 8'likler</option><option value="pop">Pop (D--U-UD-)</option><option value="reggae">Reggae (ters vuruş)</option><option value="arp">Arpej</option><option value="custom">Özel desen…</option></select></label>
             <label id="chRhyRow" hidden>Desen <input id="chRhy" maxlength="32" style="width:150px" placeholder="D-DU-UDU"> <small>8'lik adımlar: D aşağı, U yukarı, B bas, 1-5 tek nota, - boş</small></label>
             <label>Seviye <input type="range" id="chCLevel" min="0" max="1" step="0.05"></label>

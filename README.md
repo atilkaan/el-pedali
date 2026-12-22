@@ -196,3 +196,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Davul paketi: dosyalar ya da .zip. Dosya adından otomatik eşleşir: kick, snare, hihat, openhat, rim, clap, crash, ride, tom_low/mid/high; `snare_1, snare_2` sıra ile çalınır. Hazır ritimler kick/snare/hihat/openhat(zayıf)/rim(hayalet)/crash(başlarken) kullanır.
 - Sahne: şarkı listesinde .json içe aktarma; uzun akor adları sığacak şekilde küçülür; sürüm sağ üst köşede.
 - v55: yüklenen seslerde "Sürekli (pad)" modu: en durağan bölgeyi otomatik bulur, dikişsiz çapraz geçişli döngüye alır, tuş basılı kaldıkça kesilmeden çalar; "Döngüyü yeniden bul" düğmesi.
+- v56: sürüm yalnızca sağ üstte (başlangıç ekranında büyük); Şarkı sekmesinde Ses yanında "➕ Kendi sesim" kısayolu (yükleyince otomatik seçilir).

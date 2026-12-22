@@ -520,7 +520,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     if (S.chart.csound?.startsWith('u:') && !bank.sounds.some(x => 'u:' + x.id === S.chart.csound)) { S.chart.csound = 'strings'; save(); if (comp) comp.cfg.sound = 'strings'; }
     $('chCSound').innerHTML = opts.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join(''); $('chCSound').value = S.chart.csound;
   }
-  fillCSound(); initBankUI({ eng, $, toast, esc }); $('bkBox').addEventListener('bankchange', fillCSound);
+  $('chCUp').onclick = () => { $('bkBox').open = true; $('bkFile').click(); };
+  fillCSound(); initBankUI({ eng, $, toast, esc }); $('bkBox').addEventListener('bankchange', fillCSound); $('bkFile').addEventListener('change', () => setTimeout(() => { const last = bank.sounds[bank.sounds.length - 1]; if (last) { S.chart.csound = 'u:' + last.id; save(); fillCSound(); if (comp) comp.cfg.sound = S.chart.csound; } }, 1500));
   const bindC = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.chart[key]; else el.value = S.chart[key]; el.oninput = el.onchange = () => { S.chart[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); wireComp(); after?.(); }; };
   bindC('chAuto', 'auto', v => v, () => { if (!S.chart.auto) manualSym = selSym; }); bindC('chCount', 'count', v => Math.max(0, Math.min(8, +v || 0)));
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });

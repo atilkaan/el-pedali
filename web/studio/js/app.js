@@ -324,7 +324,7 @@ $('btnStart').onclick = async () => {
     $('loadInfo').textContent = 'Kamera açılıyor…';
     await openCam();
     lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t);
-    $('startScr').style.display = 'none'; running = true; keepAwake(); listInputs(); showLat();
+    $('startScr').style.display = 'none'; document.body.classList.add('running'); running = true; keepAwake(); listInputs(); showLat();
     requestAnimationFrame(loop);
   } catch (e) {
     $('btnStart').disabled = false;
