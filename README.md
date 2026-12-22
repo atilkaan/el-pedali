@@ -175,3 +175,8 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 
 - Şarkı akor düğmeleri: basınca turuncu (akor çalıyor), tekrar basınca ses kesilir ve düğme normale döner; seçili akor ince çerçeveyle gösterilir. Manuel akor modunda (şarkı çalarken) aynı şekilde: aynı düğmeye tekrar basmak eşlikçiyi susturur.
 - Şarkı sekmesinde klavye 1-9 = o numaralı akor (düğmeye basmakla aynı; yazı alanındayken ve akor düzenleme modunda çalışmaz).
+
+### Sahne ekranı + şarkı kütüphanesi içe/dışa aktarma
+- Şarkı sekmesi → "🎭 Sahne ekranı": tam ekran, siyah zemin, büyük akor sayfası; üstte şimdiki akor › sıradaki akor, başlat/durdur, başa sar, A−/A+ yazı boyu. Ekran kapanmaz (wake lock destekleyen tarayıcıda). Boşluk ve 1-9 tuşları çalışır; kapatmak için ✕ ya da Esc (tam ekran çıkışı).
+- Şarkı → "＋ Şarkı ekle" içinde "Dışa aktar / İçe aktar (.json)". Şarkılar yalnızca tarayıcıda saklanır; depoya şarkı eklenmez. İçe aktarmada aynı adlı şarkılar atlanır.
+- Akor satırı ayrıştırıcıda "Tekrar" bölüm etiketi tanınır.

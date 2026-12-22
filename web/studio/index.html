@@ -120,6 +120,8 @@
           <textarea id="chText" rows="7" placeholder="Akorlu metni buraya yapıştır (akor satırı, altında söz satırı)…" aria-label="Akorlu metin"></textarea>
           <div class="row"><button id="chSave">Kaydet</button></div>
         </details>
+        <div class="row"><button id="chExport">⬆ Kütüphaneyi dışa aktar (.json)</button><button id="chImport">⬇ Dosyadan içe aktar (.json)</button><input type="file" id="chImpFile" accept=".json,application/json" hidden></div>
+        <p class="small" id="chImpMsg">İçe aktarırken aynı adlı şarkılar atlanır.</p>
         <p class="small">Link, tarayıcı kısıtı yüzünden herkese açık bir ara servis üzerinden çekilir (yalnızca link gönderilir). Şarkılar bu tarayıcıda saklanır.</p>
       </details>
       <div id="chMain">
@@ -131,7 +133,7 @@
         </div>
         <p class="small"><span id="chOrig"></span> <span id="chShape"></span></p>
         <div class="row">
-          <button class="big2" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar">⏮</button>
+          <button class="big2" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar">⏮</button><button id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster (sahne için)">🎭 Sahne ekranı</button>
           <label>BPM <input type="number" id="chBpm" min="50" max="220"></label>
           <label>Davul <select id="chPat"></select></label>
         </div>
@@ -347,5 +349,14 @@
 </dialog>
 
 <script type="module" src="js/app.js"></script>
+<div id="liveStage" hidden>
+  <div class="stbar">
+    <button id="stClose" aria-label="Kapat">✕</button>
+    <div class="stt"><b id="stTitle"></b><small id="stMeta"></small></div>
+    <div class="stnow" aria-live="off"><span id="stCur">–</span><i>›</i><span id="stNext">–</span></div>
+    <button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
+  </div>
+  <div class="stbody" id="stBody"></div>
+</div>
 </body>
 </html>

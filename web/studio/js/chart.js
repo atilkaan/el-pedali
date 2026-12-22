@@ -6,7 +6,7 @@ export const KEY_ROOTS = SH;
 const ROOT = '[A-G][#b♯♭]?';
 const CHORD_RE = new RegExp(`^(${ROOT})((?:maj|min|dim|aug|m|M|°|ø|\\+|-)?(?:(?:sus|add|maj|dim|aug|alt|[b#♭♯+-])?\\d+|sus|alt)*(?:\\([^)]*\\))?)(?:\\/(${ROOT}))?$`);
 const IGNORE_RE = /^(x\d+|\d+x|\||:|-|–|\/|\.{2,}|nc|n\.c\.|\(?x\d\)?)$/i;
-const SECTION_RE = /^[\[(]?\s*(giriş|intro|kıta|nakarat|köprü|bridge|solo|verse|chorus|outro|bitiş|ara|pre-?chorus|nak)\b[^\])]*[\])]?\s*:?$/i;
+const SECTION_RE = /^[\[(]?\s*(giriş|intro|kıta|nakarat|köprü|bridge|solo|verse|chorus|outro|bitiş|ara|pre-?chorus|nak|tekrar)\b[^\])]*[\])]?\s*:?$/i;
 
 export const pcOf = r => { const m = /^([A-G])([#b♯♭]?)$/.exec(r); if (!m) return null; let p = PC[m[1]]; if (m[2] === '#' || m[2] === '♯') p++; else if (m[2]) p--; return (p + 12) % 12; };
 export function splitChord(sym) { const m = CHORD_RE.exec(sym); return m ? { root: m[1], rest: m[2] || '', bass: m[3] || '' } : null; }
