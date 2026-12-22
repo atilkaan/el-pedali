@@ -11,8 +11,18 @@ import { initGestures } from './gestures.js';
 import { VERSION } from './version.js';
 
 const $ = id => document.getElementById(id);
+// Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/stage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+async function hardRefresh() {
+  try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
+  try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
+  location.reload();
+}
 document.querySelectorAll('.verTag').forEach(t => { t.textContent = VERSION;
-  fetch('js/version.js', { cache: 'no-store' }).then(r => r.text()).then(s => { const v = /'(v\d+)'/.exec(s)?.[1]; if (v && v !== VERSION) { t.textContent = `${VERSION} → ${v} ⟳`; t.classList.add('old'); t.title = 'Yeni sürüm var, yenilemek için dokun'; t.onclick = () => location.reload(); } }).catch(() => {}); });
+  fetch('js/version.js', { cache: 'no-store' }).then(r => r.text()).then(s => { const v = /'(v\d+)'/.exec(s)?.[1]; if (v && v !== VERSION) {
+    t.textContent = `${VERSION} → ${v} ⟳`; t.classList.add('old'); t.title = 'Yeni sürüm var, güncellemek için dokun'; t.onclick = hardRefresh;
+    if (!sessionStorage.getItem('elp-auto-' + v)) { sessionStorage.setItem('elp-auto-' + v, '1'); hardRefresh(); } // once per version, at startup
+  } }).catch(() => {}); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let uid = Date.now();
 const nid = () => 'p' + (uid++).toString(36);
@@ -426,5 +436,5 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 window.__dbg = { eng, hands, S, get perf() { return perf; } };

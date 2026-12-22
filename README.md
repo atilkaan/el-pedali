@@ -188,3 +188,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Akor şekli: 12. perdeye kadar çok sayıda alternatif (CAGED taşımaları + 3-4 telli inversiyonlar); şekle dokununca o basış kapo dahil çalınır. Sahne ekranında Kapo seçimi; panel sağ altta yarı saydam dikdörtgen.
 - Sahne üst çubuğu: sıradaki akor kaldırıldı; parlak sarı şarkı adı + Ton · BPM; dar Kapo seçimi, şarkı listesi. Şarkı sekmesinde akor şekli kartı Başlat satırının hemen altına taşındı.
 - Şarkı sekmesinde "Senk" (¼ vuruş) düğmeleri kaldırıldı; yerine akor şekli düğmesi/kartı, akor sayfasının hemen üstünde.
+- v52: telefonda sahne ekranı sığdırıldı (≤700px kompakt çubuk). Güncelleme: sürüm etiketine dokununca tüm dosyalar önbellek dışı yenilenir; açılışta yeni sürüm varsa otomatik yenilenir. (v51 sw.js yanlışlıkla boş yayınlanmıştı, düzeltildi.)
