@@ -315,3 +315,51 @@ h1 .verTag{display:none}
 }
 .slimp{padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #222}.slimp small{color:#9ab}
 body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px}body.running .verFix.old{font-size:12px;opacity:1}
+
+/* sahne: akor akışı (şimdi · sıradaki · sonra) */
+#stFlow{flex:none;display:flex;justify-content:center;align-items:stretch;gap:10px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #2a2a2a}
+#stFlow[hidden]{display:none}
+.sfc{display:flex;flex-direction:column;min-width:0;padding:6px 12px 8px;border:2px solid #2a2a2a;border-radius:14px;background:#111}
+.sfc em{font:600 14px/1.3 'IBM Plex Sans',sans-serif;color:#b9c4ca;white-space:nowrap}
+#sfNow,#sfNext{flex:1;display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto;column-gap:12px;align-items:center}
+#sfNow svg,#sfNext svg{grid-column:2;grid-row:1/3;height:clamp(110px,19vh,170px);width:auto}
+#stFlow b{font:900 clamp(34px,7vh,64px)/1 'Big Shoulders Display',Impact,sans-serif;color:#ffd23f;white-space:nowrap}
+#stFlow small{font:700 14px/1.2 ui-monospace,Menlo,monospace;color:#dfe6ea;white-space:nowrap}
+.sfc.nx{border-color:#7fd8ff;background:#07161d}.sfc.nx b{color:#7fd8ff!important}.sfc.nx em{color:#7fd8ff}
+.sfc.nx i{display:block;height:6px;margin-top:6px;border-radius:3px;background:#17313c;overflow:hidden}.sfc.nx u{display:block;height:100%;width:0;background:#7fd8ff}
+#stFlow.soon .nx{border-color:#3dff7a;background:#06210f}#stFlow.soon .nx b{color:#3dff7a!important}#stFlow.soon .nx em{color:#3dff7a}#stFlow.soon .nx u{background:#3dff7a}
+#sfNext.in{animation:sfin .22s ease-out}@keyframes sfin{from{transform:translateX(28px);opacity:.2}}
+@media (prefers-reduced-motion:reduce){#sfNext.in{animation:none}}
+#sfThen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}#sfThen b{font-size:clamp(22px,4.4vh,38px);color:#9aa5ab}
+#stChordBtn.on{background:#ffd23f;color:#111}
+#liveStage.flow #stChordPanel{bottom:calc(19vh + 90px)}
+@media (max-width:700px){
+#stFlow{gap:6px;padding:6px}.sfc{padding:4px 6px 6px}.sfc.nx{flex:1}.sfc em{font-size:12px}
+#sfNow,#sfNext{grid-template-columns:auto;grid-template-rows:auto auto auto;justify-items:center;row-gap:2px}
+#sfNow svg,#sfNext svg{grid-column:1;grid-row:2;height:120px}
+#stFlow b{font-size:28px}#stFlow small{font-size:12px}#sfThen b{font-size:20px}
+#liveStage.flow #stChordPanel{bottom:220px}
+}
+@media (max-height:500px){#sfNow svg,#sfNext svg{height:88px}#stFlow b{font-size:30px}#sfThen b{font-size:20px}}
+#liveStage .stbody{overflow:hidden}
+#liveStage.flow .chart{padding-bottom:18dvh}
+#liveStage #stChordPanel{max-height:calc(100dvh - 16px);overflow:auto}
+.sfc em{display:flex;justify-content:space-between;gap:10px}
+@media (max-width:700px){#stFlow small{letter-spacing:-.04em}.sfc.nx em{font-size:13px}}
+/* yatay telefon: akış sağda sütun */
+@media (max-height:500px) and (orientation:landscape){
+#liveStage .stbar{gap:6px;padding:4px 8px}#liveStage .stbar button,#liveStage .stbar select{min-height:38px!important;height:38px;font-size:14px;padding:0 10px;white-space:nowrap}
+.sttitle{flex:1 1 260px}.sttitle b{font-size:26px}.sttitle small{font-size:12px}
+#liveStage.flow{display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:auto minmax(0,1fr)}
+#liveStage.flow .stbar{grid-column:1/3}
+#stFlow{flex-direction:column;border-top:0;border-left:1px solid #2a2a2a;padding:6px;gap:6px}
+#stFlow .sfc:first-child{display:none}#stFlow .nx{flex:1;min-height:0}
+#sfNext svg{height:auto;width:100%;max-height:132px}
+#sfNext{grid-template-columns:auto 1fr}
+#sfThen{flex-direction:row;justify-content:flex-start;gap:14px}.sfc.th{flex-direction:row;align-items:center;gap:12px;padding:4px 10px}
+#liveStage #stChordPanel,#liveStage.flow #stChordPanel{top:8px;bottom:auto;right:222px;width:170px}
+}
+#chFollow[hidden]{display:none!important}
+@media (max-height:500px) and (orientation:landscape){
+#sfNext{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#sfNext b{order:0}#sfNext svg{order:1;width:auto;height:130px;max-height:none}#sfNext small{order:2}
+}

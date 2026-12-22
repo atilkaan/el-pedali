@@ -56,6 +56,10 @@ export function shapes(sym) {
   }
   const low = s => Math.min(...s.frets.filter(x => x > 0), 99);
   out.sort((a, b) => low(a) - low(b));
+  // the shape a player reaches for first: open chord, then the lowest E/A-form barre; the rest stay ordered along the neck
+  const rank = s => s.label === 'açık' ? 0 : /^\d+\. perde barre( \([EA] şekli\))?$/.test(s.label) ? 1 : /barre/.test(s.label) ? 2 : 3;
+  const best = [...out].sort((a, b) => rank(a) - rank(b) || low(a) - low(b))[0];
+  if (best) { out.splice(out.indexOf(best), 1); out.unshift(best); }
   return out;
 }
 // sound the shape: plucked strings (Karplus-Strong), strummed low → high. capo raises every string.
