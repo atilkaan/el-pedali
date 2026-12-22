@@ -361,9 +361,13 @@
   <div class="stbar">
     <button id="stClose" aria-label="Kapat">✕</button>
     <div class="sttitle"><b id="stTitle"></b><small id="stMeta"></small></div>
-    <button id="stChordBtn" aria-label="Akor şekli göster">🎸 Akor</button><select id="stSong" aria-label="Şarkı seç"></select><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="sttr"><button id="stDown" aria-label="Yarım ton aşağı">♭ −1</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">♯ +1</button></span><button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
+    <button id="stChordBtn" aria-label="Akor şekli göster">🎸 Akor</button><button id="stSong" aria-label="Şarkı listesi">📖 Şarkılar</button><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="sttr"><button id="stDown" aria-label="Yarım ton aşağı">♭ −1</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">♯ +1</button></span><button id="stRew" aria-label="Başa sar">⏮</button><button class="big2" id="stPlay">▶ Başlat</button><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button>
   </div>
   <div class="stbody" id="stBody"></div>
+  <div id="stList" hidden>
+    <div class="slh"><input id="stSearch" type="search" placeholder="Şarkı ara…" autocomplete="off"><button id="stListX" aria-label="Kapat">✕</button></div>
+    <div id="stItems"></div>
+  </div>
   <div id="stChordPanel" hidden>
     <div class="cdh"><b id="cdName">–</b><small id="cdMode"></small><button id="cdX" aria-label="Kapat">✕</button></div>
     <div id="cdSvg"></div>

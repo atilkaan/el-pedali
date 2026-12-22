@@ -299,12 +299,12 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
     $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 ? ' (orijinal)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
-    $('stSong').innerHTML = $('chSong').innerHTML; $('stSong').value = song.id; $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+    $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
     if (!stageOn) return; stageOn = false; $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
-    pinSym = null; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    pinSym = null; $('stList').hidden = true; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     renderBody(); highlight(true);
   }
   document.addEventListener('fullscreenchange', () => { if (stageOn && !document.fullscreenElement) stageClose(); });
@@ -313,7 +313,15 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
   $('stCapo').innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i}</option>`).join('');
   $('stCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
-  $('stSong').onchange = e => { open(e.target.value); if (stageOn) { stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); } };
+  // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
+  function stListFill() {
+    const q = $('stSearch').value.trim().toLocaleLowerCase('tr'), items = lib.filter(x => !q || (x.title + ' ' + (x.artist || '')).toLocaleLowerCase('tr').includes(q));
+    $('stItems').innerHTML = items.map(x => `<button data-id="${x.id}" class="${song && x.id === song.id ? 'cur' : ''}"><b>${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>`).join('') || '<p class="small">Şarkı bulunamadı.</p>';
+  }
+  $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
+  $('stListX').onclick = () => { $('stList').hidden = true; };
+  $('stSearch').oninput = stListFill;
+  $('stItems').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(curSymNow(), true); } };
   $('stKey').onchange = e => { setShift(+e.target.value); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   $('stDown').onclick = () => stShift(-1); $('stUp').onclick = () => stShift(1);
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);

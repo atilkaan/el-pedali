@@ -189,3 +189,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Sahne üst çubuğu: sıradaki akor kaldırıldı; parlak sarı şarkı adı + Ton · BPM; dar Kapo seçimi, şarkı listesi. Şarkı sekmesinde akor şekli kartı Başlat satırının hemen altına taşındı.
 - Şarkı sekmesinde "Senk" (¼ vuruş) düğmeleri kaldırıldı; yerine akor şekli düğmesi/kartı, akor sayfasının hemen üstünde.
 - v52: telefonda sahne ekranı sığdırıldı (≤700px kompakt çubuk). Güncelleme: sürüm etiketine dokununca tüm dosyalar önbellek dışı yenilenir; açılışta yeni sürüm varsa otomatik yenilenir. (v51 sw.js yanlışlıkla boş yayınlanmıştı, düzeltildi.)
+- v53: sahne ekranında kendi tam ekran şarkı listesi (arama kutulu); telefonda yerel açılır liste yerine.
