@@ -1,5 +1,6 @@
 // Akor eşlikçisi: şarkı sayfasındaki akorları tempoya kilitli çalar (pad / her ölçü / her vuruş).
 import { SOUNDS } from './solo.js';
+import { bank } from './bank.js';
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
 // chord → MIDI notes: bass (root or slash bass) around octave 2, chord tones around octave 3
@@ -71,6 +72,7 @@ export class Comp {
   releaseAll(t, fast = false) { for (const h of this.held) h.stop(t, fast); this.held = []; }
   // one note: starts at `when`; dur=null → held until handle.stop(t)
   note(m, when, dur, vel, gain = 1) {
+    if (this.cfg.sound?.startsWith('u:')) { const h = bank.note(this.ac, this.out, this.cfg.sound.slice(2), m, when, dur, vel, gain); if (h) return h; }
     const ac = this.ac, def = SOUNDS[this.cfg.sound] || SOUNDS.strings, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = def.q;
     const [a, b] = def.cut; f.frequency.value = Math.min(9000, a * Math.pow(b / a, 0.35) * (1 + hz(m) / 2500)); g.gain.value = 0; g.connect(f).connect(this.out);
     const peak = 0.2 * vel * gain, att = Math.max(0.006, Math.min(def.att, 0.06)), rel = Math.max(0.04, def.rel / 3), oscs = [];

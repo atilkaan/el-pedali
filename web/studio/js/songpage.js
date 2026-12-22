@@ -2,6 +2,7 @@
 // Solo + davul kurulumu. Şarkılar yalnızca bu tarayıcıda (localStorage) saklanır.
 import { parseChart, detectKey, transposeSym, preferFlats, isMinor, layoutChords, uniqueSeq, pcOf, splitChord, isChord } from './chart.js';
 import { parseChord, SOUND_NAMES } from './solo.js';
+import { bank, initBankUI } from './bank.js';
 import { Comp } from './comp.js';
 import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
@@ -90,6 +91,19 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
 
   // ---------- rendering ----------
   const numOf = () => { const m = new Map(); uniqueSeq(parsed.seq, soloName).forEach((n, i) => m.set(n, i + 1)); return m; };
+  // long chord names (Gmadd9…) shrink to the room before the next chord / the row end; the last one is also kept inside the row
+  function fitChords() {
+    if (editing) return;
+    for (const gl of $('chBody').querySelectorAll('.gl')) {
+      const W = gl.clientWidth; if (!W) continue; const bs = [...gl.querySelectorAll('b')];
+      bs.forEach((b, i) => {
+        const left = b.offsetLeft, right = i + 1 < bs.length ? bs[i + 1].offsetLeft - 3 : W - 2, avail = right - left, w = b.offsetWidth;
+        if (w > avail && avail > 8) { const fs = parseFloat(getComputedStyle(b).fontSize) * Math.max(0.6, avail / w); b.style.fontSize = fs + 'px'; }
+        if (b.offsetLeft + b.offsetWidth > W) b.style.left = Math.max(0, W - b.offsetWidth - 1) + 'px';
+      });
+    }
+  }
+  addEventListener('resize', () => { if (song && parsed) { clearTimeout(fitChords.t); fitChords.t = setTimeout(renderBody, 150); } });
   function renderBody() {
     const keepTop = $('chBody').scrollTop, h = [], nums = numOf();
     cells = parsed.rows.map(r => layoutChords(r.chords, shown));
@@ -112,7 +126,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
     $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}</button>`).join('');
-    renderVar();
+    fitChords(); renderVar();
     $('chInfo').textContent = `${parsed.rows.length} satır · akorlar: ${u.join(' ')}`;
     curRow = -1; $('chBody').scrollTop = keepTop;
   }
@@ -319,6 +333,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     $('stItems').innerHTML = items.map(x => `<button data-id="${x.id}" class="${song && x.id === song.id ? 'cur' : ''}"><b>${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>`).join('') || '<p class="small">Şarkı bulunamadı.</p>';
   }
   $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
+  $('stImp').onclick = () => $('chImpFile').click();
   $('stListX').onclick = () => { $('stList').hidden = true; };
   $('stSearch').oninput = stListFill;
   $('stItems').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(curSymNow(), true); } };
@@ -341,7 +356,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
         const { seq } = parseChart(s.text); if (!seq.length) { skip++; continue; } have.add(k);
         lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}) });
       }
-      persist(); renderLib(); if (!song && lib.length) open(lib[0].id);
+      persist(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       $('chImpMsg').textContent = `${add} şarkı eklendi${skip ? `, ${skip} atlandı (aynı ad ya da akor yok)` : ''}.`; toast(`${add} şarkı eklendi`);
     } catch { $('chImpMsg').textContent = 'Dosya okunamadı (el-pedali .json dosyası olmalı).'; toast('İçe aktarılamadı'); }
   };
@@ -500,7 +515,12 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   $('chDr').onchange = e => { S.chart.drums = e.target.checked; save(); };
   $('chSolo').onchange = e => { S.chart.solo = e.target.checked; save(); sendSolo(); };
   $('chPlay').onclick = () => play(!playing);
-  $('chCSound').innerHTML = Object.entries(SOUND_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  function fillCSound() {
+    const opts = [...Object.entries(SOUND_NAMES), ...bank.sounds.map(x => ['u:' + x.id, '📁 ' + x.name])];
+    if (S.chart.csound?.startsWith('u:') && !bank.sounds.some(x => 'u:' + x.id === S.chart.csound)) { S.chart.csound = 'strings'; save(); if (comp) comp.cfg.sound = 'strings'; }
+    $('chCSound').innerHTML = opts.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join(''); $('chCSound').value = S.chart.csound;
+  }
+  fillCSound(); initBankUI({ eng, $, toast, esc }); $('bkBox').addEventListener('bankchange', fillCSound);
   const bindC = (id, key, conv = v => v, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = S.chart[key]; else el.value = S.chart[key]; el.oninput = el.onchange = () => { S.chart[key] = conv(el.type === 'checkbox' ? el.checked : el.value); save(); wireComp(); after?.(); }; };
   bindC('chAuto', 'auto', v => v, () => { if (!S.chart.auto) manualSym = selSym; }); bindC('chCount', 'count', v => Math.max(0, Math.min(8, +v || 0)));
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });

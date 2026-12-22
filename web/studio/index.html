@@ -164,6 +164,20 @@
           <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>
           <label class="check"><input type="checkbox" id="chCFx"> Efekt zincirinden geçir</label>
         </details>
+        <details class="chp" id="bkBox"><summary>🎚 Ses bankam (kendi ses · davul paketi)</summary>
+          <h4>Altyapı sesi</h4>
+          <p class="small">Bir pad ya da tek notalı bir ses yükle (wav, mp3, m4a, ogg). Akor eşlikçisinin "Ses" listesinde 📁 ile görünür. Her akor notası, yüklediğin sesin perdesi kaydırılarak çalınır. Dosya adında nota varsa (ör. <i>WarmPad_C3.wav</i>) kök notayı kendisi bulur; yoksa aşağıdan sen seç. Akor değil, <b>tek nota</b> kaydı en iyi sonucu verir.</p>
+          <div class="row"><button id="bkAdd">➕ Ses yükle</button><input type="file" id="bkFile" accept="audio/*" multiple hidden></div>
+          <div id="bkList"></div>
+          <h4>Davul paketi</h4>
+          <div class="row"><button id="bkDrumAdd">➕ Davul paketi yükle (dosyalar ya da .zip)</button><input type="file" id="bkDrumFile" accept="audio/*,.zip,application/zip" multiple hidden><label class="check"><input type="checkbox" id="bkDrumOn"> Kendi davul sesimi kullan</label><button id="bkClear" hidden>Paketi sil</button></div>
+          <div id="bkKit"></div><p class="small" id="bkUnknown"></p>
+          <details class="chp"><summary>Paket nasıl hazırlanır?</summary>
+            <p class="small">Her vuruş ayrı bir ses dosyası olsun (wav önerilir, mp3/ogg/m4a de olur). Hepsini tek seferde seç ya da bir <b>.zip</b> içinde ver. Dosya adının içinde şu sözcükler geçmeli (büyük/küçük harf, boşluk, _ - fark etmez):</p>
+            <ul class="small"><li><b>kick</b> (bd) · <b>snare</b> (sd) · <b>hihat</b> (hh, closed) · <b>openhat</b> (open hat, oh)</li><li><b>rim</b> (sidestick) · <b>clap</b> · <b>crash</b> · <b>ride</b></li><li><b>tom_low</b> · <b>tom_mid</b> · <b>tom_high</b> (sadece "tom" yazarsan orta olur)</li><li>Aynı vuruştan birden çok dosya için sona numara ekle: <i>snare_1.wav, snare_2.wav, snare_3.wav</i> → sırayla çalınır (daha canlı).</li></ul>
+            <p class="small">Şu an hazır ritimler <b>kick, snare, hihat, openhat (zayıf vuruşlarda), rim (hayalet snare), crash (başlarken)</b> kullanır. Diğerleri pakette saklanır, ritim düzenleyici gelince kullanılır. Kısa vuruşlar (≤ 2 sn), 44.1/48 kHz, tepe seviyesi −1 dB civarı en iyisi. Dosyalar yalnızca bu cihazda saklanır.</p>
+          </details>
+        </details>
         <details class="chp"><summary>✋ Notaları elle çal (kamera)</summary>
           <div class="row">
             <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo sekmesindeki gam</option></select></label>
@@ -356,6 +370,7 @@
   <p class="small" id="recInfo"></p>
 </dialog>
 
+<div class="verTag verFix"></div>
 <script type="module" src="js/app.js"></script>
 <div id="liveStage" hidden>
   <div class="stbar">
@@ -366,6 +381,7 @@
   <div class="stbody" id="stBody"></div>
   <div id="stList" hidden>
     <div class="slh"><input id="stSearch" type="search" placeholder="Şarkı ara…" autocomplete="off"><button id="stListX" aria-label="Kapat">✕</button></div>
+    <div class="slimp"><button id="stImp">⬇ Şarkı dosyasından içe aktar (.json)</button><small id="stImpMsg"></small></div>
     <div id="stItems"></div>
   </div>
   <div id="stChordPanel" hidden>

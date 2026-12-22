@@ -190,3 +190,8 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - Şarkı sekmesinde "Senk" (¼ vuruş) düğmeleri kaldırıldı; yerine akor şekli düğmesi/kartı, akor sayfasının hemen üstünde.
 - v52: telefonda sahne ekranı sığdırıldı (≤700px kompakt çubuk). Güncelleme: sürüm etiketine dokununca tüm dosyalar önbellek dışı yenilenir; açılışta yeni sürüm varsa otomatik yenilenir. (v51 sw.js yanlışlıkla boş yayınlanmıştı, düzeltildi.)
 - v53: sahne ekranında kendi tam ekran şarkı listesi (arama kutulu); telefonda yerel açılır liste yerine.
+
+## v54 — Ses bankası
+- Şarkı sekmesi → "🎚 Ses bankam": kendi sesini yükle (wav/mp3/m4a/ogg; IndexedDB'de yalnızca o cihazda durur). Akor eşlikçisinin "Ses" listesinde 📁 ile çıkar; her akor notası `playbackRate` ile perdelenir (kök nota, döngü, giriş/çıkış ayarlı; dosya adında `C3` gibi nota varsa otomatik).
+- Davul paketi: dosyalar ya da .zip. Dosya adından otomatik eşleşir: kick, snare, hihat, openhat, rim, clap, crash, ride, tom_low/mid/high; `snare_1, snare_2` sıra ile çalınır. Hazır ritimler kick/snare/hihat/openhat(zayıf)/rim(hayalet)/crash(başlarken) kullanır.
+- Sahne: şarkı listesinde .json içe aktarma; uzun akor adları sığacak şekilde küçülür; sürüm sağ üst köşede.

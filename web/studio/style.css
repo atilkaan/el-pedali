@@ -221,7 +221,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #liveStage .chrow.g .gl{height:4.9em;background-color:#0b0b0b;border-radius:10px;
  background-image:linear-gradient(90deg,#ffffff1c 1px,transparent 1px),linear-gradient(90deg,#ffffff55 1px,transparent 1px)}
 #liveStage .chrow.g.on .gl{background-color:#1d1500;box-shadow:inset 4px 0 0 #ffd23f}
-#liveStage .gl b{font-size:1.55em;top:.1em;font-weight:900;color:#ffd23f;padding:0 .12em;letter-spacing:.01em}
+#liveStage .gl b{font-size:1.35em;top:.1em;font-weight:900;color:#ffd23f;padding:0 .12em;letter-spacing:.01em}
 #liveStage .gl b.now{background:#ffd23f;color:#000}
 #liveStage .gl b::before{top:-.5em;font-size:.34em;color:#9ad}
 #liveStage .gl span{top:2.75em;color:#fff;font-weight:600}
@@ -299,3 +299,18 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #stItems button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;min-height:54px;margin:5px 0;padding:6px 14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;color:#fff}
 #stItems button b{font-size:19px;font-weight:700}#stItems button small{color:#9ab;font-size:13px}
 #stItems button.cur{border-color:#ffd23f;background:#1d1500}#stItems button.cur b{color:#ffd23f}
+
+#bkBox h4{margin:12px 0 4px;color:#ffb27a}
+.bkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;margin:6px 0;background:#181513;border:1px solid #3a322a;border-radius:10px}.bkrow b{flex:1 1 100%}
+.bkrow label{display:flex;gap:4px;align-items:center;font-size:12px}.bkrow input[type=range]{width:90px}
+.bkpill{display:inline-block;padding:2px 8px;margin:2px;border-radius:99px;background:#222;color:#777;font-size:12px}.bkpill.on{background:#3a2a10;color:#ffd23f}
+
+.verFix{position:fixed;top:2px;right:8px;z-index:9999;font:700 10px/1 'IBM Plex Sans',sans-serif;color:#fff;opacity:.55;padding:3px 4px;pointer-events:none}
+.verFix.old{pointer-events:auto;opacity:1;color:#ffd23f;font-size:12px;padding:6px 8px}
+h1 .verTag{display:none}
+.stcapo{font-size:12px!important;color:#cfd8dc}
+@media (max-width:700px){
+#liveStage .gl b{font-size:1.2em}
+.stcapo{font-size:11px!important;gap:3px}.stcapo select{width:46px!important}
+}
+.slimp{padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #222}.slimp small{color:#9ab}

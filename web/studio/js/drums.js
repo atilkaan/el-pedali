@@ -28,6 +28,7 @@ export class Drums {
     const p = PATTERNS[this.pattern], ahead = this.ac.currentTime + 0.12;
     while (this.next < ahead) {
       const steps = p.spb * 4, i = this.step % steps, t = this.next;
+      if (this.step === 0 && !p.c) this.bank?.hit('crash', t, 0.9);
       if (p.c) this.click(t, p.c[i]);
       else { if (p.k[i]) this.kick(t, p.k[i]); if (p.s[i]) this.snare(t, p.s[i]); if (p.h[i]) this.hat(t, p.h[i]); }
       if (i % p.spb === 0) { const beat = i / p.spb; setTimeout(() => this.onBeat?.(beat), Math.max(0, (t - this.ac.currentTime) * 1000)); }
@@ -36,16 +37,19 @@ export class Drums {
   }
   env(t, peak, dur) { const g = this.ac.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); g.connect(this.out); return g; }
   kick(t, v) {
+    if (this.bank?.hit('kick', t, v)) return;
     const o = this.ac.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
     o.connect(this.env(t, v, 0.4)); o.start(t); o.stop(t + 0.45);
   }
   snare(t, v) {
+    if (v < 0.9 && this.bank?.hit('rim', t, v)) return; if (this.bank?.hit('snare', t, v)) return;
     const n = this.ac.createBufferSource(); n.buffer = this.noise; const f = this.ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1200;
     n.connect(f).connect(this.env(t, v * 0.6, 0.18)); n.start(t, Math.random() * 0.5); n.stop(t + 0.2);
     const o = this.ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.08);
     o.connect(this.env(t, v * 0.5, 0.1)); o.start(t); o.stop(t + 0.12);
   }
   hat(t, v) {
+    if (v < 0.9 && this.bank?.hit('openhat', t, 0.8)) return; if (this.bank?.hit('hihat', t, v)) return;
     const n = this.ac.createBufferSource(); n.buffer = this.noise; const f = this.ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7500;
     n.connect(f).connect(this.env(t, v * 0.22, 0.05)); n.start(t, Math.random() * 0.5); n.stop(t + 0.06);
   }

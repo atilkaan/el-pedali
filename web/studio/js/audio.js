@@ -1,3 +1,4 @@
+import { bank } from './bank.js';
 // Audio engine: input → pedal chain → (monitor, looper) → master → speakers + recorder.
 import { PEDALS } from './pedals.js';
 import { loadWorklets } from './worklets.js';
@@ -25,7 +26,7 @@ export class Engine {
     this.looper = new AudioWorkletNode(ac, 'looper', { numberOfOutputs: 1, outputChannelCount: [1] });
     this.loopGain = ac.createGain(); this.fxOut.connect(this.looper); this.looper.connect(this.loopGain).connect(this.master);
     this.looper.port.onmessage = e => { this.loopState = e.data; this.onLoop?.(e.data); };
-    this.drums = new Drums(ac, this.master);
+    this.drums = new Drums(ac, this.master); bank.attach(ac, this.drums);
     this.drums.bpm = this.bpm;
     this.chainIn.connect(this.fxOut);
   }
