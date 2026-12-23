@@ -48,7 +48,15 @@
   <section class="panel">
     <nav class="tabs" id="tabs">
       <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
+      <button id="btnArr" aria-pressed="false" title="Bu ekrandaki bölümlerin sırasını değiştir"><b>⇅</b><small>Düzenle</small></button>
     </nav>
+    <div id="arrBox" hidden>
+      <div class="arrt"><h2>Düzenle: <span id="arrName"></span></h2><button class="xbtn" id="arrX" aria-label="Kapat">✕</button></div>
+      <p class="small">☰ işaretinden sürükle ya da ▲ ▼ ile taşı. Her sekmenin sırası ayrı saklanır; başka sekmeyi düzenlemek için yukarıdan ona dokun.</p>
+      <button id="arrGo" hidden></button>
+      <div id="arrRows"></div>
+      <div class="row"><button class="big2" id="arrDone">Bitti</button><button id="arrReset">İlk sıraya dön</button></div>
+    </div>
 
     <div class="tab" id="t-pedals">
       <div class="presets" id="presets"></div>
@@ -140,7 +148,6 @@
           <p class="small">Şu an hazır ritimler <b>kick, snare, hihat, openhat (zayıf vuruşlarda), rim (hayalet snare), crash (başlarken)</b> kullanır. Diğerleri pakette saklanır, ritim düzenleyici gelince kullanılır. Kısa vuruşlar (≤ 2 sn), 44.1/48 kHz, tepe seviyesi −1 dB civarı en iyisi. Dosyalar yalnızca bu cihazda saklanır.</p>
         </details>
       </details>
-      <div id="chMain">
         <div class="row chbar">
           <span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><b id="chKeyNow" class="chkey">—</b><button id="chPlus" aria-label="Yarım ses yukarı">+</button>
           <select id="chKeySel" aria-label="Ton seç"></select>
@@ -206,7 +213,6 @@
         <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
         <p class="small" id="chInfo"></p>
         <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✋ açık = akorlar başlasın, ✊ yumruk = dursun.</p>
-      </div>
     </div>
 
     <div class="tab" id="t-solo">
@@ -252,7 +258,7 @@
         <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın</label>
       </details>
       <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="solo"></div></details>
-      <p class="small">Sağ-sol = nota · yükseklik = parlaklık · yatırma = vibrato. Varsayılan tarz: başparmağın açıkken notalar tek tek ve sustainli duyulur; yumruk (başparmak içeride) yapınca notalar arasında kayarsın. Akora dokun = tutar, tekrar dokun = durur. Klavye: A S D F G H J K L notalar, 1-9 akor.</p>
+      <p class="small sohelp">Sağ-sol = nota · yükseklik = parlaklık · yatırma = vibrato. Varsayılan tarz: başparmağın açıkken notalar tek tek ve sustainli duyulur; yumruk (başparmak içeride) yapınca notalar arasında kayarsın. Akora dokun = tutar, tekrar dokun = durur. Klavye: A S D F G H J K L notalar, 1-9 akor.</p>
     </div>
 
     <div class="tab" id="t-pad">
@@ -356,7 +362,7 @@
 
     <div class="tab" id="t-io">
       <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
-      <h3>Ses</h3>
+      <h3 id="ioAudio">Ses</h3>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>
@@ -365,7 +371,7 @@
       <label>Ana ses <input type="range" id="master" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="monitor"> Efektli sesi dinle (kapatırsan sadece kayıt/MIDI)</label>
       <p class="small" id="latInfo">USB-C ses kartı (ör. iRig HD, Focusrite) takınca “Giriş” listesinde çıkar; telefon mikrofonundan çok daha temiz ve az gecikmeli. Kulaklık kullan.</p>
-      <h3>MIDI</h3>
+      <h3 id="ioMidi">MIDI</h3>
       <div class="row">
         <button id="btnMidi">MIDI'yi aç</button>
         <label>Çıkış <select id="midiOut"><option value="">—</option></select></label>

@@ -109,7 +109,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   }
   function open(id) {
     song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); renderLib(); listSee();
-    $('chMain').hidden = !song; if (!song) return;
+    $('t-chart').classList.toggle('nosong', !song); if (!song) return;
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();
   }

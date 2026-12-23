@@ -9,10 +9,11 @@ import { initPerform } from './perform.js';
 import { initHowto } from './howto.js';
 import { initGestures } from './gestures.js';
 import { VERSION } from './version.js';
+import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/stage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/stage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -57,7 +58,7 @@ const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Reco
 hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; hands.swap = S.swap;
 const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
-let perf = null;
+let perf = null, arr = null;
 
 // ---------- toast ----------
 let toastT;
@@ -65,10 +66,13 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // ---------- tabs ----------
 function showTab(t) { if (!$('t-' + t) || t === 'scene') t = 'pedals'; S.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
-  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); }
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); arr?.refresh(); tabSee(); }
+// keeps the selected tab button clear of the sticky "Düzenle" button
+function tabSee() { const n = $('tabs'), b = n.querySelector('.sel[data-t]'); if (b) n.scrollLeft = b.offsetLeft - (n.clientWidth - 66 - b.offsetWidth) / 2; }
 $('tabs').onclick = e => e.target.dataset.t && showTab(e.target.dataset.t);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (b) showTab(b.dataset.go); });
 showTab(S.tab);
+arr = initArrange({ S, save, $, toast });
 
 // ---------- pedal chain UI ----------
 $('addPedal').innerHTML += Object.entries(PEDALS).map(([k, d]) => `<option value="${k}">${d.name}</option>`).join('');
@@ -119,12 +123,12 @@ $('chain').addEventListener('input', e => {
   save();
 });
 function chainChanged() { eng.build(S.chain); applyOn(); renderChain(); save(); }
-function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); $('btnBypass').textContent = S.bypass ? 'BYPASS (hepsi kapalı)' : 'Tümü açık'; $('btnBypass').classList.toggle('warn', S.bypass); renderBoard(); }
+function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); $('btnBypass').textContent = S.bypass ? 'BYPASS (hepsi kapalı)' : 'Tümü açık'; $('btnBypass').classList.toggle('warn', S.bypass); renderBoard(); renderGauges(); }
 $('btnBypass').onclick = () => { S.bypass = !S.bypass; applyOn(); save(); };
 
 function renderBoard() { $('board').innerHTML = S.chain.map(c => `<span class="${c.on && !S.bypass ? 'on' : ''}" style="--c:${PEDALS[c.type].color}">${PEDALS[c.type].name}</span>`).join(''); }
 function renderGauges() {
-  $('gauges').innerHTML = S.chain.filter(c => c.expr.src !== 'none').slice(0, 4).map(c => `<div class="gauge" style="--c:${PEDALS[c.type].color}" data-g="${c.id}"><b>0</b><div class="tube"><i></i></div>${PEDALS[c.type].name}</div>`).join('');
+  $('gauges').innerHTML = S.chain.filter(c => c.on && !S.bypass && c.expr.src !== 'none').slice(0, 4).map(c => `<div class="gauge" style="--c:${PEDALS[c.type].color}" data-g="${c.id}"><b>0</b><div class="tube"><i></i></div>${PEDALS[c.type].name}</div>`).join('');
 }
 
 // presets

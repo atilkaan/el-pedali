@@ -181,7 +181,7 @@ export function initPerform(ctx) {
   function renderChords() {
     $('soChords').innerHTML = prog.map((c, i) => `<button data-c="${i}" class="${i === S.solo.cur ? 'sel' : ''}"><small>${i + 1}</small>${esc(c.name)}</button>`).join('') || '<p class="small">Geçerli akor yok. Örnek: Am F C G</p>';
     const bad = S.solo.prog.split(/[\s,|]+/).filter(Boolean).length - prog.length;
-    $('soInfo2').textContent = bad > 0 ? `${bad} akor anlaşılamadı (örn. Am, F#m7, Cmaj7, Dsus4, E7).` : `${notes.length} nota · ${prog[S.solo.cur] ? [...new Set(notes.slice(0, 14).map(n => midiName(n).replace(/\d+/, '')))].join(' ') : ''}`;
+    $('soInfo2').textContent = bad > 0 ? `${bad} akor anlaşılamadı (örn. Am, F#m7, Cmaj7, Dsus4, E7).` : `Elinle çalabileceğin notalar: ${[...new Set(notes.slice(0, 14).map(n => midiName(n).replace(/\d+/, '')))].join(' ') || '—'} (${S.solo.oct} oktavda toplam ${notes.length} ses)`;
   }
   function selectChord(i, user = true) {
     if (!prog[i]) return; S.solo.cur = i; rebuildNotes(); renderChords(); save();
