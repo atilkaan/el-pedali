@@ -48,15 +48,9 @@
   <section class="panel">
     <nav class="tabs" id="tabs">
       <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
-      <button id="btnArr" aria-pressed="false" title="Bu ekrandaki bölümlerin sırasını değiştir"><b>⇅</b><small>Düzenle</small></button>
+      <button id="btnArr" aria-pressed="false" title="Bu ekrandaki grupların sırasını değiştir"><b>⇅</b><span>Düzenle</span></button>
     </nav>
-    <div id="arrBox" hidden>
-      <div class="arrt"><h2>Düzenle: <span id="arrName"></span></h2><button class="xbtn" id="arrX" aria-label="Kapat">✕</button></div>
-      <p class="small">☰ işaretinden sürükle ya da ▲ ▼ ile taşı. Her sekmenin sırası ayrı saklanır; başka sekmeyi düzenlemek için yukarıdan ona dokun.</p>
-      <button id="arrGo" hidden></button>
-      <div id="arrRows"></div>
-      <div class="row"><button class="big2" id="arrDone">Bitti</button><button id="arrReset">İlk sıraya dön</button></div>
-    </div>
+    <div id="arrBox" hidden><p>Başlıktan tut, sürükle.</p><button id="arrReset">İlk sıraya dön</button></div>
 
     <div class="tab" id="t-pedals">
       <div class="presets" id="presets"></div>
@@ -362,7 +356,6 @@
 
     <div class="tab" id="t-io">
       <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
-      <h3 id="ioAudio">Ses</h3>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>
@@ -371,7 +364,6 @@
       <label>Ana ses <input type="range" id="master" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="monitor"> Efektli sesi dinle (kapatırsan sadece kayıt/MIDI)</label>
       <p class="small" id="latInfo">USB-C ses kartı (ör. iRig HD, Focusrite) takınca “Giriş” listesinde çıkar; telefon mikrofonundan çok daha temiz ve az gecikmeli. Kulaklık kullan.</p>
-      <h3 id="ioMidi">MIDI</h3>
       <div class="row">
         <button id="btnMidi">MIDI'yi aç</button>
         <label>Çıkış <select id="midiOut"><option value="">—</option></select></label>

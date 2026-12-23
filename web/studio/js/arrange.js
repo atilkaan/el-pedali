@@ -1,66 +1,89 @@
-// "Düzenle" mode: every tab is split into named modules whose order the user can change (saved in S.order).
-const GEST = ['gest', 'El hareketi atamaları', '.chp:has(.gchips)'];
-// [key, name, selector of the module's first element (or of something inside it)]; a module runs until the next one starts. What comes before the first module stays fixed on top.
-const MODS = {
-  pedals: [['presets', 'Presetler', '#presets'], GEST, ['add', 'Pedal ekle / tümünü kapat', '#btnBypass'], ['chain', 'Pedallar', '#chain']],
-  chart: [['song', 'Seçili şarkı', '.songrow'], ['list', 'Şarkı listesi', '#chListBox'], ['addsong', 'Şarkı ekle / sil', '#chAddBox'], ['bank', 'Ses bankam', '#bkBox'], ['key', 'Ton ve kapo', '.chbar', 1], ['play', 'Başlat, sahne, BPM, davul', '#chPlay', 1], ['view', 'Görünüm (satır, yazı, akor hizası)', '#chBars', 1], ['opts', 'Çalma seçenekleri', '#chDr', 1], ['strip', 'Akor düğmeleri', '#chStrip', 1], [...GEST, 1], ['comp', 'Akorları kendi çalsın', '#chComp', 1], ['handnotes', 'Notaları elle çal', '#chNotes', 1], ['edit', 'Akorları düzenle', '#chEdit', 1], ['shape', 'Akor şekli', '#tcToggle', 1], ['sheet', 'Akorlar ve sözler', '.chwrap', 1]],
-  orig: [['player', 'Çalar', '#orCard'], ['list', 'Şarkı listesi', '#orSearch']],
-  solo: [['prog', 'Akorlar', '#soProg'], ['strip', 'Nota şeridi', '#soStrip'], ['sound', 'Ses, gam, çalma tarzı', '#soSound'], ['perf', 'Performans modu', '#perfModeS'], ['auto', 'Akor pedi ve akış', '#soPad'], ['set', 'Ayarlar', '.chp:has(#soKey)'], ['arp', 'Arpejiyatör', '#soArp'], GEST, ['help', 'Nasıl çalınır', '.sohelp']],
-  pad: [GEST, ['grid', "Pad'ler", '#padGrid'], ['set', 'Seçili pad ayarları', '#padSel']],
-  looper: [GEST, ['state', 'Döngü durumu', '.loopview'], ['btns', 'Kayıt düğmeleri', '#lpStep'], ['layers', 'Katmanlar ve ses', '#lpLayers']],
-  drums: [GEST, ['play', 'Davulu başlat', '#drPlay'], ['pat', 'Ritimler', '#patterns'], ['bpm', 'Tempo', '#bpm'], ['vol', 'Davul sesi', '#drVol']],
-  tuner: [GEST, ['tuner', 'Akort göstergesi', '.tuner'], ['str', 'Teller', '#strings']],
-  hands: [['hand', 'El seçimi', '#gHand'], ['map', 'Hareket listesi', '[data-gc=all]'], ['cal', 'Kalibrasyon', '#btnCal'], ['live', 'Canlı el bilgisi', '#live']],
-  io: [GEST, ['audio', 'Ses girişi ve çıkışı', '#ioAudio'], ['midi', 'MIDI', '#ioMidi']],
+// Every tab is made of titled groups. "Düzenle" mode: drag a group by its title on the screen itself (order saved in S.layout).
+// Pieces: [key, selector of the first element of the piece (or of something inside it), needs an open song]; a piece runs until the next one starts.
+const GEST = ['gest', '.chp:has(.gchips)'], HAND = ['hand', '✋ El hareketleri', ['gest']];
+const TABS = {
+  pedals: { p: [['presets', '#presets'], GEST, ['add', '#btnBypass'], ['chain', '#chain']],
+    g: [['presets', 'Presetler', ['presets']], ['chain', 'Pedal zinciri', ['add', 'chain']], HAND] },
+  chart: { p: [['song', '.songrow'], ['list', '#chListBox'], ['add', '#chAddBox'], ['bank', '#bkBox'], ['key', '.chbar', 1], ['play', '#chPlay', 1], ['view', '#chBars', 1], ['opts', '#chDr', 1], ['strip', '#chStrip', 1], [...GEST, 1], ['comp', '#chComp', 1], ['notes', '#chNotes', 1], ['edit', '#chEdit', 1], ['shape', '#tcToggle', 1], ['sheet', '.chwrap', 1]],
+    g: [['song', 'Şarkı', ['song', 'list', 'add']], ['key', 'Ton ve kapo', ['key']], ['play', 'Çalma', ['play', 'opts']], ['sheet', 'Akorlar ve sözler', ['edit', 'sheet', 'view']], ['chords', 'Akor düğmeleri ve şekiller', ['strip', 'shape']], ['comp', 'Eşlik ve sesler', ['comp', 'bank']], ['hand', '✋ Elle çalma', ['notes', 'gest']]] },
+  orig: { p: [['player', '#orCard'], ['list', '#orSearch']], g: [['player', 'Çalar', ['player']], ['list', 'Şarkılar', ['list']]] },
+  solo: { p: [['prog', '#soProg'], ['strip', '#soStrip'], ['sound', '#soSound'], ['perf', '#perfModeS'], ['auto', '#soPad'], ['set', '.chp:has(#soKey)'], ['arp', '#soArp'], GEST, ['help', '.sohelp']],
+    g: [['chords', 'Akorlar', ['prog', 'auto']], ['strip', 'Nota şeridi', ['strip']], ['sound', 'Ses ve gam', ['sound', 'set', 'arp']], ['hand', '✋ El hareketleri', ['perf', 'gest', 'help']]] },
+  pad: { p: [GEST, ['grid', '#padGrid'], ['set', '#padSel']], g: [['grid', "Pad'ler", ['grid']], ['set', 'Seçili pad', ['set']], HAND] },
+  looper: { p: [GEST, ['state', '.loopview'], ['btns', '#lpStep'], ['layers', '#lpLayers']], g: [['loop', 'Döngü', ['state', 'btns']], ['layers', 'Katmanlar ve ses', ['layers']], HAND] },
+  drums: { p: [GEST, ['play', '#drPlay'], ['pat', '#patterns'], ['bpm', '#bpm'], ['vol', '#drVol']], g: [['beat', 'Ritim', ['play', 'pat']], ['tempo', 'Tempo ve ses', ['bpm', 'vol']], HAND] },
+  tuner: { p: [GEST, ['tuner', '.tuner'], ['str', '#strings']], g: [['tuner', 'Akort göstergesi', ['tuner']], ['str', 'Teller', ['str']], HAND] },
+  hands: { p: [['hand', '#gHand'], ['map', '[data-gc=all]'], ['cal', '#btnCal'], ['live', '#live']], g: [['hand', 'El seçimi', ['hand']], ['map', 'Hareket listesi', ['map']], ['cal', 'Kalibrasyon', ['cal']], ['live', 'Canlı el bilgisi', ['live']]] },
+  io: { p: [GEST, ['audio', '#srcSel'], ['midi', '#btnMidi']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['midi', 'MIDI', ['midi']], HAND] },
 };
+const el = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
 export function initArrange({ S, save, $, toast }) {
-  if (!S.order || typeof S.order !== 'object') S.order = {};
-  const names = {}, els = {};
-  for (const [t, mods] of Object.entries(MODS)) {
-    const tab = $('t-' + t), kids = [...tab.childNodes]; let cur = null, i = 0; names[t] = {}; els[t] = {};
-    for (const n of kids) {
-      const hit = n.nodeType === 1 && mods.slice(i).findIndex(m => n.matches(m[2]) || n.querySelector(m[2]));
-      if (n.nodeType === 1 && hit >= 0) { const [k, name, , song] = mods[i + hit]; i += hit + 1; cur = document.createElement('section'); cur.className = 'mod' + (song ? ' song' : ''); cur.dataset.m = k; tab.insertBefore(cur, n); names[t][k] = name; els[t][k] = cur; }
+  if (!S.layout || typeof S.layout !== 'object') S.layout = {}; delete S.order;
+  const els = {}, fixed = e => !!e.querySelector('#orCard');
+  for (const [t, { p, g }] of Object.entries(TABS)) {
+    const tab = $('t-' + t), piece = {}; let cur = null, i = 0; els[t] = {};
+    for (const n of [...tab.childNodes]) {
+      const hit = n.nodeType === 1 ? p.slice(i).findIndex(m => n.matches(m[1]) || n.querySelector(m[1])) : -1;
+      if (hit >= 0) { const [k, , song] = p[i + hit]; i += hit + 1; cur = piece[k] = el('div', 'mp' + (song ? ' song' : '')); }
       if (cur) cur.appendChild(n);
+    }
+    for (const [k, name, ks] of g) {
+      const m = els[t][k] = el('section', 'mod'), h = el('div', 'modh'), b = el('div', 'modb'), parts = ks.map(x => piece[x]).filter(Boolean); m.dataset.m = k;
+      if (parts.every(x => x.classList.contains('song'))) m.classList.add('song');
+      const mk = (d, s, w) => { const x = el('button', 'modmv', s); x.dataset.d = d; x.setAttribute('aria-label', `${name}: ${w}`); return x; };
+      h.append(el('span', 'modg', '☰'), el('h2', '', name), mk(-1, '▲', 'yukarı'), mk(1, '▼', 'aşağı')); b.append(...parts); m.append(h, b); m.setAttribute('aria-label', name); tab.appendChild(m);
     }
     place(t);
   }
-  // saved order first; modules it does not know (added later) keep their default neighbour
+  // saved order first; groups it does not know (added later) keep their default neighbour
   function order(t) {
-    const def = MODS[t].map(m => m[0]).filter(k => els[t][k]), out = (Array.isArray(S.order[t]) ? S.order[t] : []).filter((k, i, a) => def.includes(k) && a.indexOf(k) === i);
+    const def = TABS[t].g.map(m => m[0]), out = (Array.isArray(S.layout[t]) ? S.layout[t] : []).filter((k, i, a) => def.includes(k) && a.indexOf(k) === i);
     if (!out.length) return def;
     def.forEach((k, i) => { if (!out.includes(k)) out.splice(i ? out.indexOf(def[i - 1]) + 1 : 0, 0, k); }); return out;
   }
-  // the module holding the YouTube iframe is never moved itself (moving an iframe reloads it): the others are put around it
+  // the group holding the YouTube iframe is never moved itself (moving an iframe reloads it): the others are put around it
   function place(t) {
-    const o = order(t).map(k => els[t][k]), tab = $('t-' + t), p = Math.max(0, o.findIndex(e => e.querySelector('#orCard')));
+    const o = order(t).map(k => els[t][k]), tab = $('t-' + t), p = Math.max(0, o.findIndex(fixed));
     for (let i = 0; i < p; i++) o[p].before(o[i]); for (let i = p + 1; i < o.length; i++) tab.appendChild(o[i]);
   }
-  const panel = $('btnArr').closest('.panel'), rows = $('arrRows'); let on = false;
-  const set = (t, o) => { S.order[t] = o; save(); place(t); draw(); };
-  function draw() {
-    if (!on) return; const o = order(S.tab), last = o.length - 1;
-    $('arrName').textContent = S.tab === 'orig' ? 'Şarkı · Orijinal' : S.tab === 'chart' ? 'Şarkı · Akorlar' : document.querySelector(`#tabs [data-t="${S.tab}"]`)?.textContent || '';
-    rows.innerHTML = o.map((k, i) => `<div class="arr" data-k="${k}"><span class="arrh" aria-hidden="true">☰</span><b>${names[S.tab][k]}</b><button data-d="-1" aria-label="${names[S.tab][k]}: yukarı"${i ? '' : ' disabled'}>▲</button><button data-d="1" aria-label="${names[S.tab][k]}: aşağı"${i < last ? '' : ' disabled'}>▼</button></div>`).join('');
-    $('arrGo').hidden = !['chart', 'orig'].includes(S.tab); $('arrGo').dataset.go = S.tab === 'chart' ? 'orig' : 'chart'; $('arrGo').textContent = S.tab === 'chart' ? 'Orijinal görünümünü düzenle' : 'Akorlar görünümünü düzenle';
+  const panel = $('btnArr').closest('.panel'), calm = matchMedia('(prefers-reduced-motion:reduce)'), shown = e => e && e.offsetParent !== null; let on = false;
+  const near = (m, d) => { let n = m; do n = d < 0 ? n.previousElementSibling : n.nextElementSibling; while (n && !(n.classList.contains('mod') && shown(n))); return n; };
+  function swap(m, d) { // m changes places with its visible neighbour, which slides over
+    const n = near(m, d); if (!n) return false; const y = n.getBoundingClientRect().top;
+    if (fixed(n)) d < 0 ? n.before(m) : n.after(m); else d < 0 ? m.after(n) : m.before(n);
+    if (!calm.matches) n.animate([{ transform: `translateY(${y - n.getBoundingClientRect().top}px)` }, { transform: 'none' }], 160); return true;
   }
-  function mode(v) { on = v; panel.classList.toggle('arranging', on); $('arrBox').hidden = !on; $('btnArr').classList.toggle('sel', on); $('btnArr').setAttribute('aria-pressed', on); if (on) dispatchEvent(new Event('elpedali-arrange')); draw(); }
-  $('btnArr').onclick = () => { mode(!on); if (on) $('arrBox').scrollIntoView({ block: 'nearest' }); };
-  $('arrX').onclick = $('arrDone').onclick = () => mode(false);
-  $('arrReset').onclick = () => { delete S.order[S.tab]; save(); place(S.tab); draw(); toast('İlk sıraya döndü'); };
-  rows.onclick = e => {
-    const b = e.target.closest('button[data-d]'); if (!b) return; const k = b.closest('.arr').dataset.k, d = +b.dataset.d, o = order(S.tab), i = o.indexOf(k); if (!o[i + d]) return;
-    [o[i], o[i + d]] = [o[i + d], o[i]]; set(S.tab, o); const r = rows.children[i + d]; (r.querySelector(`[data-d="${d}"]:not(:disabled)`) || r.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
-  };
-  // drag by the ☰ handle (mouse or finger)
-  let drag = null;
-  rows.addEventListener('pointerdown', e => { const h = e.target.closest('.arrh'); if (!h) return; e.preventDefault(); drag = h.parentNode; drag.classList.add('drag'); rows.setPointerCapture(e.pointerId); });
-  rows.addEventListener('pointermove', e => {
-    if (!drag) return; const mid = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
-    while (drag.previousElementSibling && e.clientY < mid(drag.previousElementSibling)) drag.previousElementSibling.before(drag);
-    while (drag.nextElementSibling && e.clientY > mid(drag.nextElementSibling)) drag.nextElementSibling.after(drag);
+  const keep = () => { S.layout[S.tab] = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].map(m => m.dataset.m); save(); ends(); };
+  function ends() { if (on) for (const m of $('t-' + S.tab)?.querySelectorAll(':scope > .mod') || []) for (const b of m.querySelectorAll('.modmv')) b.disabled = !near(m, +b.dataset.d); }
+  function mode(v) {
+    on = v; panel.classList.toggle('arranging', on); $('arrBox').hidden = !on; $('btnArr').classList.toggle('on', on); $('btnArr').setAttribute('aria-pressed', on); $('btnArr').firstElementChild.textContent = on ? '✓' : '⇅'; $('btnArr').lastElementChild.textContent = on ? 'Bitti' : 'Düzenle';
+    for (const b of panel.querySelectorAll('.modb')) b.inert = on; if (on) dispatchEvent(new Event('elpedali-arrange')); ends();
+  }
+  $('btnArr').onclick = () => mode(!on);
+  $('arrReset').onclick = () => { delete S.layout[S.tab]; save(); place(S.tab); ends(); toast('İlk sıraya döndü'); };
+  panel.addEventListener('click', e => { const b = e.target.closest?.('.modmv'); if (!on || !b) return; const m = b.closest('.mod'); if (swap(m, +b.dataset.d)) { keep(); m.scrollIntoView({ block: 'nearest' }); (b.disabled ? m.querySelector('.modmv:not(:disabled)') : b)?.focus({ preventScroll: true }); } });
+  // ---------- drag by the title ----------
+  let drag = null; // { m, grab: finger distance from the top of the group, y: finger }
+  const scroller = () => panel.scrollHeight > panel.clientHeight + 1 && getComputedStyle(panel).overflowY !== 'visible' ? panel : document.scrollingElement;
+  function move() {
+    if (!drag) return; const { m } = drag, want = drag.y - drag.grab, h = m.offsetHeight; m.style.transform = 'none'; let top = m.getBoundingClientRect().top;
+    for (let i = 0; i < 20; i++) {
+      const d = want < top ? -1 : 1, n = near(m, d); if (!n) break; n.getAnimations().forEach(a => a.finish()); const r = n.getBoundingClientRect(), mid = r.top + r.height / 2;
+      if (d < 0 ? want >= mid : want + h <= mid) break; swap(m, d); top = m.getBoundingClientRect().top; if (d < 0 ? want >= top : want <= top) break;
+    }
+    m.style.transform = `translateY(${want - top}px)`;
+  }
+  function tick() { // scroll when the finger is close to the edge
+    if (!drag) return; const s = scroller(), r = s === panel ? panel.getBoundingClientRect() : { top: 0, bottom: innerHeight }, top = r.top + 130, bot = r.bottom - 80;
+    const v = drag.y < top ? (drag.y - top) / 7 : drag.y > bot ? (drag.y - bot) / 5 : 0; if (v) { const was = s.scrollTop; s.scrollTop += v; if (s.scrollTop !== was) move(); }
+    requestAnimationFrame(tick);
+  }
+  panel.addEventListener('pointerdown', e => {
+    const h = on && !drag && e.button === 0 && !e.target.closest('.modmv') && e.target.closest('.modh'); if (!h) return; e.preventDefault();
+    const m = h.parentNode; drag = { m, id: e.pointerId, y: e.clientY, grab: e.clientY - m.getBoundingClientRect().top }; m.classList.add('drag'); requestAnimationFrame(tick);
   });
-  const drop = () => { if (!drag) return; drag = null; set(S.tab, [...rows.children].map(r => r.dataset.k)); };
-  rows.addEventListener('pointerup', drop); rows.addEventListener('pointercancel', drop);
-  return { refresh: draw };
+  document.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; move(); } });
+  const drop = e => { if (!drag || e.pointerId !== drag.id) return; const { m } = drag; drag = null; m.classList.remove('drag'); m.style.transform = ''; keep(); };
+  document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+  return { refresh: ends };
 }
