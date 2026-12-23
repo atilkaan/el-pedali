@@ -108,7 +108,7 @@
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
-      <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chCount"></span></small><b id="chNow"></b></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
+      <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chCount"></span></small><b id="chNow"></b><em id="chNowL"></em></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
       <details id="chAddBox">
         <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
@@ -124,7 +124,7 @@
           <textarea id="chText" rows="7" placeholder="Akorlu metni buraya yapıştır (akor satırı, altında söz satırı)…" aria-label="Akorlu metin"></textarea>
           <div class="row"><button id="chSave">Kaydet</button></div>
         </details>
-        <div class="row"><button id="chExport">⬆ Şarkıları ve listeleri dışa aktar (.json)</button><button id="chImport">⬇ Dosyadan içe aktar (.json)</button><input type="file" id="chImpFile" accept=".json,application/json" hidden></div>
+        <div class="row iorow"><button id="chImport" class="io in"><b>⬇ İçe aktar</b><small>dosyadan şarkı ve liste yükle</small></button><button id="chExport" class="io out"><b>⬆ Dışa aktar</b><small>şarkıları ve listeleri dosyaya kaydet</small></button><input type="file" id="chImpFile" accept=".json,application/json" hidden></div>
         <p class="small" id="chImpMsg">İçe aktarırken aynı adlı şarkılar atlanır.</p>
         <p class="small">Link, tarayıcı kısıtı yüzünden herkese açık bir ara servis üzerinden çekilir (yalnızca link gönderilir). Şarkılar bu tarayıcıda saklanır.</p>
       </details>
@@ -309,7 +309,7 @@
         </div>
       </div>
       <input type="text" id="orSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara">
-      <div id="orList"></div>
+      <div id="orList" class="songs"></div>
     </div>
     <div class="tab" id="t-drums">
       <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="drums"></div></details>
@@ -397,11 +397,11 @@
     <div class="settabs"><div id="setTabs"></div><button id="setPlus">＋ Yeni liste</button></div>
     <div class="setbar" id="setNewRow" hidden><input type="text" id="setNew" placeholder="Liste adı (ör. Cuma programı)" maxlength="60" autocomplete="off" aria-label="Yeni liste adı"><button id="setAdd">Oluştur</button></div>
     <div id="setTools"><div class="setbar"><input type="text" id="setName" maxlength="60" autocomplete="off" aria-label="Liste adı"><button id="setDel" class="warn">Listeyi sil</button></div><button id="setUse">Bu listeyi kullan</button></div>
-    <div class="seth3"><h3 id="setInT">Listede</h3><label class="check" id="setAllBox"><input type="checkbox" id="setAll"> Tümünü seç</label></div><div id="setIn"></div>
+    <div class="seth3"><h3 id="setInT">Listede</h3><label class="check" id="setAllBox"><input type="checkbox" id="setAll"> Tümünü seç</label></div><div class="setact"><button id="setSort">⇅ Sırala</button><button id="setClr" data-clearpool>Seçilenleri temizle</button></div><div id="setIn" class="songs"></div>
     <h3>Şarkı ekle</h3>
     <input type="text" id="setSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Eklenecek şarkıyı ara">
     <label class="check"><input type="checkbox" id="setFresh"> Sadece başka listede olmayanlar</label>
-    <div id="setOut"></div>
+    <div id="setOut" class="songs"></div>
   </div>
   <div id="setMove" hidden><div><b id="setMoveN"></b><select id="setTo" aria-label="Hedef liste"></select><input type="text" id="setToName" placeholder="Yeni liste adı" maxlength="60" autocomplete="off" aria-label="Yeni liste adı"></div><div><button id="setCp">Kopyala</button><button id="setMv">Listeye taşı →</button></div></div>
 </div>

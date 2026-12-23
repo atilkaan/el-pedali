@@ -1,6 +1,6 @@
 // "Orijinal" view: plays the user's own audio file of a song if there is one, else the original recording with the embedded YouTube player (which stays visible while playing, as YouTube requires).
 import { ORIGINALS } from './originals.js';
-import { sets, star, fold } from './setlists.js';
+import { sets, songRow, fold } from './setlists.js';
 import { songFiles, matchSong } from './songfiles.js';
 const KEY = 'elpedali-orig'; // own links per song: { normalised title: video id }
 export function ytId(s) {
@@ -27,7 +27,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   const shownSongs = () => sets.apply(songs(), s => s.k);
   function list() {
     const q = fold($('orSearch').value), all = shownSongs().filter(s => !q || fold(s.title + ' ' + s.artist).includes(q));
-    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return `<div class="orrow${on ? ' sel' : ''}"><button data-k="${esc(s.k)}"><i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i><b>${esc(s.title)}</b><small>${songFiles.has(s.k) ? '🎵 ' : ''}${ok ? esc(s.artist) : 'link ekle'}</small></button>${star(s.k, esc, s.title)}</div>`; }).join('') || sets.emptyHtml(songs().length, q, esc, '');
+    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return songRow(esc, { k: s.k, title: s.title, artist: (songFiles.has(s.k) ? '🎵 ' : '') + (ok ? s.artist : 'link ekle'), attr: `data-k="${esc(s.k)}"`, lead: `<i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i>`, cur: on, cls: 'orrow' }); }).join('') || sets.emptyHtml(songs().length, q, esc, '');
   }
   function head() {
     const s = songs().find(x => x.k === sel); $('orTitle').textContent = s ? s.title : 'Şarkı seç';
@@ -36,7 +36,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
     const f = songFiles.has(sel); $('orFile').textContent = f ? '🎵 Dosyayı değiştir' : "🎵 Kendi mp3'ünü yükle"; $('orFileDel').hidden = !f; $('orPnl').hidden = f;
     $('orReset').hidden = !(own[sel] && base.has(sel));
   }
-  function paint() { document.body.classList.toggle('orplay', local && playing); $('orPlay').textContent = playing ? '❚❚ Durdur' : '▶ Çal'; $('orPlay').classList.toggle('on', playing); for (const b of $('orList').querySelectorAll('button[data-k]')) { const on = b.dataset.k === sel; b.parentNode.classList.toggle('sel', on); if (has(b.dataset.k)) b.firstChild.textContent = on && playing ? '❚❚' : '▶'; } }
+  function paint() { document.body.classList.toggle('orplay', local && playing); $('orPlay').textContent = playing ? '❚❚ Durdur' : '▶ Çal'; $('orPlay').classList.toggle('on', playing); for (const b of $('orList').querySelectorAll('button[data-k]')) { const on = b.dataset.k === sel; b.parentNode.classList.toggle('cur', on); if (has(b.dataset.k)) b.firstChild.textContent = on && playing ? '❚❚' : '▶'; } }
   const say = t => { $('orMsg').innerHTML = t; $('orMsg').hidden = !t; };
   const api = () => apiP ||= new Promise((ok, no) => {
     if (window.YT?.Player) return ok(); const old = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { old?.(); ok(); };
@@ -110,7 +110,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   $('orReset').onclick = () => { delete own[sel]; saveOwn(); list(); choose(sel, true); };
   // tab opened: show the song that is open in "Şarkı"; tab left: YouTube stops (no hidden playback allowed), an own file goes on
   let shown = false, picked = false;
-  function sync() { const on = $('t-orig').classList.contains('sel'); if (on === shown) return; shown = on; if (!on) { if (!local) pause(); if (picked && sel && S.tab === 'chart') onLeave?.(sel); picked = false; return; } const c = current(), k = c && fold(c.title); if (!playing && k && k !== sel) choose(k, false); else head(); list(); $('orList').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); $('orCard').scrollIntoView({ block: 'nearest' }); }
+  function sync() { const on = $('t-orig').classList.contains('sel'); if (on === shown) return; shown = on; if (!on) { if (!local) pause(); if (picked && sel && S.tab === 'chart') onLeave?.(sel); picked = false; return; } const c = current(), k = c && fold(c.title); if (!playing && k && k !== sel) choose(k, false); else head(); list(); $('orList').querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); $('orCard').scrollIntoView({ block: 'nearest' }); }
   new MutationObserver(sync).observe($('t-orig'), { attributes: true, attributeFilter: ['class'] }); sync();
   addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); addEventListener('elpedali-lists', () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
   addEventListener('keydown', e => { if (S.tab !== 'orig' || e.code !== 'Space' || e.target.matches?.('input,select,textarea')) return; e.preventDefault(); e.stopImmediatePropagation(); document.activeElement?.blur?.(); if (!e.repeat) toggle(); }, true);

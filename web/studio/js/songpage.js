@@ -6,7 +6,7 @@ import { bank, initBankUI } from './bank.js';
 import { Comp } from './comp.js';
 import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
-import { sets, star, fold } from './setlists.js';
+import { sets, songRow, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
 
 const LIB = 'elpedali-songs';
@@ -79,13 +79,13 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
 
   // ---------- library ----------
   function renderLib() {
-$('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf(song) : '') : 'Şarkı seçilmedi'; listFill();
+$('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf(song) : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } listFill();
   }
   // all songs (or the active list) with a star each
   function songRows(q, none) {
     q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
     $('chCount').textContent = `(${items.length})`;
-    return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, none);
+    return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => songRow(esc, { k: fold(s.title), title: (n ? i + '. ' : '') + s.title, artist: artistOf(s), attr: `data-id="${s.id}"`, cur: s === song })).join('') || sets.emptyHtml(lib.length, q, esc, none);
   }
   function listFill() {
     const top = $('chList').scrollTop; $('chList').innerHTML = songRows($('chSearch').value, 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.'); $('chList').scrollTop = top;
