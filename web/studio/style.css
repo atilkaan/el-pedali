@@ -403,3 +403,6 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 #chList .slr{border-bottom:1px solid var(--line)}#chList button[data-id]{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 6px 6px 12px;background:none;border:0;border-radius:0;text-align:left;font-size:16px}
 #chList b{flex:1;font-weight:600}#chList small{color:var(--dim);font-size:13px;text-align:right}#chList .cur{background:#33291a}#chList .cur b{color:#ffd23f}#chList p{padding:0 12px}
 .star{font-weight:400;font-family:system-ui,'Segoe UI Symbol',sans-serif}
+/* own audio file of a song */
+.pnl[hidden]{display:none}.orfile{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}.orfile button{min-height:44px}
+body.orplay [data-go=orig]:not(.sel)::after{content:' ♪ çalıyor';color:var(--ok);font-size:13px}
