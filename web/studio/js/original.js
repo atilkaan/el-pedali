@@ -27,7 +27,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   const shownSongs = () => sets.apply(songs(), s => s.k);
   function list() {
     const q = fold($('orSearch').value), all = shownSongs().filter(s => !q || fold(s.title + ' ' + s.artist).includes(q));
-    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return `<div class="orrow${on ? ' sel' : ''}"><button data-k="${esc(s.k)}"><i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i><b>${esc(s.title)}</b><small>${songFiles.has(s.k) ? '🎵 ' : ''}${ok ? esc(s.artist) : 'link ekle'}</small></button>${star(s.k, esc, s.title)}</div>`; }).join('') || '<p class="small">Bu listede şarkı yok.</p>';
+    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return `<div class="orrow${on ? ' sel' : ''}"><button data-k="${esc(s.k)}"><i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i><b>${esc(s.title)}</b><small>${songFiles.has(s.k) ? '🎵 ' : ''}${ok ? esc(s.artist) : 'link ekle'}</small></button>${star(s.k, esc, s.title)}</div>`; }).join('') || sets.emptyHtml(songs().length, q, esc, '');
   }
   function head() {
     const s = songs().find(x => x.k === sel); $('orTitle').textContent = s ? s.title : 'Şarkı seç';

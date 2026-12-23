@@ -88,7 +88,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   function listFill() {
     const q = fold($('chSearch').value), n = sets.numbered(), top = $('chList').scrollTop, items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]);
     if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
-    $('chList').innerHTML = items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || `<p class="small">${lib.length ? 'Bu listede şarkı yok.' : 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.'}</p>`;
+    $('chList').innerHTML = items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.');
     $('chList').scrollTop = top;
   }
   // scrolls only inside the list box, never the page
@@ -381,7 +381,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
   function stListFill() {
     const q = $('stSearch').value.trim().toLocaleLowerCase('tr'), n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((x, i) => ({ ...x, no: i + 1 })).filter(x => !q || (x.title + ' ' + (x.artist || '')).toLocaleLowerCase('tr').includes(q));
-    $('stItems').innerHTML = items.map(x => `<div class="slr${song && x.id === song.id ? ' cur' : ''}"><button data-id="${x.id}"><b>${n ? x.no + '. ' : ''}${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>${star(fold(x.title), esc, x.title)}</div>`).join('') || '<p class="small">Şarkı bulunamadı.</p>';
+    $('stItems').innerHTML = items.map(x => `<div class="slr${song && x.id === song.id ? ' cur' : ''}"><button data-id="${x.id}"><b>${n ? x.no + '. ' : ''}${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>${star(fold(x.title), esc, x.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, 'Şarkı yok. Yukarıdan şarkı dosyanı içe aktar.');
   }
   $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
   $('stImp').onclick = () => $('chImpFile').click();
@@ -401,15 +401,16 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
       const j = JSON.parse(await f.text()), arr = Array.isArray(j) ? j : j.songs; if (!Array.isArray(arr)) throw new Error('biçim');
-      const have = new Set(lib.map(s => (s.title + '|' + (s.artist || '')).toLowerCase())); let add = 0, skip = 0;
+      const have = new Set(lib.map(s => (s.title + '|' + (s.artist || '')).toLowerCase())); let add = 0, skip = 0, bad = 0;
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; const k = (s.title + '|' + (s.artist || '')).toLowerCase(); if (have.has(k)) { skip++; continue; }
-        const { seq } = parseChart(s.text); if (!seq.length) { skip++; continue; } have.add(k);
+        const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
         lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}) });
       }
-      persist(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
+      $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0;
-      $('chImpMsg').textContent = `${add} şarkı eklendi${nl ? `, ${nl} liste eklendi` : ''}${skip ? `, ${skip} atlandı (aynı ad ya da akor yok)` : ''}.`; toast(`${add} şarkı eklendi`);
+      const msg = [add ? `${add} şarkı eklendi` : skip ? `Bu dosyadaki ${skip} şarkı zaten kayıtlı, hepsi listede` : 'Dosyada eklenecek şarkı yok', nl ? `${nl} liste eklendi` : '', add && skip ? `${skip} şarkı zaten kayıtlıydı` : '', bad ? `${bad} şarkıda akor bulunamadı` : ''].filter(Boolean).join(', ') + '.';
+      $('chImpMsg').textContent = $('stImpMsg').textContent = msg; toast(msg);
     } catch { $('chImpMsg').textContent = 'Dosya okunamadı (el-pedali .json dosyası olmalı).'; toast('İçe aktarılamadı'); }
   };
 

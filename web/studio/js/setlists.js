@@ -20,6 +20,11 @@ export const sets = {
     const ks = keys(d.active); if (!ks) return items; const at = new Map(ks.map((k, i) => [k, i]));
     return items.filter(x => at.has(keyOf(x))).sort((a, b) => at.get(keyOf(a)) - at.get(keyOf(b)));
   },
+  // shown instead of an empty list: says why it is empty and offers the way back to all songs
+  emptyHtml(total, q, esc, none) {
+    if (!total) return `<p class="small">${none}</p>`; const all = d.active === 'all', name = d.active === 'fav' ? 'Favoriler' : esc(get(d.active)?.name || '');
+    return `<div class="noset"><p>${q ? (all ? 'Aramana uyan şarkı yok.' : `“${name}” listesinde aramana uyan şarkı yok.`) : `“${name}” listesi seçili ve boş. ${total} şarkın duruyor.`}</p>${all ? '' : '<button data-allsongs>Tüm şarkıları göster</button>'}</div>`;
+  },
   numbered: () => !!get(d.active),
   export: () => ({ fav: d.fav, lists: d.lists }),
   // merge from an exported file: nothing on this device is removed
@@ -75,9 +80,10 @@ export function initSets({ $, esc, toast, songs }) {
   addEventListener('keydown', e => { if (!$('setDlg').hidden && e.key === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener('click', e => {
     const s = e.target.closest?.('[data-star]'); if (s) { toast(sets.toggleFav(s.dataset.star) ? '★ Favorilere eklendi' : 'Favorilerden çıkarıldı'); return; }
+    if (e.target.closest?.('[data-allsongs]')) { sets.setActive('all'); return; }
     if (e.target.closest?.('.setopen')) openDlg();
   });
   document.addEventListener('change', e => { if (e.target.matches?.('select.setsel')) { sets.setActive(e.target.value); dispatchEvent(new Event('elpedali-list-picked')); } });
-  addEventListener('elpedali-lists', () => { pickers(); draw(); }); pickers();
+  addEventListener('elpedali-lists', () => { pickers(); draw(); }); if (d.active !== 'all' && !cnt(keys(d.active) || [])) sets.setActive('all'); else pickers();
   return { refresh: () => { pickers(); draw(); } };
 }

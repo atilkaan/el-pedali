@@ -406,3 +406,4 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 /* own audio file of a song */
 .pnl[hidden]{display:none}.orfile{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}.orfile button{min-height:44px}
 body.orplay [data-go=orig]:not(.sel)::after{content:' ♪ çalıyor';color:var(--ok);font-size:13px}
+.noset{padding:18px 14px;text-align:center}.noset p{margin:0 0 12px;font-size:16px}.noset button{min-height:48px;background:var(--pedal);color:#160a02;font-weight:700}
