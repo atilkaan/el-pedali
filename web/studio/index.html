@@ -105,7 +105,7 @@
     </div>
 
     <div class="tab" id="t-chart">
-      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button></div>
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
       <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chNum"></span></small><b id="chNow"></b><em id="chNowL"></em></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
@@ -294,8 +294,29 @@
       <p class="small">El hareketi: Sol elinle <b>4 parmak</b> (başparmak içeride) göster = kayıt / döngü / overdub. Davul çalıyorsa döngü uzunluğu vuruşa oturtulur.</p>
     </div>
 
+    <div class="tab" id="t-kara">
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara" class="sel">🎤 Karaoke</button></div>
+      <div class="orcard krcard" id="krCard">
+        <button id="krAdd" class="io in"><b>🎵 Mp3 yükle</b><small>birden çok dosya seçebilirsin, şarkısını adından bulur</small></button><input type="file" id="krFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.lrc,.txt" hidden>
+        <div class="orinfo"><h3 id="krTitle">Şarkı seç</h3><p id="krArtist"></p>
+          <p id="krState" role="status"></p>
+          <button id="krGo" class="big2">🎤 Karaoke ekranını aç</button>
+          <div class="orbtn"><button id="krPlay">▶ Çal</button><button id="krSync">👆 Sözleri eşle</button></div>
+          <input type="range" id="krSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><div class="ortime"><span id="krNow">0:00</span><span id="krDur">0:00</span></div>
+          <label>Kayıttaki vokal <input type="range" id="krVox" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div>
+        <div class="orfile"><button id="krOne" hidden>Bu şarkıya mp3 ekle</button><button id="krDel" hidden>Mp3'ü kaldır</button></div>
+        <p id="krMsg" role="status" hidden></p>
+      </div>
+      <input type="text" id="krSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Karaoke şarkısı ara">
+      <div id="krList" class="songs"></div>
+      <div id="krWords">
+        <label>Sözler hepsi birden erken / geç geliyorsa <input type="range" id="krOff" min="-3" max="3" step="0.1" value="0"> <span id="krOffV">0</span></label>
+        <div id="krLines"></div><button id="krFrom" hidden></button>
+        <details><summary>Sözleri düzenle / yapıştır</summary><p class="small">Her satır ekranda bir satır olur. Tekrar eden nakaratı yeniden yaz. Zamanlı söz (LRC) yapıştırırsan eşleme hazır gelir.</p><textarea id="krText" rows="10" aria-label="Karaoke sözleri"></textarea></details>
+      </div>
+    </div>
     <div class="tab" id="t-orig">
-      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig" class="sel">🎧 Orijinal</button></div>
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig" class="sel">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
       <div class="orcard" id="orCard">
@@ -404,6 +425,13 @@
     <div id="setOut" class="songs"></div>
   </div>
   <div id="setMove" hidden><div><b id="setMoveN"></b><select id="setTo" aria-label="Hedef liste"></select><input type="text" id="setToName" placeholder="Yeni liste adı" maxlength="60" autocomplete="off" aria-label="Yeni liste adı"></div><div><button id="setCp">Kopyala</button><button id="setMv">Listeye taşı →</button></div></div>
+</div>
+<div id="krStage" role="dialog" aria-label="Karaoke ekranı" hidden>
+  <div class="krtop"><div><b id="krSTitle"></b><span id="krSArt"></span></div><button id="krSm" aria-label="Yazıyı küçült">A−</button><button id="krLg" aria-label="Yazıyı büyüt">A+</button><button class="xbtn" id="krX" aria-label="Kapat">✕</button></div>
+  <div id="krBig"><p id="krPrev"></p><div id="krHint"></div><p class="krc"><span id="krCur"></span></p><p id="krNext"></p><p id="krNext2"></p></div>
+  <button id="krTap" hidden>👆 SATIR BAŞLADI<small>dokun ya da Boşluk tuşu</small></button>
+  <div class="krbot"><button id="krUndo" hidden>↶ Geri al</button><button id="krDone" hidden>Bitir ve kaydet</button>
+    <div id="krCtl"><button id="krSPlay">▶ Çal</button><span id="krSNow">0:00</span><input type="range" id="krSSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="krSDur">0:00</span><label>Vokal <input type="range" id="krVox2" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div></div>
 </div>
 <div id="liveStage" hidden>
   <div class="stbar">

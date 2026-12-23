@@ -213,3 +213,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - v71: Favoriler listesi kalktı; yıldız artık şarkıyı "Seçtiklerim"e koyar. Seçilenler var olan ya da yeni bir listeye taşınır veya kopyalanır; listeler arasında da aynı şekilde aktarılır.
 - v72: Tüm şarkı listeleri aynı görünümde; şarkının altında hangi listelerde olduğu yazar. Seçilenler listeye aktarılınca da seçili kalır, "Seçilenleri temizle" ile boşaltılır. İçe/dışa aktarma düğmeleri belirginleşti.
 - v73: "Girişte boş metronom" ayarı yeniden çalışıyor (şarkı sayısı yazısıyla aynı kimliği paylaşıyordu).
+- v74: 🎤 Karaoke: kendi mp3 dosyan çalar, sözler tam ekranda satır satır akar; vokal kısılır, satır zamanları dokunarak ya da LRC ile verilir. 115 şarkının sanatçısı ve orijinal kayıt linki eklendi.

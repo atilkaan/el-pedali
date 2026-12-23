@@ -112,7 +112,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   let shown = false, picked = false;
   function sync() { const on = $('t-orig').classList.contains('sel'); if (on === shown) return; shown = on; if (!on) { if (!local) pause(); if (picked && sel && S.tab === 'chart') onLeave?.(sel); picked = false; return; } const c = current(), k = c && fold(c.title); if (!playing && k && k !== sel) choose(k, false); else head(); list(); $('orList').querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); $('orCard').scrollIntoView({ block: 'nearest' }); }
   new MutationObserver(sync).observe($('t-orig'), { attributes: true, attributeFilter: ['class'] }); sync();
-  addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); addEventListener('elpedali-lists', () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
+  addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); for (const n of ['elpedali-lists', 'elpedali-files']) addEventListener(n, () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
   addEventListener('keydown', e => { if (S.tab !== 'orig' || e.code !== 'Space' || e.target.matches?.('input,select,textarea')) return; e.preventDefault(); e.stopImmediatePropagation(); document.activeElement?.blur?.(); if (!e.repeat) toggle(); }, true);
   return { pause, songs };
 }

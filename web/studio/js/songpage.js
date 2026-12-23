@@ -8,10 +8,12 @@ import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
 import { sets, songRow, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
+import { karaData } from './karaoke.js';
 
 const LIB = 'elpedali-songs';
 const ARTIST = new Map(ORIGINALS.map(([t, a]) => [fold(t), a])), artistOf = s => s.artist || ARTIST.get(fold(s.title)) || '';
-const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch { return []; } };
+const fix = s => { if (s?.artist === 'Ferdi Tayfur' && fold(s.title) === 'bana sor') s.artist = 'Erol Evgin'; return s; }; // wrong name in an earlier song file
+const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(fix); } catch { return []; } };
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
@@ -388,7 +390,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);
   // ---------- library export / import (songs stay on this device; the file is only what you save) ----------
   $('chExport').onclick = () => {
-    const blob = new Blob([JSON.stringify({ app: 'el-pedali', songs: lib, setlists: sets.export() }, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+    const blob = new Blob([JSON.stringify({ app: 'el-pedali', songs: lib, setlists: sets.export(), karaoke: karaData.export() }, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'el-pedali-sarkilar.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   $('chImport').onclick = () => $('chImpFile').click();
@@ -396,14 +398,14 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
       const j = JSON.parse(await f.text()), arr = Array.isArray(j) ? j : j.songs; if (!Array.isArray(arr)) throw new Error('biçim');
-      const have = new Set(lib.map(s => (s.title + '|' + (s.artist || '')).toLowerCase())); let add = 0, skip = 0, bad = 0;
+      const have = new Set(lib.map(s => (s.title + '|' + artistOf(s)).toLowerCase())); let add = 0, skip = 0, bad = 0;
       for (const s of arr) {
-        if (!s || typeof s.text !== 'string' || !s.title) continue; const k = (s.title + '|' + (s.artist || '')).toLowerCase(); if (have.has(k)) { skip++; continue; }
+        if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
         lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}) });
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
-      const nl = j.setlists ? sets.merge(j.setlists) : 0;
+      const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);
       const msg = [add ? `${add} şarkı eklendi` : skip ? `Bu dosyadaki ${skip} şarkı zaten kayıtlı, hepsi listede` : 'Dosyada eklenecek şarkı yok', nl ? `${nl} liste eklendi` : '', add && skip ? `${skip} şarkı zaten kayıtlıydı` : '', bad ? `${bad} şarkıda akor bulunamadı` : ''].filter(Boolean).join(', ') + '.';
       $('chImpMsg').textContent = $('stImpMsg').textContent = msg; toast(msg);
     } catch { $('chImpMsg').textContent = 'Dosya okunamadı (el-pedali .json dosyası olmalı).'; toast('İçe aktarılamadı'); }
