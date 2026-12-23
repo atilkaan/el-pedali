@@ -7,8 +7,10 @@ import { Comp } from './comp.js';
 import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
 import { sets, star, fold } from './setlists.js';
+import { ORIGINALS } from './originals.js';
 
 const LIB = 'elpedali-songs';
+const ARTIST = new Map(ORIGINALS.map(([t, a]) => [fold(t), a])), artistOf = s => s.artist || ARTIST.get(fold(s.title)) || '';
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch { return []; } };
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
@@ -80,8 +82,23 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     const l = sets.apply(lib, s => fold(s.title)), n = sets.numbered(), opt = (s, t) => `<option value="${s.id}">${t}${esc(s.title)}${s.artist ? ' – ' + esc(s.artist) : ''}</option>`, inL = !song || l.includes(song);
     $('chSong').innerHTML = (inL || !lib.includes(song) ? '' : opt(song, '(listede değil) ')) + l.map((s, i) => opt(s, (n ? i + 1 + '. ' : '') + (sets.isFav(fold(s.title)) ? '★ ' : ''))).join('') || `<option value="">${lib.length ? '(bu listede şarkı yok)' : '(şarkı yok — aşağıdan ekle)'}</option>`;
     $('chStar').innerHTML = song ? star(fold(song.title), esc, song.title) : '';
-    $('chSong').value = S.chart.id;
+    $('chSong').value = S.chart.id; listFill();
   }
+  // all songs (or the active list) with a star each
+  function listFill() {
+    const q = fold($('chSearch').value), n = sets.numbered(), top = $('chList').scrollTop, items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]);
+    if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
+    $('chList').innerHTML = items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || `<p class="small">${lib.length ? 'Bu listede şarkı yok.' : 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.'}</p>`;
+    $('chList').scrollTop = top;
+  }
+  // scrolls only inside the list box, never the page
+  function listSee() { const c = $('chList').querySelector('.cur'), b = $('chList'); if (!c) return; const y = c.offsetTop - b.offsetTop; if (y < b.scrollTop || y + c.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = y - b.clientHeight / 2 + c.offsetHeight / 2; }
+  function listPanel(on) { S.chart.list = on; $('chListBox').hidden = !on; $('chPnl').setAttribute('aria-expanded', on); if (on) listSee(); }
+  $('chPnl').onclick = () => { listPanel($('chListBox').hidden); save(); };
+  $('chSearch').oninput = () => { listFill(); $('chList').scrollTop = 0; };
+  $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (b && b.dataset.id !== song?.id) open(b.dataset.id); };
+  new MutationObserver(() => { if ($('t-chart').classList.contains('sel')) listSee(); }).observe($('t-chart'), { attributes: true, attributeFilter: ['class'] });
+  listPanel(S.chart.list !== false);
   function addSong(title, artist, text, keyIn) {
     if (/<pre[\s>]/i.test(text)) { const d = new DOMParser().parseFromString(text, 'text/html'); text = (d.querySelector('pre.chords,pre') || d.body).innerText || d.body.textContent; }
     const { seq } = parseChart(text); if (!seq.length) { toast('Akor bulunamadı'); return null; }
@@ -90,7 +107,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     lib.push(s); persist(); return s;
   }
   function open(id) {
-    song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); renderLib();
+    song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); renderLib(); listSee();
     $('chMain').hidden = !song; if (!song) return;
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();

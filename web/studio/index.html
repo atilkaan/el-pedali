@@ -105,7 +105,8 @@
     <div class="tab" id="t-chart">
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
-      <div class="songrow"><select id="chSong" aria-label="Şarkı seç"></select><span id="chStar"></span></div>
+      <div class="songrow"><button class="pnl" id="chPnl" aria-controls="chListBox" aria-expanded="true" aria-label="Şarkı listesini aç / kapat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 8.5v7"/></svg></button><select id="chSong" aria-label="Şarkı seç"></select><span id="chStar"></span></div>
+      <div id="chListBox"><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList"></div></div>
       <details id="chAddBox">
         <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
@@ -295,11 +296,11 @@
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig" class="sel">🎧 Orijinal</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="orcard" id="orCard">
-        <div class="orinfo"><div class="orhead"><img src="icon.svg" alt="El Pedalı" width="96" height="96"><div><h3 id="orTitle">Şarkı seç</h3><p id="orArtist"></p></div></div>
+        <div class="orinfo"><div class="orhead"><img src="icon.svg" alt="El Pedalı" width="96" height="96"><div><h3 id="orTitle">Şarkı seç</h3><p id="orArtist"></p></div><button class="pnl" id="orPnl" aria-controls="orFoot" aria-expanded="false" aria-label="YouTube penceresini aç / kapat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 8.5v7"/></svg></button></div>
           <div class="orbtn"><button id="orPrev" aria-label="Önceki şarkı">⏮</button><button id="orPlay">▶ Çal</button><button id="orNext" aria-label="Sonraki şarkı">⏭</button></div>
           <input type="range" id="orSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><div class="ortime"><span id="orNow">0:00</span><span id="orDur">0:00</span></div></div>
         <p id="orMsg" role="status" hidden></p>
-        <div class="orfoot"><div class="orvid"><div id="orPlayer"><span>YouTube oynatıcı</span></div></div>
+        <div class="orfoot" id="orFoot" hidden><div class="orvid"><div id="orPlayer"><span>YouTube oynatıcı</span></div></div>
           <div class="orlink"><input type="text" id="orLink" inputmode="url" autocomplete="off" aria-label="YouTube linki"><button id="orSave">Linki değiştir</button><button id="orReset" hidden>Eskisine dön</button></div>
         </div>
       </div>

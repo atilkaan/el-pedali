@@ -396,3 +396,10 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 .orinfo{flex:1 1 100%}.orfoot{flex-basis:100%;display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.orfoot .orlink{flex:1;flex-direction:column}.orfoot .orlink input{flex:none;width:100%}
 .star,.star.on,.star[aria-pressed=true]{background:none!important;border:0!important}#stItems button[data-id]{justify-content:center}
 .orhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.orhead img{flex:none;width:96px;height:96px;border-radius:18px}.orhead>div{min-width:0}
+/* panel toggles (sidebar-style icon) and the song list of the chord page */
+.pnl{flex:none;width:48px;min-height:48px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--dim)}.pnl[aria-expanded=true]{color:var(--pedal)}.orhead .pnl{margin-left:auto;align-self:flex-start}
+.orfoot[hidden],#chListBox[hidden]{display:none}
+#chListBox{margin-bottom:14px}#chList{height:min(44vh,400px);overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+#chList .slr{border-bottom:1px solid var(--line)}#chList button[data-id]{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 6px 6px 12px;background:none;border:0;border-radius:0;text-align:left;font-size:16px}
+#chList b{flex:1;font-weight:600}#chList small{color:var(--dim);font-size:13px;text-align:right}#chList .cur{background:#33291a}#chList .cur b{color:#ffd23f}#chList p{padding:0 12px}
+.star{font-weight:400;font-family:system-ui,'Segoe UI Symbol',sans-serif}

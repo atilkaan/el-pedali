@@ -11,6 +11,8 @@ const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 6
 export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }) {
   const base = new Map(ORIGINALS.map(([title, artist, ...ids]) => [fold(title), { title, artist, ids }]));
   let own = {}; try { own = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
+  const isOpen = () => !$('orFoot').hidden, live = () => $('t-orig').classList.contains('sel') && isOpen();
+  function panel(on) { $('orFoot').hidden = !on; $('orPnl').setAttribute('aria-expanded', on); if (!on) pause(); }
   let sel = null, tries = [], player = null, ready = false, apiP = null, playing = false, wantPlay = false, dragging = false, failed = false;
   const idsOf = k => own[k] ? [own[k]] : base.get(k)?.ids || [];
   // every song of the library plus the built-in list, alphabetical
@@ -42,24 +44,25 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   }
   function load(id) { if (wantPlay) player.loadVideoById(id); else player.cueVideoById(id); }
   async function choose(k, play) {
-    sel = k; S.orSel = k; tries = [...idsOf(k)]; failed = false; wantPlay = play; playing = false; say(''); head(); paint(); time(0, 0);
-    if (!tries.length) { player && ready && player.stopVideo(); say('Bu şarkının linki yok. YouTube linkini yukarıya yapıştır.'); $('orLink').focus({ preventScroll: true }); return; }
+    if (play) panel(true); sel = k; S.orSel = k; tries = [...idsOf(k)]; failed = false; wantPlay = play; playing = false; say(''); head(); paint(); time(0, 0);
+    if (!tries.length) { player && ready && player.stopVideo(); say('Bu şarkının linki yok. YouTube linkini aşağıya yapıştır.'); panel(true); $('orLink').focus({ preventScroll: true }); return; }
     if (!play && !player) return;
     try { await api(); } catch { say('YouTube açılamadı. İnternet bağlantını kontrol edip tekrar dene.'); return; }
     if (sel !== k) return;
     if (player) { if (ready) load(tries[0]); return; }
     player = new YT.Player('orPlayer', { width: 200, height: 200, videoId: tries[0], playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
-      onReady: () => { ready = true; const open = $('t-orig').classList.contains('sel'); if (!open) wantPlay = false; load(tries[0]); },
-      onStateChange: e => { const p = e.data === 1 || e.data === 3; if (p && !$('t-orig').classList.contains('sel')) { player.pauseVideo(); return; } if (p !== playing) { playing = p; if (p) onPlay?.(); paint(); } if (e.data === 1) say(''); },
+      onReady: () => { ready = true; if (!live()) wantPlay = false; load(tries[0]); },
+      onStateChange: e => { const p = e.data === 1 || e.data === 3; if (p && !live()) { player.pauseVideo(); return; } if (p !== playing) { playing = p; if (p) onPlay?.(); paint(); } if (e.data === 1) say(''); },
       onError: () => next() } });
   }
   function time(a, b) { $('orNow').textContent = mmss(a); $('orDur').textContent = mmss(b); if (!dragging) $('orSeek').value = b ? a / b * 1000 : 0; }
   const pause = () => { wantPlay = false; if (ready) player.pauseVideo(); };
-  function toggle() { if (!sel) { const l = shownSongs(); if (l[0]) choose(l[0].k, true); return; } if (!player || !ready || failed) { choose(sel, true); return; } if (playing) pause(); else { wantPlay = true; player.playVideo(); } }
+  function toggle() { if (!sel) { const l = shownSongs(); if (l[0]) choose(l[0].k, true); return; } if (!player || !ready || failed) { choose(sel, true); return; } if (playing) pause(); else { panel(true); wantPlay = true; player.playVideo(); } }
   const step = d => { const l = shownSongs().filter(s => idsOf(s.k).length), i = l.findIndex(s => s.k === sel); if (l.length) choose(l[i < 0 ? 0 : (i + d + l.length) % l.length].k, true); };
   setInterval(() => { if (ready && playing) time(player.getCurrentTime?.() || 0, player.getDuration?.() || 0); }, 400);
 
-  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; picked = true; if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && ready && !failed && tries.length) { wantPlay = true; player.playVideo(); } else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
+  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; picked = true; if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && ready && !failed && tries.length) { panel(true); wantPlay = true; player.playVideo(); } else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
+  $('orPnl').onclick = () => { const was = playing; panel(!isOpen()); if (was) toast('Pencere kapandı, kayıt durdu'); };
   $('orPlay').onclick = toggle; $('orPrev').onclick = () => step(-1); $('orNext').onclick = () => step(1);
   $('orSearch').oninput = list;
   $('orSeek').oninput = () => { dragging = true; if (ready) $('orNow').textContent = mmss($('orSeek').value / 1000 * player.getDuration()); };
