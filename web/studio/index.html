@@ -301,6 +301,7 @@
         <div class="orinfo"><h3 id="krTitle">Şarkı seç</h3><p id="krArtist"></p>
           <div class="krsrc" id="krSrc" role="group" aria-label="Müzik kaynağı"><button data-src="mp3">🎵 Mp3</button><button data-src="mid">🎹 MIDI</button><button data-src="yt">▶ YouTube</button></div>
           <p id="krState" role="status"></p>
+          <button id="krFind" hidden>🌐 Sözleri internetten bul</button><p id="krNet" role="status" hidden></p><div id="krRes" hidden></div>
           <button id="krGo" class="big2">🎤 Karaoke ekranını aç</button>
           <div class="orbtn"><button id="krPlay">▶ Çal</button><button id="krSync">👆 Sözleri eşle</button></div>
           <div id="krSeekBox"><input type="range" id="krSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><div class="ortime"><span id="krNow">0:00</span><span id="krDur">0:00</span></div></div>
@@ -308,7 +309,7 @@
           <div id="krTrRow" class="krrow"><label><input type="checkbox" id="krCh"> Akorları göster</label><span>Akor tonu</span><button id="krTrDn" aria-label="Akorları yarım ses indir">−</button><b id="krTr">0</b><button id="krTrUp" aria-label="Akorları yarım ses çıkar">+</button></div>
           <div id="krMid" hidden><div class="krrow"><span>MIDI tonu</span><button id="krMtDn" aria-label="Müziği yarım ses indir">−</button><b id="krMt">0</b><button id="krMtUp" aria-label="Müziği yarım ses çıkar">+</button></div>
             <p class="small">Çalgılar: susturmak istediğine dokun.</p><div id="krChs"></div><button id="krLyr" hidden>MIDI'deki sözleri kullan</button></div>
-          <div id="krYtBox" hidden><p class="small">Vokalsiz söylemek için şarkının karaoke kaydını bul, linkini yapıştır.</p><div class="orlink"><input type="text" id="krYtIn" inputmode="url" autocomplete="off" placeholder="YouTube linkini yapıştır" aria-label="Karaoke için YouTube linki"><button id="krYtSave">Kaydet</button><button id="krYtReset" hidden>Eskisine dön</button></div><a id="krYtFind" target="_blank" rel="noopener">🔎 YouTube'da karaokesini ara</a></div></div>
+          <div id="krYtBox" hidden><p class="small" id="krYtNote"></p><button id="krYtAlt">🎧 Orijinal kaydı kullan</button><div class="orlink"><input type="text" id="krYtIn" inputmode="url" autocomplete="off" placeholder="YouTube linkini yapıştır" aria-label="Karaoke için YouTube linki"><button id="krYtSave">Kaydet</button><button id="krYtReset" hidden>Eskisine dön</button></div><a id="krYtFind" target="_blank" rel="noopener">🔎 YouTube'da karaokesini ara</a></div></div>
         <div class="orfile" id="krFiles" hidden><button id="krOne">Mp3'ü değiştir</button><button id="krDel">Dosyayı kaldır</button></div>
         <p id="krMsg" role="status" hidden></p>
       </div>
@@ -316,7 +317,7 @@
       <div id="krList" class="songs"></div>
       <div id="krWords">
         <label>Sözler hepsi birden erken / geç geliyorsa <input type="range" id="krOff" min="-15" max="15" step="0.1" value="0"> <span id="krOffV">0</span></label>
-        <div id="krLines"></div><button id="krFrom" hidden></button>
+        <div id="krLines"></div><button id="krFrom" hidden></button><button id="krOwn" hidden>↩ Şarkı listemdeki akorlu sözlere dön</button><button id="krFind2">🌐 İnternette başka söz ara</button>
         <details><summary>Sözleri düzenle / yapıştır</summary><p class="small">Akorları sözün üst satırına yaz. Her söz satırı ekranda bir satır olur, tekrar eden nakaratı yeniden yaz. Zamanlı söz (LRC) yapıştırırsan eşleme hazır gelir.</p><textarea id="krText" rows="10" aria-label="Karaoke sözleri"></textarea></details>
       </div>
     </div>

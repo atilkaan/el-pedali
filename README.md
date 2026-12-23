@@ -215,3 +215,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - v73: "Girişte boş metronom" ayarı yeniden çalışıyor (şarkı sayısı yazısıyla aynı kimliği paylaşıyordu).
 - v74: 🎤 Karaoke: kendi mp3 dosyan çalar, sözler tam ekranda satır satır akar; vokal kısılır, satır zamanları dokunarak ya da LRC ile verilir. 115 şarkının sanatçısı ve orijinal kayıt linki eklendi.
 - v75: Karaoke ekranında akorlar sözün üstünde görünür. Müzik kaynağı seçilir: mp3, MIDI (.mid/.kar; çalgılar tek tek susturulur, ton değişir, içindeki sözler ve akorlar okunur) ya da YouTube. MIDI çalgı sesleri: FluidR3_GM (CC BY 3.0), github.com/gleitz/midi-js-soundfonts.
+- v76: 198 şarkıya YouTube karaoke kaydı eklendi (karaokede önce o çalar, istenirse orijinale geçilir). Yüklenen mp3/MIDI'lerin sözleri LRCLIB'den (lrclib.net) kendiliğinden bulunur, mp3 süresi tutuyorsa satır zamanlarıyla gelir.
