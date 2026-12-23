@@ -447,7 +447,7 @@ export function initPerform(ctx) {
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
   const orig = initOriginal({ S, $, esc, toast, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { kara?.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); }, onLeave: k => songPage.openKey(k) });
-  const kara = initKaraoke({ S, save, $, esc, toast, songs: orig.songs, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { orig.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
+  const kara = initKaraoke({ S, save, $, esc, toast, songs: orig.songs, ids: orig.ids, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { orig.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
   const setsUI = initSets({ $, esc, toast, songs: orig.songs }); addEventListener('elpedali-lib', () => setsUI.refresh());
   return { get synth() { return synth; }, get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }

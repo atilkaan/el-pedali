@@ -1,20 +1,41 @@
-// "Karaoke" view: plays the user's own audio file with the vocal turned down and shows the lyrics line by line, full screen.
+// "Karaoke" view: shows the lyrics (with chords) line by line, full screen, over the user's own audio file, a MIDI file or a YouTube recording.
 // Files stay in this browser (songFiles); line times and own lyrics in localStorage, they travel in the song export file.
 import { songRow, fold } from './setlists.js';
 import { songFiles, matchSong } from './songfiles.js';
-import { parseChart } from './chart.js';
-const KEY = 'elpedali-kara'; // { key: { title?, artist?, text?, t: [seconds | null], off } }
+import { parseChart, transposeSym, preferFlats } from './chart.js';
+import { ytApi, ytId } from './original.js';
+import { parseMidi, renderMidi, midiChords } from './midifile.js';
+const KEY = 'elpedali-kara'; // { key: { title?, artist?, text?, src?, yt?, tr?, mtr?, mute?, t / ty / tm: [seconds | null], off / offy / offm } }: t = own audio, y = YouTube, m = MIDI
 let K = {}; try { K = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
 let onFail = () => {};
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(K)); return true; } catch { onFail(); return false; } };
+const TK = { mp3: 't', yt: 'ty', mid: 'tm' }, OK = { mp3: 'off', yt: 'offy', mid: 'offm' };
 export const karaData = {
   export: () => K,
-  merge(j) { if (!j || typeof j !== 'object' || Array.isArray(j)) return; for (const [k, v] of Object.entries(j)) if (v && typeof v === 'object' && !K[k]) K[k] = { ...(v.title ? { title: String(v.title) } : {}), ...(v.artist ? { artist: String(v.artist) } : {}), ...(typeof v.text === 'string' ? { text: v.text } : {}), t: Array.isArray(v.t) ? v.t.map(x => Number.isFinite(x) ? x : null) : [], off: +v.off || 0 }; store(); dispatchEvent(new Event('elpedali-lib')); },
+  merge(j) {
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return;
+    for (const [k, v] of Object.entries(j)) if (v && typeof v === 'object' && !K[k]) {
+      const o = K[k] = {}; for (const x of ['title', 'artist', 'text']) if (typeof v[x] === 'string') o[x] = v[x]; for (const x of Object.values(TK)) if (Array.isArray(v[x])) o[x] = v[x].map(y => Number.isFinite(y) ? y : null);
+      for (const x of [...Object.values(OK), 'tr', 'mtr']) if (Number.isFinite(v[x])) o[x] = v[x]; if (TK[v.src]) o.src = v.src; if (v.yt && ytId(v.yt)) o.yt = ytId(v.yt); if (Array.isArray(v.mute)) o.mute = v.mute.filter(Number.isInteger);
+    }
+    store(); dispatchEvent(new Event('elpedali-lib'));
+  },
 };
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const split = t => String(t || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-// sung lines of a chord sheet: no chords, tabs, section names or capo notes
-export const sungLines = text => parseChart(text).rows.map(r => (r.lyric || '').replace(/\s+/g, ' ').trim()).filter(l => /\p{L}{2}/u.test(l) && !/^\[|\|.*-{2}|^\(?\s*kapo/i.test(l));
+const clean = l => l.replace(/\s+/g, ' ').trim(), isSung = l => /\p{L}{2}/u.test(l) && !/^\[|\|.*-{2}|^\(?\s*kapo/i.test(l);
+// chord sheet → [{ text, chords: [{ col, sym }], pre: [chords played before the line] }] (.post = chords after the last line)
+export function songLines(text, all) {
+  const out = []; let pre = [];
+  for (const r of parseChart(text || '').rows) {
+    const raw = r.lyric || '', x = clean(raw); if (!x || !(all || isSung(x))) { if (r.chords.length) pre.push(...r.chords.map(c => c.sym)); continue; }
+    out.push({ text: x, pre, chords: r.chords.map(c => ({ sym: c.sym, col: Math.min(x.length, raw.slice(0, c.col).replace(/\s+/g, ' ').trimStart().length + Math.max(0, c.col - raw.length)) })) }); pre = [];
+  }
+  out.post = pre; return out;
+}
+const withChords = l => l.some(x => x.chords.length || x.pre.length);
+// own words without chords take them from the same line of the song's chord sheet
+function borrow(l, sheet) { let j = 0; for (const x of l) { const f = fold(x.text); let i = sheet.findIndex((y, n) => n >= j && fold(y.text) === f); if (i < 0) i = sheet.findIndex(y => fold(y.text) === f); if (i < 0) continue; x.chords = sheet[i].chords.map(c => ({ ...c })); x.pre = i === j ? sheet[i].pre : []; j = i + 1; } if (j === sheet.length) l.post = sheet.post; return l; }
+const chartText = l => { const row = a => { let s = ''; for (const c of a) s = s.padEnd(s ? Math.max(c.col, s.length + 1) : c.col) + c.sym; return s; }, pre = p => p.length ? p.join('  ') + '\n\n' : ''; return l.map(x => pre(x.pre) + (x.chords.length ? row(x.chords) + '\n' : '') + x.text).join('\n') + (l.post?.length ? '\n\n' + l.post.join('  ') : ''); };
 // "[01:23.45] text" lines, or null when the text has no time marks
 export function parseLrc(s) {
   const out = []; let off = 0;
@@ -36,118 +57,179 @@ export function lineTimes(lines, t, dur) {
   return r;
 }
 
-export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, onPlay }) {
-  onFail = () => toast('Kaydedilemedi'); S.kr = { vox: 0, size: 1, ...S.kr };
-  const au = new Audio(); let sel = null, url = '', playing = false, dragging = false, stage = false, sync = -1, lines = [], times = [], shown = -2, raf = 0, want = false, back = null;
+export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, onPlay }) {
+  onFail = () => toast('Kaydedilemedi'); S.kr = { vox: 0, size: 1, chords: true, ...S.kr };
+  const au = new Audio(); let sel = null, src = 'mp3', url = '', playing = false, dragging = false, stage = false, sync = -1, lines = [], times = [], shown = -2, raf = 0, want = false, back = null, load = 0, mid = null, tl = [], fromMidi = false;
   // ---------- vocal down: what is equal left and right (mostly the voice) is cancelled, the bass is kept ----------
-  let ac = null, dry, wet, mid, side, mono = false, quiet = 0;
+  let ac = null, dry, wet, mc, side, mono = false, quiet = 0;
   function graph() {
     if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au), g = v => { const x = ac.createGain(); x.gain.value = v; return x; }, sp = ac.createChannelSplitter(2), st = g(1), L = g(1), R = g(-1), l2 = g(0.5), r2 = g(0.5), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter();
-    st.channelCount = 2; st.channelCountMode = 'explicit'; hp.type = 'highpass'; lp.type = 'lowpass'; hp.frequency.value = lp.frequency.value = 140; dry = g(1); wet = g(0); mid = ac.createAnalyser(); side = ac.createAnalyser(); mid.fftSize = side.fftSize = 2048;
-    src.connect(dry).connect(ac.destination); src.connect(st).connect(sp); sp.connect(L, 0); sp.connect(R, 1); sp.connect(l2, 0); sp.connect(r2, 1); for (const x of [L, R]) { x.connect(hp); x.connect(side); } for (const x of [l2, r2]) { x.connect(lp); x.connect(mid); } hp.connect(wet); lp.connect(wet); wet.connect(ac.destination); vox();
+    st.channelCount = 2; st.channelCountMode = 'explicit'; hp.type = 'highpass'; lp.type = 'lowpass'; hp.frequency.value = lp.frequency.value = 140; dry = g(1); wet = g(0); mc = ac.createAnalyser(); side = ac.createAnalyser(); mc.fftSize = side.fftSize = 2048;
+    src.connect(dry).connect(ac.destination); src.connect(st).connect(sp); sp.connect(L, 0); sp.connect(R, 1); sp.connect(l2, 0); sp.connect(r2, 1); for (const x of [L, R]) { x.connect(hp); x.connect(side); } for (const x of [l2, r2]) { x.connect(lp); x.connect(mc); } hp.connect(wet); lp.connect(wet); wet.connect(ac.destination); vox();
   }
-  function vox() { $('krVox').value = $('krVox2').value = S.kr.vox; if (!ac) return; const v = mono ? 1 : S.kr.vox / 100, t = ac.currentTime; dry.gain.setTargetAtTime(v, t, 0.04); wet.gain.setTargetAtTime((1 - v) * 1.1, t, 0.04); }
+  function vox() { $('krVox').value = $('krVox2').value = S.kr.vox; if (!ac) return; const v = mono || src !== 'mp3' ? 1 : S.kr.vox / 100, t = ac.currentTime; dry.gain.setTargetAtTime(v, t, 0.04); wet.gain.setTargetAtTime((1 - v) * 1.1, t, 0.04); }
   vox();
   const rms = a => { const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; return Math.sqrt(s / b.length); };
   function monoCheck() { // a one-channel recording would go silent: then the vocal is left as it is
-    if (!ac || mono || !playing) return; const m = rms(mid); if (m < 0.01) return; if (rms(side) > m * 0.02) { quiet = -1e9; return; }
+    if (!ac || mono || !playing || src !== 'mp3') return; const m = rms(mc); if (m < 0.01) return; if (rms(side) > m * 0.02) { quiet = -1e9; return; }
     if (++quiet > 5) { mono = true; vox(); say('Bu dosya tek kanallı (mono) kaydedilmiş, vokal kısılamıyor. Stereo bir mp3 ile kısılır.'); }
   }
   // ---------- songs ----------
-  const say = t => { $('krMsg').textContent = t; $('krMsg').hidden = !t; };
+  const say = t => { $('krMsg').textContent = t; $('krMsg').hidden = !t; }, mk = k => 'mid:' + k;
   const all = () => { const m = new Map(songs().map(s => [s.k, s])); for (const [k, v] of Object.entries(K)) if (v.title && !m.has(k)) m.set(k, { k, title: v.title, artist: v.artist || '' }); return m; };
-  const textOf = k => K[k]?.text ?? sungLines(lib().find(s => fold(s.title) === k)?.text || '').join('\n');
-  const ent = () => K[sel] ||= { t: [], off: 0 };
-  const marks = k => (K[k]?.t || []).filter(Number.isFinite).length;
+  const song = k => lib().find(s => fold(s.title) === k), ytIds = k => K[k]?.yt ? [K[k].yt] : ids(k);
+  const has = (k, s) => s === 'mp3' ? songFiles.has(k) : s === 'mid' ? songFiles.has(mk(k)) : ytIds(k).length > 0;
+  const srcOf = k => { const s = K[k]?.src; return s && has(k, s) ? s : ['mp3', 'mid', 'yt'].find(x => has(k, x)) || 'mp3'; };
+  function linesOf(k) { const s = song(k), sheet = s ? songLines(s.text) : null; if (K[k]?.text == null) return sheet || Object.assign([], { post: [] }); const l = songLines(K[k].text, true); return sheet && !withChords(l) ? borrow(l, sheet) : l; }
+  const ent = () => K[sel] ||= {}, marksOf = (k, s) => K[k]?.[TK[s]] || [], num = a => a.filter(Number.isFinite).length;
+  // no own times for this source: those of the other recording of the song are a better start than an estimate
+  const other = s => s === 'mp3' ? 'yt' : s === 'yt' ? 'mp3' : null;
   function list() {
-    const q = fold($('krSearch').value), a = [...all().values()].filter(s => q ? fold(s.title + ' ' + s.artist).includes(q) : songFiles.has(s.k)).sort((x, y) => songFiles.has(y.k) - songFiles.has(x.k) || x.title.localeCompare(y.title, 'tr'));
-    $('krList').innerHTML = a.map(s => { const f = songFiles.has(s.k), n = split(textOf(s.k)).length, m = marks(s.k); return songRow(esc, { ...s, attr: `data-k="${esc(s.k)}"`, lead: `<i>${f ? '🎤' : '＋'}</i>`, cur: s.k === sel, artist: !f ? 'mp3 ekle' : !n ? 'söz ekle' : m >= n ? '✓ eşlendi' : m ? `${m}/${n} satır` : 'eşlenmedi' }); }).join('') || `<p class="small">${q ? 'Aramana uyan şarkı yok.' : 'Henüz karaoke şarkın yok. Yukarıdan mp3 yükle ya da şarkı ara.'}</p>`;
+    const q = fold($('krSearch').value), f = s => has(s.k, 'mp3') || has(s.k, 'mid'), a = [...all().values()].filter(s => !q || fold(s.title + ' ' + s.artist).includes(q)).sort((x, y) => f(y) - f(x) || x.title.localeCompare(y.title, 'tr'));
+    $('krList').innerHTML = a.map(s => { const o = srcOf(s.k), h = has(s.k, o), m = num(marksOf(s.k, o)); return songRow(esc, { ...s, attr: `data-k="${esc(s.k)}"`, lead: `<i>${!h ? '＋' : o === 'mp3' ? '🎵' : o === 'mid' ? '🎹' : '▶'}</i>`, cur: s.k === sel, artist: !h ? 'kaynak ekle' : (m ? '✓ ' : '') + s.artist }); }).join('') || '<p class="small">Aramana uyan şarkı yok.</p>';
   }
-  function calc() { lines = sel ? split(textOf(sel)) : []; const e = K[sel]; times = lineTimes(lines, e?.t, au.duration || 0).map(x => Math.max(0, x + (e?.off || 0))); shown = -2; }
+  // MIDI lyrics that match the lines shown give their times
+  function midiTimes() { const ly = mid?.lyrics || [], w = s => fold(s).split(' ').filter(Boolean), out = lines.map(() => null); let j = 0, n = 0; if (!ly.length) return out; lines.forEach((l, i) => { const a = w(l.text); for (let q = j; q < Math.min(ly.length, j + 4); q++) { const b = w(ly[q].text), c = a.filter(x => b.includes(x)).length; if (c / Math.max(a.length, b.length) >= 0.6) { out[i] = ly[q].t; j = q + 1; n++; break; } } }); return n >= lines.length / 2 ? out : lines.map(() => null); }
+  function calc() {
+    lines = sel ? linesOf(sel) : []; const e = K[sel] || {}, texts = lines.map(l => l.text); let m = marksOf(sel, src), off = e[OK[src]] || 0; times.auto = false;
+    if (!num(m)) { if (src === 'mid') m = midiTimes(); else if (num(marksOf(sel, other(src)))) { m = marksOf(sel, other(src)); off += e[OK[other(src)]] || 0; } }
+    const auto = !num(marksOf(sel, src)) && num(m) > 0; times = lineTimes(texts, m, dur()).map(x => Math.max(0, x + off)); times.auto = auto; times.m = m; shown = -2; syl(); fromMidi = false;
+    if (src === 'mid' && tl.length && lines.length && !withChords(lines)) { // no chord sheet: chords found in the notes
+      fromMidi = true; let last = null, q = 0; lines.forEach((l, i) => { l.pre = []; l.chords = []; const a = times[i] - 0.3, z = i + 1 < lines.length ? times[i + 1] - 0.3 : 1e9; while (q < tl.length && tl[q][0] < a) { last = tl[q][1]; if (i || tl[q][0] >= 0) l.pre.push(last); q++; } if (l.pre.length) l.pre = l.pre.slice(-8); while (q < tl.length && tl[q][0] < z && tl[q][0] <= endOf(i) + 0.3) { l.chords.push({ col: Math.round(posAt(i, tl[q][0])), sym: tl[q][1] }); last = tl[q++][1]; } if (last && !(l.chords[0]?.col < 3)) l.chords.unshift({ col: 0, sym: l.pre.at(-1) || last }); });
+    }
+  }
+  function syl() { if (src !== 'mid' || !mid) return; const e = K[sel] || {}, d = e.offm || 0; let j = 0; lines.forEach((l, i) => { const q = mid.lyrics.findIndex((y, n) => n >= j && clean(y.text) === l.text); if (q < 0) return; j = q + 1; if (Math.abs(mid.lyrics[q].t + d - times[i]) < 0.6) l.syl = mid.lyrics[q].syl.map(([c, t]) => [c, t + d]); }); }
+  const disp = c => { const s = song(sel), e = K[sel] || {}, n = (fromMidi || !s ? 0 : s.shift - s.capo) + (e.tr || 0) + (src === 'mid' ? e.mtr || 0 : 0), key = s?.key || lines.find(l => l.chords.length)?.chords[0].sym || 'C'; return transposeSym(c, n, s?.flats === 'b' || (s?.flats !== '#' && preferFlats(transposeSym(key, n)))); };
+  const semi = v => v > 0 ? '+' + v : v < 0 ? '−' + -v : '0';
   function head() {
-    const s = all().get(sel), f = songFiles.has(sel), n = lines.length, m = marks(sel);
-    $('krTitle').textContent = s ? s.title : 'Şarkı seç'; $('krArtist').textContent = s?.artist || ''; $('krGo').disabled = !f || !n; $('krSync').disabled = !f || !n; $('krPlay').disabled = !f;
-    $('krState').textContent = !s ? 'Mp3 yükle ya da listeden bir şarkı seç.' : !f ? 'Bu şarkının mp3 dosyası yok.' : !n ? 'Sözleri yok: aşağıdaki kutuya yapıştır.' : m >= n ? '✓ Sözler müzikle eşlendi.' : m ? `${n} satırın ${m} tanesi eşlendi, kalanı tahmini akar.` : 'Sözler henüz eşlenmedi, tahmini akar. Bir kez "Sözleri eşle" yap.';
-    $('krSync').textContent = m ? '👆 Yeniden eşle' : '👆 Sözleri eşle'; $('krOne').hidden = !sel; $('krOne').textContent = f ? "Mp3'ü değiştir" : 'Bu şarkıya mp3 ekle'; $('krDel').hidden = !f;
-    $('krText').value = sel ? lines.join('\n') : ''; $('krText').disabled = !sel; $('krOff').value = K[sel]?.off || 0; offTxt(); rows();
+    const s = all().get(sel), e = K[sel] || {}, f = !!sel && has(sel, src), n = lines.length, m = num(marksOf(sel, src)), yt = src === 'yt';
+    $('krTitle').textContent = s ? s.title : 'Şarkı seç'; $('krArtist').textContent = s?.artist || ''; $('krGo').disabled = !f || !n; $('krSync').disabled = !f || !n; $('krPlay').disabled = !f || (yt && !n);
+    $('krState').textContent = !s ? 'Listeden bir şarkı seç ya da mp3 / MIDI yükle.' : !f ? (yt ? 'Bu şarkının YouTube linki yok, aşağıya yapıştır.' : 'Bu şarkının dosyası yok.') : !n ? 'Sözleri yok: aşağıdaki kutuya yapıştır.' : m >= n ? '✓ Sözler müzikle eşlendi.' : m ? `${n} satırın ${m} tanesi eşlendi, kalanı tahmini akar.` : times.auto ? (src === 'mid' ? "✓ Zamanlar MIDI'deki sözlerden alındı." : 'Zamanlar öbür kayıttan alındı. Kayıyorsa "Sözleri eşle" yap.') : 'Sözler henüz eşlenmedi, tahmini akar. Bir kez "Sözleri eşle" yap.';
+    for (const b of $('krSrc').children) { const h = !!sel && has(sel, b.dataset.src); b.classList.toggle('sel', !!sel && b.dataset.src === src); b.classList.toggle('no', !h); b.textContent = (h ? '' : '＋ ') + { mp3: '🎵 Mp3', mid: '🎹 MIDI', yt: '▶ YouTube' }[b.dataset.src]; b.disabled = !sel; }
+    $('krSync').textContent = m ? '👆 Yeniden eşle' : '👆 Sözleri eşle'; $('krFiles').hidden = !f || yt; $('krOne').textContent = src === 'mid' ? "MIDI'yi değiştir" : "Mp3'ü değiştir"; arm(false);
+    $('krSeekBox').hidden = yt; $('krVoxL').hidden = $('krVox2L').hidden = src !== 'mp3'; $('krMid').hidden = src !== 'mid' || !mid; $('krYtBox').hidden = !sel || !yt; $('krMt').textContent = semi(e.mtr || 0); $('krTr').textContent = semi(e.tr || 0); $('krTrRow').hidden = !withChords(lines);
+    if (yt && s) { $('krYtReset').hidden = !(e.yt && ids(sel).length); $('krYtFind').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${s.title} ${s.artist || ''} karaoke`); }
+    if (mid) $('krChs').innerHTML = mid.chans.map(c => `<button data-c="${c.c}" aria-pressed="${!e.mute?.includes(c.c)}">${esc(c.track && c.track.toLowerCase() !== c.name.toLowerCase() ? c.name + ' · ' + c.track : c.name)}</button>`).join(''); $('krLyr').hidden = !(mid?.lyrics.length && src === 'mid' && e.text !== mid.lyrics.map(l => l.text).join('\n'));
+    $('krText').value = sel ? chartText(fromMidi ? lines.map(l => ({ ...l, pre: [], chords: [] })) : lines) : ''; $('krText').disabled = !sel; $('krOff').value = e[OK[src]] || 0; offTxt(); $('krCh').checked = $('krChB').ariaPressed = S.kr.chords; rows();
   }
   const offTxt = () => { const v = +$('krOff').value; $('krOffV').textContent = v ? `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} sn` : '0'; };
-  function rows() { $('krLines').innerHTML = lines.map((l, i) => `<button data-i="${i}"><small>${Number.isFinite(K[sel]?.t?.[i]) ? '' : '~'}${mmss(times[i])}</small><span>${esc(l)}</span></button>`).join(''); }
-  async function choose(k, play) {
-    pause(); sel = k; S.kr.sel = k; save(); say(''); mono = false; quiet = 0; if (ac) vox(); au.removeAttribute('src'); au.load(); if (url) URL.revokeObjectURL(url); url = ''; calc(); head(); list(); time();
-    if (!songFiles.has(k)) return; let r = null; try { r = await songFiles.get(k); } catch {} if (sel !== k) return; if (!r?.blob) { say('Dosya okunamadı. Yeniden yükle.'); return; }
-    url = au.src = URL.createObjectURL(r.blob); if (play) start();
+  function rows() { $('krLines').innerHTML = lines.map((l, i) => `<button data-i="${i}"><small>${Number.isFinite(times.m?.[i]) ? '' : '~'}${mmss(times[i])}</small><span>${S.kr.chords && l.chords.length ? `<em>${esc(l.chords.map(c => disp(c.sym)).join('  '))}</em>` : ''}${esc(l.text)}</span></button>`).join(''); }
+  async function choose(k) { sel = k; S.kr.sel = k; save(); src = k ? srcOf(k) : 'mp3'; await open1(); }
+  // gets the chosen source of the song ready
+  async function open1(at = 0, go = false) {
+    pause(); const id = ++load, k = sel; say(''); mono = false; quiet = 0; mid = null; tl = []; au.removeAttribute('src'); au.load(); if (url) URL.revokeObjectURL(url); url = ''; ySeek = 0; want = go; if (ac) vox(); calc(); head(); list(); time();
+    if (!k || src === 'yt' || !has(k, src)) return; let r = null; try { r = await songFiles.get(src === 'mid' ? mk(k) : k); } catch {} if (id !== load) return; if (!r?.blob) { say('Dosya okunamadı. Yeniden yükle.'); return; }
+    let blob = r.blob; if (src === 'mid') {
+      try { mid = parseMidi(await blob.arrayBuffer()); if (!mid.notes.length) throw 0; } catch { mid = null; if (id === load) say('Bu MIDI dosyası okunamadı.'); return; } if (id !== load) { return; }
+      tl = midiChords(mid, K[k]?.mute); calc(); head(); const e = K[k] || {}, x = await renderMidi(mid, { mute: e.mute, shift: e.mtr || 0, quit: () => id !== load, onStep: p => { if (id === load) say(`MIDI hazırlanıyor… %${Math.round(p * 100)}`); } }); if (!x || id !== load) return; blob = x.blob; say(x.plain ? 'Çalgı sesleri indirilemedi, basit sesle çalıyor. İnternet varken şarkıyı yeniden seç.' : '');
+    }
+    url = au.src = URL.createObjectURL(blob); if (at) au.currentTime = at; if (want) start();
   }
+  // ---------- YouTube (its window stays visible while it plays; closing the screen stops it) ----------
+  let yt = null, ytReady = false, ytOn = '', ytSt = -1, tries = [], ySeek = 0, yb = 0, yp = 0;
+  const ytUp = () => ytReady && !!ytOn && tries[0] === ytOn && ytOn === ytIds(sel)[ytIds(sel).length - tries.length];
+  async function ytStart() {
+    if (ytUp()) { yt.playVideo(); return; } const k = sel; tries = [...ytIds(k)]; $('krHint').textContent = 'YouTube açılıyor…'; try { await ytApi(); } catch { ytSay('YouTube açılamadı. İnternet bağlantını kontrol et.'); return; } if (sel !== k || !stage || src !== 'yt') return;
+    if (yt) { if (ytReady) ytLoad(); return; }
+    yt = new YT.Player('krPlayer', { width: '100%', height: '100%', videoId: tries[0], playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
+      onReady: () => { ytReady = true; if (src === 'yt' && tries.length) ytLoad(); },
+      onStateChange: e => { ytSt = e.data; yb = -1; if (src !== 'yt') return; if ((ytSt === 1 || ytSt === 3) && !stage) { yt.pauseVideo(); return; } if (ytSt === 1) { ytErr = ''; if (!times.d && dur()) { calc(); times.d = 1; paint(); } } state(ytSt === 1 || ytSt === 3); if (ytSt === 0 && sync >= 0) endSync(); },
+      onError: () => { if (src !== 'yt') return; const bad = tries.shift(); if (tries.length) ytLoad(); else { ytOn = ''; state(false); ytSay(`Bu kayıt uygulama içinde açılmıyor (${bad}). Kapatıp başka bir link yapıştır.`); } } } });
+  }
+  let ytErr = ''; const ytSay = t => { ytErr = t; $('krHint').textContent = t; say(t); };
+  function ytLoad() { ytErr = ''; ytOn = tries[0]; const v = { videoId: ytOn, startSeconds: ySeek }; if (want && stage) yt.loadVideoById(v); else yt.cueVideoById(v); }
   // ---------- playing ----------
-  function start() { if (!url) return; want = true; onPlay?.(); graph(); ac.resume?.(); au.play().catch(() => {}); }
-  function pause() { want = false; au.pause(); }
+  const dur = () => src === 'yt' ? (ytUp() && yt.getDuration?.()) || 0 : isFinite(au.duration) ? au.duration : 0;
+  function now() { if (src !== 'yt') return au.currentTime || 0; if (!ytUp()) return ySeek; const c = yt.getCurrentTime?.() || 0, n = performance.now(); if (c !== yb) { yb = c; yp = n; } return ytSt === 1 ? c + Math.min(0.6, (n - yp) / 1000) : c; } // the player reports its time in steps
+  function start() { if (src === 'yt') { want = true; onPlay?.(); if (!stage) open(true); ytStart(); return; } want = true; if (!url) return; onPlay?.(); graph(); ac.resume?.(); au.play().catch(() => {}); }
+  function pause() { want = false; au.pause(); if (yt && ytReady && (ytSt === 1 || ytSt === 3)) yt.pauseVideo(); }
   const toggle = () => playing ? pause() : start();
-  const seek = t => { au.currentTime = Math.max(0, Math.min(au.duration || 1e9, t)); shown = -2; time(); };
-  au.onplay = au.onpause = au.onended = () => { playing = !au.paused && !au.ended; for (const b of [$('krPlay'), $('krSPlay')]) { b.textContent = playing ? '❚❚ Durdur' : '▶ Çal'; b.classList.toggle('on', playing); } if (playing) loop(); else if (sync >= 0 && au.ended) endSync(); };
-  au.onloadedmetadata = () => { calc(); rows(); time(); }; au.onerror = () => { if (url) say('Bu dosya çalınamadı. mp3, m4a ya da wav dosyası dene.'); };
-  function time() { const d = au.duration || 0, c = au.currentTime || 0; for (const x of ['kr', 'krS']) { $(x + 'Now').textContent = mmss(c); $(x + 'Dur').textContent = mmss(d); if (!dragging) $(x + 'Seek').value = d ? c / d * 1000 : 0; } }
+  const seek = t => { t = Math.max(0, Math.min(dur() || 1e9, t)); if (src === 'yt') { ySeek = t; if (ytUp()) yt.seekTo(t, true); } else if (url) au.currentTime = t; shown = -2; time(); };
+  function state(p) { if (p === playing) return; playing = p; for (const b of [$('krPlay'), $('krSPlay')]) { b.textContent = playing ? '❚❚ Durdur' : '▶ Çal'; b.classList.toggle('on', playing); } if (playing) loop(); }
+  au.onplay = au.onpause = au.onended = () => { if (src === 'yt') return; state(!au.paused && !au.ended); if (sync >= 0 && au.ended) endSync(); };
+  au.onloadedmetadata = () => { calc(); head(); time(); }; au.onerror = () => { if (url) say('Bu dosya çalınamadı. mp3, m4a, wav ya da MIDI dosyası dene.'); };
+  function time() { const d = dur(), c = now(); for (const x of ['kr', 'krS']) { $(x + 'Now').textContent = mmss(c); $(x + 'Dur').textContent = mmss(d); if (!dragging) $(x + 'Seek').value = d ? c / d * 1000 : 0; } }
   function loop() { cancelAnimationFrame(raf); const f = () => { if (stage) paint(); if (playing) raf = requestAnimationFrame(f); }; f(); }
-  setInterval(() => { if (playing) { time(); monoCheck(); if (!stage) { const i = at(au.currentTime); for (const b of $('krLines').children) b.classList.toggle('cur', +b.dataset.i === i); } } }, 250);
+  setInterval(() => { if (playing) { time(); monoCheck(); if (!stage) { const i = at(now()); for (const b of $('krLines').children) b.classList.toggle('cur', +b.dataset.i === i); } } }, 250);
   const at = t => { let i = -1; while (i + 1 < times.length && times[i + 1] <= t) i++; return i; };
-  const endOf = i => Math.min(times[i + 1] ?? 1e9, times[i] + Math.max(1.2, weight(lines[i]) * 0.42));
+  const endOf = i => Math.min(times[i + 1] ?? 1e9, lines[i].syl ? lines[i].syl.at(-1)[1] + 0.6 : times[i] + Math.max(1.2, weight(lines[i].text) * 0.42));
+  // how many characters of line i are sung at time t
+  function posAt(i, t) { const l = lines[i], n = l.text.length, z = endOf(i); if (!l.syl) return Math.max(0, Math.min(1, (t - times[i]) / (z - times[i]))) * n; const s = [...l.syl, [n, z]]; if (t <= s[0][1]) return 0; for (let j = 1; j < s.length; j++) if (t < s[j][1]) return s[j - 1][0] + (s[j][0] - s[j - 1][0]) * (t - s[j - 1][1]) / Math.max(0.01, s[j][1] - s[j - 1][1]); return n; }
   // ---------- full screen ----------
-  function paint() {
-    const t = au.currentTime, big = $('krCur');
-    if (sync >= 0) { if (shown !== sync) { shown = sync; draw(sync - 1, sync, false); $('krHint').textContent = `${sync + 1}. satır / ${lines.length}: bu satır söylenmeye başlayınca dokun`; } return; }
-    let i = at(t), wait = false; if (i < 0 || (t > endOf(i) + 0.6 && times[i + 1] - t < 4 && times[i + 1] - endOf(i) > 3)) { i++; wait = true; }
-    if (shown !== i + (wait ? 0.5 : 0)) { shown = i + (wait ? 0.5 : 0); draw(i - 1, i, wait); }
-    const p = wait ? 0 : Math.max(0, Math.min(1, (t - times[i]) / (endOf(i) - times[i]))); big.style.setProperty('--p', (p * 100).toFixed(1) + '%');
-    const left = wait ? times[i] - t : 0; $('krHint').textContent = !wait ? '' : left > 4 ? '♪' : '● '.repeat(Math.max(1, Math.ceil(left))).trim();
+  // words of a line, each chord above the letter it belongs to
+  function html(l) {
+    if (!l) return ''; const x = l.text, ch = S.kr.chords ? l.chords.map(c => ({ col: Math.min(c.col, x.length), n: disp(c.sym) })) : [], tag = c => `<i class="ca" style="min-width:${Math.max(0, c.n.length * 0.33 + 0.25 - ((c.next ?? 99) - c.col) * 0.5).toFixed(2)}em"><b>${esc(c.n)}</b></i>`; ch.forEach((c, i) => { c.next = ch[i + 1]?.col; });
+    let out = '', q = 0; for (const m of x.matchAll(/\S+/g)) { let p = m.index; const e = p + m[0].length; out += '<span class="wd">'; while (q < ch.length && ch[q].col < e) { const c = ch[q++]; if (c.col > p) { out += `<u data-a="${p}" data-b="${c.col}">${esc(x.slice(p, c.col))}</u>`; p = c.col; } out += tag(c); } out += `<u data-a="${p}" data-b="${e}">${esc(x.slice(p, e))}</u></span> `; }
+    while (q < ch.length) out += tag(ch[q++]); return out;
   }
-  function draw(a, i, wait) { $('krPrev').textContent = lines[a] || ''; $('krCur').textContent = lines[i] || (i >= lines.length ? '🎤' : ''); $('krCur').style.setProperty('--p', '0%'); $('krNext').textContent = lines[i + 1] || ''; $('krNext2').textContent = lines[i + 2] || ''; $('krBig').classList.remove('in'); void $('krBig').offsetWidth; $('krBig').classList.add('in'); }
-  function open(on) { stage = on; $('krStage').hidden = !on; document.body.classList.toggle('kron', on); if (!on) { if (sync >= 0) endSync(); pause(); head(); list(); back?.focus?.(); return; } back = document.activeElement; const s = all().get(sel); $('krSTitle').textContent = s.title; $('krSArt').textContent = s.artist || ''; shown = -2; size(); mode(); paint(); $('krX').focus(); }
-  const size = () => $('krStage').style.setProperty('--krz', S.kr.size);
+  let us = [];
+  function paint() {
+    const t = now(); if (sync >= 0) { if (shown !== sync) { shown = sync; draw(sync, false); $('krHint').textContent = ytErr || `${sync + 1}. satır / ${lines.length}: bu satır söylenmeye başlayınca dokun`; } return; } if (!lines.length) return;
+    let i = at(t), wait = false; if (i < 0 || (t > endOf(i) + 0.6 && (i + 1 >= lines.length || times[i + 1] - endOf(i) > 3))) { i++; wait = true; }
+    if (shown !== i + (wait ? 0.5 : 0)) { shown = i + (wait ? 0.5 : 0); draw(i, wait); }
+    const p = wait ? 0 : posAt(i, t); for (const [u, a, b] of us) { const v = Math.max(0, Math.min(1, (p - a) / (b - a))); if (u.v !== v) { u.v = v; u.style.setProperty('--p', (v * 100).toFixed(1) + '%'); } }
+    const left = wait && i < lines.length ? times[i] - t : 9, pre = wait && S.kr.chords ? (i < lines.length ? lines[i].pre : lines.post) || [] : [], h = ytErr || (src !== 'yt' && !url ? ($('krMsg').hidden ? '' : $('krMsg').textContent) : !wait ? '' : left <= 4 ? '● '.repeat(Math.max(1, Math.ceil(left))).trim() : ''); $('krHint').textContent = h || (pre.length || !wait ? '' : '♪'); $('krPre').textContent = pre.length ? '♪ ' + pre.map(disp).join('   ') : '';
+  }
+  function draw(i, wait) {
+    $('krPre').textContent = ''; $('krPrev').textContent = lines[i - 1]?.text || ''; $('krCur').innerHTML = html(lines[i]) || (i >= lines.length ? '🎤' : ''); $('krNext').innerHTML = html(lines[i + 1]); $('krNext2').textContent = lines[i + 2]?.text || ''; us = [...$('krCur').querySelectorAll('u')].map(u => [u, +u.dataset.a, +u.dataset.b]);
+    const B = $('krBig'); for (const [e, l] of [['krCur', lines[i]], ['krNext', lines[i + 1]]]) $(e).classList.toggle('ch', !!(S.kr.chords && l?.chords.length)); let z = 1; B.style.setProperty('--fit', 1); while (z > 0.55 && B.scrollHeight > B.clientHeight + 1) B.style.setProperty('--fit', (z -= 0.08).toFixed(2)); B.classList.remove('in'); void B.offsetWidth; B.classList.add('in');
+  }
+  function open(on) { stage = on; $('krStage').hidden = !on; document.body.classList.toggle('kron', on); if (!on) { if (sync >= 0) endSync(); pause(); ySeek = 0; state(false); calc(); head(); list(); back?.focus?.(); return; } back = document.activeElement; const s = all().get(sel); $('krSTitle').textContent = s.title; $('krSArt').textContent = s.artist || ''; $('krStage').classList.toggle('yt', src === 'yt'); $('krVid').hidden = src !== 'yt'; ytErr = ''; shown = -2; size(); mode(); paint(); $('krX').focus(); }
+  const size = () => { $('krStage').style.setProperty('--krz', S.kr.size); if (stage) { shown = -2; paint(); } };
   function mode() { const y = sync >= 0; $('krTap').hidden = !y; $('krUndo').hidden = !y; $('krDone').hidden = !y; $('krCtl').hidden = y; $('krStage').classList.toggle('sync', y); if (!y) $('krHint').textContent = ''; }
   // ---------- line times by tapping ----------
-  function startSync(from) { const e = ent(); e.t = lines.map((_, i) => i < from && Number.isFinite(e.t[i]) ? e.t[i] : null); if (!from) e.off = 0; sync = from; if (!stage) open(true); mode(); shown = -2; seek(from && Number.isFinite(e.t[from - 1]) ? e.t[from - 1] + (e.off || 0) - 1 : 0); paint(); start(); }
+  const T = () => ent()[TK[src]] ||= [], off = () => ent()[OK[src]] || 0;
+  function startSync(from) { const e = ent(), o = T(); e[TK[src]] = lines.map((_, i) => i < from && Number.isFinite(o[i]) ? o[i] : null); if (!from) e[OK[src]] = 0; sync = from; if (!stage) open(true); mode(); shown = -2; const p = T()[from - 1]; seek(from ? Math.max(0, (Number.isFinite(p) ? p + off() : times[from]) - 1.5) : 0); paint(); start(); }
   function tap() {
-    if (sync < 0) return; if (!playing) { start(); return; } const e = ent(), prev = e.t.slice(0, sync).findLast(Number.isFinite) ?? -1, t = Math.max(0, au.currentTime - 0.12 - (e.off || 0)); if (t <= prev + 0.15) return;
-    e.t[sync++] = Math.round(t * 100) / 100; store(); try { navigator.vibrate?.(15); } catch {} if (sync >= lines.length) { endSync(); toast('Eşleme tamam'); } else paint();
+    if (sync < 0) return; if (!playing) { start(); return; } if (src === 'yt' && ytSt !== 1) return; const a = T(), prev = a.slice(0, sync).findLast(Number.isFinite) ?? -1, t = Math.max(0, now() - 0.12 - off()); if (t <= prev + 0.15) return;
+    a[sync++] = Math.round(t * 100) / 100; store(); try { navigator.vibrate?.(15); } catch {} if (sync >= lines.length) { endSync(); toast('Eşleme tamam'); } else paint();
   }
-  function undo() { if (sync <= 0) return; const e = ent(); e.t[--sync] = null; store(); shown = -2; seek(sync ? e.t[sync - 1] + (e.off || 0) - 0.5 : 0); paint(); }
-  function endSync() { sync = -1; store(); calc(); mode(); rows(); if (stage) paint(); }
+  function undo() { if (sync <= 0) return; const a = T(); a[--sync] = null; store(); shown = -2; seek(sync && Number.isFinite(a[sync - 1]) ? a[sync - 1] + off() - 0.5 : 0); paint(); }
+  function endSync() { sync = -1; if (!num(T())) delete ent()[TK[src]]; store(); calc(); mode(); rows(); if (stage) paint(); }
   // ---------- files ----------
-  const isAudio = f => f.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name), bare = n => n.replace(/\.[a-z0-9]{2,4}$/i, '');
-  function setLrc(k, r) { K[k] = { ...K[k], text: r.map(x => x[1]).join('\n'), t: r.map(x => Math.round(x[0] * 100) / 100), off: 0 }; store(); }
+  const isAudio = f => f.type.startsWith('audio/') && !isMid(f) || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name), isMid = f => /midi?$/.test(f.type) || /\.(midi?|kar|rmi)$/i.test(f.name), bare = n => n.replace(/\.[a-z0-9]{2,4}$/i, '');
+  // new words: a line that stays the same keeps its times
+  function setText(k, text) { const old = linesOf(k).map(l => l.text), e = K[k] ||= {}; e.text = text; const nu = linesOf(k).map(l => l.text); for (const x of Object.values(TK)) if (e[x]) { let j = 0; const t = e[x]; e[x] = nu.map(l => { const i = old.findIndex((o, n) => n >= j && o === l); if (i < 0) return null; j = i + 1; return t[i] ?? null; }); if (!num(e[x])) delete e[x]; } store(); }
+  function setTimed(k, r, s) { setText(k, r.map(x => x[1]).join('\n')); if (linesOf(k).length === r.length) K[k][TK[s]] = r.map(x => Math.round(x[0] * 100) / 100); K[k][OK[s]] = 0; store(); }
   async function add(fs, one) {
-    const pool = [...all().values()], done = [], miss = [], by = new Map(); let full = false;
-    for (const f of fs.filter(isAudio)) {
-      let k = one || matchSong(f.name, pool.filter(s => !done.includes(s.k)));
-      if (!k) { const p = bare(f.name).replace(/[([].*?[)\]]/g, ' ').replace(/^\s*\d{1,3}\s*[-._]+\s*/, '').replace(/_/g, ' ').split(/\s+[-–—]\s+/).map(x => x.trim()).filter(Boolean), title = p.at(-1) || bare(f.name); k = fold(title); if (!k) { miss.push(f.name); continue; } if (!all().has(k)) { K[k] = { title, artist: p.length > 1 ? p[0] : '', t: [], off: 0 }; store(); } }
-      try { await songFiles.put(k, f); done.push(k); by.set(bare(f.name), k); } catch { full = true; miss.push(f.name); }
+    const pool = [...all().values()], done = [], miss = [], by = new Map(); let full = false; const snd = fs.filter(f => isAudio(f) || isMid(f));
+    for (const f of snd) {
+      const m = isMid(f); let k = one || matchSong(f.name, pool), p = null; if (m) { try { p = parseMidi(await f.arrayBuffer()); if (!p.notes.length) throw 0; } catch { miss.push(f.name + ' (okunamadı)'); continue; } }
+      if (!k) { const q = bare(f.name).replace(/[([].*?[)\]]/g, ' ').replace(/^\s*\d{1,3}\s*[-._]+\s*/, '').replace(/_/g, ' ').split(/\s+[-–—]\s+/).map(x => x.trim()).filter(Boolean), title = q.at(-1) || bare(f.name); k = fold(title); if (!k) { miss.push(f.name); continue; } if (!all().has(k)) { K[k] = { title, artist: q.length > 1 ? q[0] : '' }; store(); } }
+      try { await songFiles.put(m ? mk(k) : k, f); if (!done.includes(k)) done.push(k); by.set(bare(f.name), k); (K[k] ||= {}).src = m ? 'mid' : 'mp3'; store(); if (p?.lyrics.length && !linesOf(k).length) setTimed(k, p.lyrics.map(l => [l.t, l.text]), 'mid'); } catch { full = true; miss.push(f.name); }
     }
-    for (const f of fs.filter(x => /\.(lrc|txt)$/i.test(x.name))) { const k = one || by.get(bare(f.name)) || matchSong(f.name, [...all().values()]), x = await f.text(), r = parseLrc(x); if (!k) { miss.push(f.name); continue; } if (r) setLrc(k, r); else { K[k] = { ...K[k], text: split(x).join('\n'), t: [], off: 0 }; store(); } if (!done.includes(k)) done.push(k); }
-    for (const f of fs) if (!isAudio(f) && !/\.(lrc|txt)$/i.test(f.name)) miss.push(f.name);
-    $('krSearch').value = ''; if (done.length) { await choose(done[0], false); toast(done.length > 1 ? `${done.length} şarkı eklendi` : 'Şarkı eklendi'); dispatchEvent(new Event('elpedali-files')); } else list();
-    if (miss.length) say(`${full ? 'Kaydedilemeyenler var (cihazda yer kalmamış olabilir). ' : ''}Eklenemeyen dosyalar: ${miss.join(', ')}`);
+    for (const f of fs.filter(x => /\.(lrc|txt)$/i.test(x.name))) { const k = by.get(bare(f.name)) || one || matchSong(f.name, [...all().values()]), x = await f.text(), r = parseLrc(x); if (!k) { miss.push(f.name); continue; } if (r) setTimed(k, r, srcOf(k)); else setText(k, x); if (!done.includes(k)) done.push(k); }
+    for (const f of fs) if (!snd.includes(f) && !/\.(lrc|txt)$/i.test(f.name)) miss.push(f.name);
+    $('krSearch').value = ''; if (done.length) { choose(done[0]); toast(done.length > 1 ? `${done.length} şarkı eklendi` : 'Şarkı eklendi'); dispatchEvent(new Event('elpedali-files')); } else list();
+    if (miss.length) { const t = `${full ? 'Kaydedilemeyenler var (cihazda yer kalmamış olabilir). ' : ''}Eklenemeyen dosyalar: ${miss.join(', ')}`; if (done.length) toast(t); else say(t); }
   }
-  let one = false, delT = 0; const arm = on => { clearTimeout(delT); delT = on ? setTimeout(() => arm(false), 4000) : 0; $('krDel').textContent = on ? 'Emin misin? Kaldır' : "Mp3'ü kaldır"; };
-  $('krAdd').onclick = () => { one = false; $('krFile').multiple = true; $('krFile').click(); }; $('krOne').onclick = () => { one = true; $('krFile').multiple = false; $('krFile').click(); };
+  let one = false, delT = 0; function arm(on) { clearTimeout(delT); delT = on ? setTimeout(() => arm(false), 4000) : 0; $('krDel').textContent = on ? 'Emin misin? Kaldır' : 'Dosyayı kaldır'; }
+  const pick = o => { one = o; $('krFile').multiple = !o; $('krFile').click(); }; $('krAdd').onclick = () => pick(false); $('krOne').onclick = () => pick(true);
   $('krFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) add(fs, one && sel); };
-  $('krDel').onclick = async () => { if (!delT) return arm(true); arm(false); try { await songFiles.del(sel); } catch { toast('Kaldırılamadı'); return; } await choose(sel, false); dispatchEvent(new Event('elpedali-files')); toast('Mp3 kaldırıldı'); };
+  $('krDel').onclick = async () => { if (!delT) return arm(true); arm(false); try { await songFiles.del(src === 'mid' ? mk(sel) : sel); } catch { toast('Kaldırılamadı'); return; } await choose(sel); dispatchEvent(new Event('elpedali-files')); toast('Dosya kaldırıldı'); };
   // ---------- controls ----------
+  $('krSrc').onclick = e => { const s = e.target.dataset.src; if (!s || !sel) return; if (s !== 'yt' && !has(sel, s)) { pick(true); return; } if (s === src) return; src = s; if (has(sel, s)) { ent().src = s; store(); } open1(); if (s === 'yt' && !has(sel, s)) $('krYtIn').focus(); };
+  $('krYtSave').onclick = () => { const id = ytId($('krYtIn').value); if (!sel || !id) { toast('Geçerli bir YouTube linki yapıştır'); return; } const e = ent(); if (id !== ytIds(sel)[0]) { delete e.ty; delete e.offy; } e.yt = id; e.src = 'yt'; store(); $('krYtIn').value = ''; open1(); toast('Link kaydedildi'); }; $('krYtIn').onkeydown = e => { if (e.key === 'Enter') $('krYtSave').click(); };
+  $('krYtReset').onclick = () => { const e = ent(); delete e.yt; delete e.ty; delete e.offy; store(); open1(); };
+  let reT = 0; const again = () => { store(); head(); clearTimeout(reT); reT = setTimeout(() => { if (src === 'mid') open1(now(), playing); }, 350); };
+  $('krChs').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = +b.dataset.c, x = ent(); x.mute = x.mute?.includes(c) ? x.mute.filter(y => y !== c) : [...(x.mute || []), c]; again(); };
+  const step = (k, d) => { const e = ent(); e[k] = Math.max(-11, Math.min(11, (e[k] || 0) + d)); if (k === 'mtr') again(); else { store(); head(); } }; $('krMtDn').onclick = () => step('mtr', -1); $('krMtUp').onclick = () => step('mtr', 1); $('krTrDn').onclick = () => step('tr', -1); $('krTrUp').onclick = () => step('tr', 1);
+  $('krLyr').onclick = () => { setTimed(sel, mid.lyrics.map(l => [l.t, l.text]), 'mid'); calc(); head(); toast("MIDI'deki sözler alındı"); };
+  const chords = v => { S.kr.chords = v; save(); $('krCh').checked = v; $('krChB').ariaPressed = v; rows(); if (stage) { shown = -2; paint(); } }; $('krCh').onchange = e => chords(e.target.checked); $('krChB').onclick = () => chords(!S.kr.chords);
   $('krPlay').onclick = $('krSPlay').onclick = toggle; $('krGo').onclick = () => { if (!playing) seek(0); open(true); start(); }; $('krSync').onclick = () => startSync(0); $('krX').onclick = () => open(false);
   $('krTap').onpointerdown = e => { e.preventDefault(); tap(); }; $('krUndo').onclick = undo; $('krDone').onclick = () => { endSync(); toast('Kaydedildi'); };
   $('krVox').oninput = $('krVox2').oninput = e => { S.kr.vox = +e.target.value; vox(); save(); }; $('krSm').onclick = () => { S.kr.size = Math.max(0.6, S.kr.size - 0.1); size(); save(); }; $('krLg').onclick = () => { S.kr.size = Math.min(1.8, S.kr.size + 0.1); size(); save(); };
-  for (const x of ['krSeek', 'krSSeek']) { $(x).oninput = () => { dragging = true; }; $(x).onchange = e => { dragging = false; seek(e.target.value / 1000 * (au.duration || 0)); if (stage) paint(); }; }
-  $('krOff').oninput = () => { if (!sel) return; ent().off = +$('krOff').value; store(); offTxt(); calc(); rows(); };
-  $('krText').onchange = () => { // same line, same time: only new or changed lines lose their mark
-    if (!sel) return; const v = $('krText').value, r = parseLrc(v); if (r) setLrc(sel, r); else { const e = ent(), old = lines.map((l, i) => [l, e.t[i]]), nu = split(v); let j = 0; e.t = nu.map(l => { const x = old.findIndex((o, i) => i >= j && o[0] === l); if (x < 0) return null; j = x + 1; return old[x][1] ?? null; }); e.text = nu.join('\n'); store(); }
-    calc(); head(); list(); toast('Sözler kaydedildi');
-  };
-  let pickI = -1; $('krLines').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; pickI = +b.dataset.i; for (const x of $('krLines').children) x.classList.toggle('pick', x === b); $('krFrom').hidden = false; $('krFrom').textContent = `👆 ${pickI + 1}. satırdan itibaren yeniden eşle`; if (url) { seek(times[pickI]); start(); } };
-  $('krFrom').onclick = () => { if (pickI >= 0 && pickI < lines.length && url) startSync(pickI); };
-  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; choose(b.dataset.k, false); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
-  let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); return; } const c = current(), k = c && fold(c.title); if (!sel) { const s = S.kr.sel; choose(k && songFiles.has(k) ? k : s && all().has(s) ? s : k || null, false); } else { calc(); head(); list(); } }
-  new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); songFiles.init().then(() => { on = false; vis(); });
+  for (const x of ['krSeek', 'krSSeek']) { $(x).oninput = () => { dragging = true; }; $(x).onchange = e => { dragging = false; seek(e.target.value / 1000 * dur()); if (stage) paint(); }; }
+  $('krOff').oninput = () => { if (!sel) return; ent()[OK[src]] = +$('krOff').value; store(); offTxt(); calc(); rows(); };
+  $('krText').onchange = () => { if (!sel) return; const v = $('krText').value, r = parseLrc(v); if (r) setTimed(sel, r, src); else setText(sel, v); calc(); head(); list(); toast('Sözler kaydedildi'); };
+  let pickI = -1; $('krLines').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; pickI = +b.dataset.i; for (const x of $('krLines').children) x.classList.toggle('pick', x === b); $('krFrom').hidden = false; $('krFrom').textContent = `👆 ${pickI + 1}. satırdan itibaren yeniden eşle`; if (has(sel, src) && (url || src === 'yt')) { seek(times[pickI]); start(); } };
+  $('krFrom').onclick = () => { if (pickI >= 0 && pickI < lines.length && has(sel, src)) startSync(pickI); };
+  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
+  const boot = S.tab === 'kara'; let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); return; } const c = current(), k = c && fold(c.title); if (!sel) { const s = S.kr.sel; const o = s && all().has(s) ? s : null; choose(boot ? o || k : k || o); } else { calc(); head(); list(); } }
+  new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); songFiles.init().then(() => { on = false; vis(); }); addEventListener('resize', () => { if (stage) { shown = -2; paint(); } });
   addEventListener('elpedali-panic', pause); for (const n of ['elpedali-lib', 'elpedali-lists']) addEventListener(n, () => { if (on) list(); });
   addEventListener('keydown', e => {
-    if (S.tab !== 'kara' || e.target.matches?.('textarea,input:not([type=range]),select')) return;
+    if (S.tab !== 'kara' || e.target.matches?.('textarea,input:not([type=range]):not([type=checkbox]),select')) return;
     if (e.key === 'Escape' && stage) { open(false); e.stopImmediatePropagation(); return; } if (e.code !== 'Space') return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (sync >= 0) tap(); else toggle();
   }, true);

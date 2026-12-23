@@ -7,6 +7,10 @@ export function ytId(s) {
   const t = String(s).trim(); if (/^[\w-]{11}$/.test(t)) return t;
   const m = t.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/); return m ? m[1] : null;
 }
+let apiP = null; export const ytApi = () => apiP ||= new Promise((ok, no) => {
+  if (window.YT?.Player) return ok(); const old = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { old?.(); ok(); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { apiP = null; s.remove(); no(new Error('net')); }; document.head.appendChild(s);
+});
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }) {
@@ -14,7 +18,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   let own = {}; try { own = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
   const isOpen = () => !$('orFoot').hidden, live = () => $('t-orig').classList.contains('sel') && isOpen();
   function panel(on) { $('orFoot').hidden = !on; $('orPnl').setAttribute('aria-expanded', on); if (!on) pause(); }
-  let sel = null, tries = [], player = null, ready = false, apiP = null, playing = false, wantPlay = false, dragging = false, failed = false;
+  let sel = null, tries = [], player = null, ready = false, playing = false, wantPlay = false, dragging = false, failed = false;
   const au = new Audio(); let local = false, url = ''; // own file
   const has = k => songFiles.has(k) || idsOf(k).length > 0;
   const idsOf = k => own[k] ? [own[k]] : base.get(k)?.ids || [];
@@ -38,10 +42,6 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   }
   function paint() { document.body.classList.toggle('orplay', local && playing); $('orPlay').textContent = playing ? '❚❚ Durdur' : '▶ Çal'; $('orPlay').classList.toggle('on', playing); for (const b of $('orList').querySelectorAll('button[data-k]')) { const on = b.dataset.k === sel; b.parentNode.classList.toggle('cur', on); if (has(b.dataset.k)) b.firstChild.textContent = on && playing ? '❚❚' : '▶'; } }
   const say = t => { $('orMsg').innerHTML = t; $('orMsg').hidden = !t; };
-  const api = () => apiP ||= new Promise((ok, no) => {
-    if (window.YT?.Player) return ok(); const old = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { old?.(); ok(); };
-    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { apiP = null; s.remove(); no(new Error('net')); }; document.head.appendChild(s);
-  });
   function next() { // error on this video: try the next known recording of the same song
     const bad = tries.shift(); if (tries.length) { load(tries[0]); return; }
     failed = true; playing = false; paint(); say(`Bu kayıt uygulama içinde açılmıyor. <a href="https://www.youtube.com/watch?v=${bad}" target="_blank" rel="noopener">YouTube'da aç</a> ya da başka bir link yapıştır.`);
@@ -82,7 +82,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
     if (f) { local = true; panel(false); if (player && ready) player.stopVideo(); wantPlay = play; return openFile(k); }
     if (!tries.length) { player && ready && player.stopVideo(); say('Bu şarkının linki yok. YouTube linkini aşağıya yapıştır.'); panel(true); $('orLink').focus({ preventScroll: true }); return; }
     if (!play && !player) return;
-    try { await api(); } catch { say('YouTube açılamadı. İnternet bağlantını kontrol edip tekrar dene.'); return; }
+    try { await ytApi(); } catch { say('YouTube açılamadı. İnternet bağlantını kontrol edip tekrar dene.'); return; }
     if (sel !== k) return;
     if (player) { if (ready) load(tries[0]); return; }
     player = new YT.Player('orPlayer', { width: 200, height: 200, videoId: tries[0], playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
@@ -114,5 +114,5 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   new MutationObserver(sync).observe($('t-orig'), { attributes: true, attributeFilter: ['class'] }); sync();
   addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); for (const n of ['elpedali-lists', 'elpedali-files']) addEventListener(n, () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
   addEventListener('keydown', e => { if (S.tab !== 'orig' || e.code !== 'Space' || e.target.matches?.('input,select,textarea')) return; e.preventDefault(); e.stopImmediatePropagation(); document.activeElement?.blur?.(); if (!e.repeat) toggle(); }, true);
-  return { pause, songs };
+  return { pause, songs, ids: idsOf };
 }
