@@ -297,7 +297,8 @@
     <div class="tab" id="t-kara">
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara" class="sel">🎤 Karaoke</button></div>
       <div class="orcard krcard" id="krCard">
-        <button id="krAdd" class="io in"><b>🎵 Mp3 / MIDI yükle</b><small>birden çok dosya seçebilirsin, şarkısını adından bulur</small></button><input type="file" id="krFile" hidden>
+        <div class="iorow kradd"><button id="krAdd" class="io in"><b>🎵 Mp3 / MIDI yükle</b><small>birkaç dosya seçebilirsin</small></button><button id="krDir" class="io out"><b>📁 Klasörümü tara</b><small>MD arşivinden listendekileri bulur</small></button></div><input type="file" id="krFile" hidden><input type="file" id="krDirIn" webkitdirectory multiple hidden>
+        <div id="krScan" hidden><button class="xbtn" id="krScanX" aria-label="Kapat">✕</button><p id="krScanT" role="status"></p><div id="krScanL"></div><button id="krScanOk" class="big2"></button></div>
         <div class="orinfo"><h3 id="krTitle">Şarkı seç</h3><p id="krArtist"></p>
           <div class="krsrc" id="krSrc" role="group" aria-label="Müzik kaynağı"><button data-src="mp3">🎵 Mp3</button><button data-src="mid">🎹 MIDI</button><button data-src="yt">▶ YouTube</button></div>
           <p id="krState" role="status"></p>
@@ -434,9 +435,15 @@
 <div id="krStage" role="dialog" aria-label="Karaoke ekranı" hidden>
   <div class="krtop"><div><b id="krSTitle"></b><span id="krSArt"></span></div><button id="krChB" aria-label="Akorları göster / gizle">🎸</button><button id="krSm" aria-label="Yazıyı küçült">A−</button><button id="krLg" aria-label="Yazıyı büyüt">A+</button><button class="xbtn" id="krX" aria-label="Kapat">✕</button></div>
   <div id="krMain"><div id="krVid" hidden><div id="krPlayer"></div></div>
-  <div id="krBig"><p id="krPrev"></p><div><div id="krHint" role="status"></div><div id="krPre"></div></div><p class="krc"><span id="krCur"></span></p><p id="krNext"></p><p id="krNext2"></p></div></div>
-  <button id="krTap" hidden>👆 SATIR BAŞLADI<small>dokun ya da Boşluk tuşu</small></button>
-  <div class="krbot"><button id="krUndo" hidden>↶ Geri al</button><button id="krDone" hidden>Bitir ve kaydet</button>
+  <div id="krBig"><p id="krPrev"></p><div><div id="krHint" role="status"></div><div id="krPre"></div></div><p class="krc"><span id="krCur"></span></p><p id="krNext"></p><p id="krNext2"></p></div>
+  <div id="krEd" hidden>
+    <div class="edt"><button id="krEPlay">▶ Çal</button><button id="krEBack" aria-label="3 saniye geri">⟲ 3 sn</button><button id="krRate" aria-label="Çalma hızı">Hız 1×</button><b id="krENow">0:00,0</b></div>
+    <p class="edtip">Satır söylenmeye başlayınca büyük düğmeye dokun. Hepsine dokunman gerekmez, kalanlar kendiliğinden yerleşir.</p>
+    <div id="krEdList"></div>
+    <div class="edo"><label><input type="checkbox" id="krAfter"> Sonraki satırlar da birlikte kaysın</label><span id="krEdN" role="status"></span></div>
+    <div class="edb"><button id="krTap"><b>👆 BU SATIR BAŞLADI</b><small id="krTapT"></small></button><button id="krUndo">↶ Geri al</button><button id="krEClr">İşaretleri sil</button><button id="krDone">✓ Bitti</button></div>
+  </div></div>
+  <div class="krbot">
     <div id="krCtl"><button id="krSPlay">▶ Çal</button><span id="krSNow">0:00</span><input type="range" id="krSSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="krSDur">0:00</span><div id="krShift" role="group" aria-label="Sözlerin zaman ayarı"><span>Sözler</span><button id="krEarly" aria-label="Sözleri 0,1 saniye erken getir">◀ Erken</button><button id="krShV" aria-label="Zaman ayarını sıfırla">0,0 sn</button><button id="krLate" aria-label="Sözleri 0,1 saniye geç getir">Geç ▶</button></div><label id="krVox2L">Vokal <input type="range" id="krVox2" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div></div>
 </div>
 <div id="liveStage" hidden>
