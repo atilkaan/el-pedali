@@ -1,21 +1,20 @@
 // Every tab is made of titled groups. "Düzenle" mode: drag a group by its title on the screen itself (order saved in S.layout).
 // Pieces: [key, selector of the first element of the piece (or of something inside it), needs an open song]; a piece runs until the next one starts.
-const GEST = ['gest', '.chp:has(.gchips)'], HAND = ['hand', '✋ El hareketleri', ['gest']];
 const TABS = {
-  pedals: { p: [['presets', '#presets'], GEST, ['add', '#btnBypass'], ['chain', '#chain']],
-    g: [['presets', 'Presetler', ['presets']], ['chain', 'Pedal zinciri', ['add', 'chain']], HAND] },
-  chart: { p: [['list', '#chListBox'], ['add', '#chAddBox'], ['bank', '#bkBox'], ['key', '.chbar', 1], ['play', '#chPlay', 1], ['view', '#chBars', 1], ['opts', '#chDr', 1], ['strip', '#chStrip', 1], [...GEST, 1], ['comp', '#chComp', 1], ['notes', '#chNotes', 1], ['edit', '#chEdit', 1], ['shape', '#tcToggle', 1], ['sheet', '.chwrap', 1]],
-    g: [['song', 'Şarkı', ['list', 'add']], ['key', 'Ton ve kapo', ['key']], ['play', 'Çalma', ['play', 'opts']], ['sheet', 'Akorlar ve sözler', ['edit', 'sheet', 'view']], ['chords', 'Akor düğmeleri ve şekiller', ['strip', 'shape']], ['comp', 'Eşlik ve sesler', ['comp', 'bank']], ['hand', '✋ Elle çalma', ['notes', 'gest']]] },
+  pedals: { p: [['presets', '#presets'], ['add', '#btnBypass'], ['chain', '#chain']],
+    g: [['presets', 'Presetler', ['presets']], ['chain', 'Pedal zinciri', ['add', 'chain']]] },
+  chart: { p: [['list', '#chListBox'], ['add', '#chAddBox'], ['key', '.chbar', 1], ['play', '#chPlay', 1], ['view', '#chBars', 1], ['opts', '#chDr', 1], ['strip', '#chStrip', 1], ['comp', '#chComp', 1], ['notes', '#chNotes', 1], ['edit', '#chEdit', 1], ['shape', '#tcToggle', 1], ['sheet', '.chwrap', 1]],
+    g: [['song', 'Şarkı', ['list', 'add']], ['key', 'Ton ve kapo', ['key']], ['play', 'Çalma', ['play', 'opts']], ['sheet', 'Akorlar ve sözler', ['edit', 'sheet', 'view']], ['chords', 'Akor düğmeleri ve şekiller', ['strip', 'shape']], ['comp', 'Eşlik', ['comp']], ['hand', '✋ Elle çalma', ['notes']]] },
   orig: { p: [['player', '#orCard'], ['list', '#orSearch']], g: [['player', 'Çalar', ['player']], ['list', 'Şarkılar', ['list']]] },
   kara: { p: [['player', '#krCard'], ['words', '#krWords'], ['list', '#krListBox']], g: [['player', 'Karaoke', ['player']], ['list', 'Karaoke şarkıları', ['list']], ['words', 'Sözler ve zamanlama', ['words']]] },
-  solo: { p: [['prog', '#soProg'], ['strip', '#soStrip'], ['sound', '#soSound'], ['perf', '#perfModeS'], ['auto', '#soPad'], ['set', '.chp:has(#soKey)'], ['arp', '#soArp'], GEST, ['help', '.sohelp']],
-    g: [['chords', 'Akorlar', ['prog', 'auto']], ['strip', 'Nota şeridi', ['strip']], ['sound', 'Ses ve gam', ['sound', 'set', 'arp']], ['hand', '✋ El hareketleri', ['perf', 'gest', 'help']]] },
-  pad: { p: [GEST, ['grid', '#padGrid'], ['set', '#padSel']], g: [['grid', "Pad'ler", ['grid']], ['set', 'Seçili pad', ['set']], HAND] },
-  looper: { p: [GEST, ['state', '.loopview'], ['btns', '#lpStep'], ['layers', '#lpLayers']], g: [['loop', 'Döngü', ['state', 'btns']], ['layers', 'Katmanlar ve ses', ['layers']], HAND] },
-  drums: { p: [GEST, ['play', '#drPlay'], ['pat', '#patterns'], ['bpm', '#bpm'], ['vol', '#drVol']], g: [['beat', 'Ritim', ['play', 'pat']], ['tempo', 'Tempo ve ses', ['bpm', 'vol']], HAND] },
-  tuner: { p: [GEST, ['tuner', '.tuner'], ['str', '#strings']], g: [['tuner', 'Akort göstergesi', ['tuner']], ['str', 'Teller', ['str']], HAND] },
+  solo: { p: [['prog', '#soProg'], ['strip', '#soStrip'], ['sound', '#soSound'], ['perf', '#perfModeS'], ['auto', '#soPad'], ['set', '.chp:has(#soKey)'], ['arp', '#soArp']],
+    g: [['chords', 'Akorlar', ['prog', 'auto']], ['strip', 'Nota şeridi', ['strip']], ['sound', 'Ses ve gam', ['sound']], ['hand', '✋ İki elle çalma', ['perf']], ['adv', 'Gelişmiş', ['set', 'arp']]] },
+  pad: { p: [['grid', '#padGrid'], ['set', '#padSel']], g: [['grid', "Pad'ler", ['grid']], ['set', 'Seçili pad', ['set']]] },
+  looper: { p: [['state', '.loopview'], ['btns', '#lpStep'], ['layers', '#lpLayers']], g: [['loop', 'Döngü', ['state', 'btns']], ['layers', 'Katmanlar ve ses', ['layers']]] },
+  drums: { p: [['play', '#drPlay'], ['pat', '#patterns'], ['bpm', '#bpm'], ['vol', '#drVol']], g: [['beat', 'Ritim', ['play', 'pat']], ['tempo', 'Tempo ve ses', ['bpm', 'vol']]] },
+  tuner: { p: [['tuner', '.tuner'], ['str', '#strings']], g: [['tuner', 'Akort göstergesi', ['tuner']], ['str', 'Teller', ['str']]] },
   hands: { p: [['hand', '#gHand'], ['map', '[data-gc=all]'], ['cal', '#btnCal'], ['live', '#live']], g: [['hand', 'El seçimi', ['hand']], ['map', 'Hareket listesi', ['map']], ['cal', 'Kalibrasyon', ['cal']], ['live', 'Canlı el bilgisi', ['live']]] },
-  io: { p: [GEST, ['audio', '#srcSel'], ['midi', '#btnMidi']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['midi', 'MIDI', ['midi']], HAND] },
+  io: { p: [['audio', '#srcSel'], ['midi', '#midiBox'], ['bank', '#bkBox']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['adv', 'Gelişmiş', ['midi', 'bank']]] },
 };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
 export function initArrange({ S, save, $, toast }) {
@@ -55,7 +54,10 @@ export function initArrange({ S, save, $, toast }) {
     if (!calm.matches) n.animate([{ transform: `translateY(${y - n.getBoundingClientRect().top}px)` }, { transform: 'none' }], 160); return true;
   }
   const keep = () => { S.layout[S.tab] = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].map(m => m.dataset.m); save(); ends(); };
-  function ends() { if (on) for (const m of $('t-' + S.tab)?.querySelectorAll(':scope > .mod') || []) for (const b of m.querySelectorAll('.modmv')) b.disabled = !near(m, +b.dataset.d); }
+  // the small "?" of the screen sits in the title row of its first group
+  const help = el('button', 'mhelp', '?'); help.setAttribute('aria-label', 'Bu ekran nasıl kullanılır?'); help.title = 'Bu ekran nasıl kullanılır?';
+  const helpPlace = () => { const m = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].find(shown); if (m) { help.dataset.help = S.tab; m.firstElementChild.append(help); } };
+  function ends() { helpPlace(); if (on) for (const m of $('t-' + S.tab)?.querySelectorAll(':scope > .mod') || []) for (const b of m.querySelectorAll('.modmv')) b.disabled = !near(m, +b.dataset.d); }
   function mode(v) {
     on = v; panel.classList.toggle('arranging', on); $('arrBox').hidden = !on; $('btnArr').classList.toggle('on', on); $('btnArr').setAttribute('aria-pressed', on); $('btnArr').firstElementChild.textContent = on ? '✓' : '⇅'; $('btnArr').lastElementChild.textContent = on ? 'Bitti' : 'Düzenle';
     for (const b of panel.querySelectorAll('.modb')) b.inert = on; if (on) dispatchEvent(new Event('elpedali-arrange')); ends();
@@ -86,5 +88,5 @@ export function initArrange({ S, save, $, toast }) {
   document.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; move(); } });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const { m } = drag; drag = null; m.classList.remove('drag'); m.style.transform = ''; keep(); };
   document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
-  return { refresh: ends };
+  ends(); return { refresh: ends };
 }

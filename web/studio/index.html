@@ -37,9 +37,9 @@
       <div>
         <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#ff6b1a" stroke="#7a2e04" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
         <h2>Stüdyo</h2>
-        <p>Sağ elin pedal, sol elin footswitch. Yumruk = efekt aç/kapa, 1-2-3 parmak = preset, 4 parmak = looper.</p>
+        <p>Sağ elin pedal, sol elin footswitch: yumruk = efekt aç/kapa, 1-2-3 parmak = preset.</p>
         <button class="big" id="btnStart">Başlat</button>
-        <button id="btnHowStart">❓ Nasıl kullanılır? (el pozları)</button>
+        <button id="btnHowStart">❓ Nasıl kullanılır?</button>
         <p class="small" id="loadInfo">Kamera ve ses izni istenecek. Görüntü cihazından çıkmaz.</p>
       </div>
     </div>
@@ -54,7 +54,6 @@
 
     <div class="tab" id="t-pedals">
       <div class="presets" id="presets"></div>
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <div class="row">
         <button id="btnBypass">Tümü açık</button>
         <select id="addPedal" aria-label="Pedal ekle"><option value="">+ Pedal ekle</option></select>
@@ -62,47 +61,6 @@
       <div id="chain"></div>
     </div>
 
-
-    <div class="tab" id="t-scene">
-      <div class="row">
-        <select id="songSel" aria-label="Şarkı"></select>
-        <button id="songNew">+ Şarkı</button><button id="songDel" aria-label="Şarkıyı sil">Sil</button>
-      </div>
-      <div class="transport">
-        <button class="big2" id="sgPrev" aria-label="Önceki bölüm">⏮</button>
-        <button class="big2" id="sgPlay">▶ Oynat</button>
-        <button class="big2" id="sgNext" aria-label="Sonraki bölüm">⏭</button>
-        <button class="big2" id="sgStop">■ Başa</button>
-        <span class="sgtime" id="sgTime">0:00 / 0:00 · ölçü 1</span>
-      </div>
-      <div class="sections" id="sgSections"></div>
-      <div class="row">
-        <label>Bölüm geçişi <select id="sgQuant"><option value="bar">Sonraki ölçü başında</option><option value="now">Hemen</option></select></label>
-        <label class="check"><input type="checkbox" id="sgLoop"> Bölümü döngüle</label>
-      </div>
-      <h3>Stem'ler</h3>
-      <div id="sgStems"></div>
-      <div class="row"><button class="warn" id="panic">PANİK · hepsini sustur (Esc)</button><button id="fsBtn">Tam ekran</button></div>
-      <p class="small" id="sgInfo"></p>
-      <p class="small"><b>Kısayol:</b> Boşluk oynat/durdur · 1-9 bölüme geç · ← → önceki/sonraki · Esc panik. <b>El:</b> ✊ oynat/durdur · 1-4 parmak bölüm 1-4.</p>
-      <details id="sgSetup">
-        <summary>Şarkı ayarları (stem yükle, tempo, bölümler)</summary>
-        <label>Şarkı adı <input type="text" id="sgName"></label>
-        <div class="drop" id="sgDrop"><b>Stem dosyalarını buraya sürükle</b> ya da seç (WAV, MP3, OGG, M4A…)<br><input type="file" id="sgFiles" accept="audio/*" multiple></div>
-        <div id="sgStemList"></div>
-        <h3>Tempo</h3>
-        <div class="row">
-          <label>BPM <input type="number" id="sgBpm" min="40" max="240" step="0.5"></label>
-          <label>Ölçüde vuruş <input type="number" id="sgBeats" min="2" max="12"></label>
-          <label>1. vuruş (sn) <input type="number" id="sgOffset" min="0" step="0.01"></label>
-        </div>
-        <div class="row"><button id="sgDetect">Tempoyu tahmin et</button><button id="sgHalf">½</button><button id="sgDouble">×2</button><button id="sgOffNow">Şu an = 1. vuruş</button></div>
-        <h3>Bölümler</h3>
-        <div class="row"><label>Her <input type="number" id="sgAutoBars" min="1" max="64" value="8"> ölçüde bir</label><button id="sgAuto">Otomatik böl</button><button id="sgSecAdd">+ Şimdiki ölçüye bölüm ekle</button></div>
-        <div id="sgSecList"></div>
-        <p class="small">Önce “Başlat”a bas (sesler tarayıcıda çözülür), sonra tempoyu tahmin ettir ve gerekirse düzelt. Dosyalar bu bilgisayarın tarayıcısında saklanır, internete gitmez.</p>
-      </details>
-    </div>
 
     <div class="tab" id="t-chart">
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
@@ -113,7 +71,7 @@
         <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
         <div class="row"><button class="big2" id="chFetch">Akorları ve sözleri çek</button><button id="chDel" class="warn">Seçili şarkıyı sil</button></div>
-        <p class="small" id="chFetchMsg">Linki yapıştır: şarkı adı, ton, akorlar ve sözler sayfadan alınır.</p>
+        <p class="small" id="chFetchMsg" role="status"></p>
         <details id="chBmBox">
           <summary>Link çalışmıyorsa: yer imi yöntemi (en güvenilir)</summary>
           <p class="small">1) Bu düğmeyi yer imleri çubuğuna sürükle: <a id="chBm" class="bmk" href="#">🎸 El Pedalı’na ekle</a><br>2) Akor sayfasını aç, bu yer imine tıkla. Şarkı, sayfadan doğrudan uygulamaya gelir (ara servis gerekmez).</p>
@@ -125,22 +83,7 @@
           <div class="row"><button id="chSave">Kaydet</button></div>
         </details>
         <div class="row iorow"><button id="chImport" class="io in"><b>⬇ İçe aktar</b><small>dosyadan şarkı ve liste yükle</small></button><button id="chExport" class="io out"><b>⬆ Dışa aktar</b><small>şarkıları ve listeleri dosyaya kaydet</small></button><input type="file" id="chImpFile" accept=".json,application/json" hidden></div>
-        <p class="small" id="chImpMsg">İçe aktarırken aynı adlı şarkılar atlanır.</p>
-        <p class="small">Link, tarayıcı kısıtı yüzünden herkese açık bir ara servis üzerinden çekilir (yalnızca link gönderilir). Şarkılar bu tarayıcıda saklanır.</p>
-      </details>
-      <details class="chp" id="bkBox"><summary>🎚 Ses bankam (kendi ses · davul paketi)</summary>
-        <h4>Altyapı sesi</h4>
-        <p class="small">Bir pad ya da tek notalı bir ses yükle (wav, mp3, m4a, ogg). Akor eşlikçisinin "Ses" listesinde 📁 ile görünür. Her akor notası, yüklediğin sesin perdesi kaydırılarak çalınır. Dosya adında nota varsa (ör. <i>WarmPad_C3.wav</i>) kök notayı kendisi bulur; yoksa aşağıdan sen seç. Akor değil, <b>tek nota</b> kaydı en iyi sonucu verir.</p>
-        <div class="row"><button id="bkAdd">➕ Ses yükle</button><input type="file" id="bkFile" accept="audio/*" multiple hidden></div>
-        <div id="bkList"></div>
-        <h4>Davul paketi</h4>
-        <div class="row"><button id="bkDrumAdd">➕ Davul paketi yükle (dosyalar ya da .zip)</button><input type="file" id="bkDrumFile" accept="audio/*,.zip,application/zip" multiple hidden><label class="check"><input type="checkbox" id="bkDrumOn"> Kendi davul sesimi kullan</label><button id="bkClear" hidden>Paketi sil</button></div>
-        <div id="bkKit"></div><p class="small" id="bkUnknown"></p>
-        <details class="chp"><summary>Paket nasıl hazırlanır?</summary>
-          <p class="small">Her vuruş ayrı bir ses dosyası olsun (wav önerilir, mp3/ogg/m4a de olur). Hepsini tek seferde seç ya da bir <b>.zip</b> içinde ver. Dosya adının içinde şu sözcükler geçmeli (büyük/küçük harf, boşluk, _ - fark etmez):</p>
-          <ul class="small"><li><b>kick</b> (bd) · <b>snare</b> (sd) · <b>hihat</b> (hh, closed) · <b>openhat</b> (open hat, oh)</li><li><b>rim</b> (sidestick) · <b>clap</b> · <b>crash</b> · <b>ride</b></li><li><b>tom_low</b> · <b>tom_mid</b> · <b>tom_high</b> (sadece "tom" yazarsan orta olur)</li><li>Aynı vuruştan birden çok dosya için sona numara ekle: <i>snare_1.wav, snare_2.wav, snare_3.wav</i> → sırayla çalınır (daha canlı).</li></ul>
-          <p class="small">Şu an hazır ritimler <b>kick, snare, hihat, openhat (zayıf vuruşlarda), rim (hayalet snare), crash (başlarken)</b> kullanır. Diğerleri pakette saklanır, ritim düzenleyici gelince kullanılır. Kısa vuruşlar (≤ 2 sn), 44.1/48 kHz, tepe seviyesi −1 dB civarı en iyisi. Dosyalar yalnızca bu cihazda saklanır.</p>
-        </details>
+        <p class="small" id="chImpMsg" role="status"></p>
       </details>
         <div class="row chbar">
           <span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><b id="chKeyNow" class="chkey">—</b><button id="chPlus" aria-label="Yarım ses yukarı">+</button>
@@ -160,17 +103,14 @@
         </div>
         <div class="row">
           <label>Akor hizası (snap) <select id="chSnap"><option value="0">Serbest</option><option value="0.5">½ vuruş</option><option value="1">1 vuruş</option><option value="2">½ ölçü</option><option value="4">1 ölçü</option></select></label>
-          <small>Akorlar bu ızgaraya oturur: sürüklerken yapışır, çalarken de tam o noktada değişir.</small>
         </div>
         <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
-        <button class="btn" id="perfModeC" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button> <button class="btn perfHow" style="margin:6px 0">❓ Nasıl?</button>
         <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
         <label>Girişte boş metronom: <input type="number" id="chCount" min="0" max="8" style="width:60px"> ölçü (0 = yok)</label>
         <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
         <div class="chords" id="chStrip"></div>
         <div class="varrow" id="chVar"></div>
-        <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="chart"></div></details>
-        <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
+          <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
           <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
           <div class="row">
             <label>Ses <select id="chCSound"></select></label><button id="chCUp" title="Kendi sesini yükle (pad, org…)">➕ Kendi sesim</button>
@@ -183,13 +123,8 @@
         </details>
 
         <details class="chp"><summary>✋ Notaları elle çal (kamera)</summary>
-          <div class="row">
-            <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo sekmesindeki gam</option></select></label>
-            <label>Çalma tarzı <select id="chStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
-            <label>Oktav <select id="chOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
-          </div>
-          <div class="accbox"><label class="check"><input type="checkbox" class="accOn"> <span>♯♭ Elimi yukarı kaldırınca <b>diyez / bemol</b> çalsın</span></label><label>♯♭ çizgisinin yüksekliği <input type="range" class="accY" min="0.35" max="0.75" step="0.01"></label></div>
-          <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
+          <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo ekranındaki gam</option></select></label>
+          <button data-go="solo">Ses, çalma tarzı, oktav ve ♯♭ ayarları → Solo</button>
         </details>
         <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
         <div class="edbar" id="chEdBar" hidden>
@@ -207,7 +142,6 @@
         </div>
         <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
         <p class="small" id="chInfo"></p>
-        <p class="small">Satıra dokun = oradan devam. Akora dokun = Solo sesiyle çal. Kaydırma hızı BPM ve “satır başına ölçü” ile ayarlanır. Sol el ✋ açık = akorlar başlasın, ✊ yumruk = dursun.</p>
     </div>
 
     <div class="tab" id="t-solo">
@@ -216,14 +150,14 @@
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
       <div class="soinfo" id="soInfo">—</div>
       <div class="soinfo small" id="soDiag"></div>
-      <div class="accbox"><label class="check"><input type="checkbox" class="accOn"> <span>♯♭ Elimi yukarı kaldırınca <b>diyez / bemol</b> çalsın</span></label><label>♯♭ çizgisinin yüksekliği <input type="range" class="accY" min="0.35" max="0.75" step="0.01"></label></div>
+      <div class="accbox"><label class="check"><input type="checkbox" id="accOn"> <span>♯♭ Elimi yukarı kaldırınca <b>diyez / bemol</b> çalsın</span></label><label>♯♭ çizgisinin yüksekliği <input type="range" id="accY" min="0.35" max="0.75" step="0.01"></label></div>
       <div class="grid2">
         <label>Ses <select id="soSound"></select></label>
         <label>Gam / mod <select id="soSet"></select></label>
         <label>Çalma tarzı <select id="soStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
         <label>Oktav <select id="soOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
       </div>
-      <button class="btn" id="perfModeS" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button> <button class="btn perfHow" style="margin:6px 0">❓ Nasıl?</button>
+      <button class="btn" id="perfModeS" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button> <button class="btn" data-help="perf" style="margin:6px 0" aria-label="Performans modu nasıl kullanılır?">?</button>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
       <label class="check"><input type="checkbox" id="soAuto"> Akorlar kendiliğinden aksın (her <input type="number" id="soBars" min="1" max="16" style="width:60px"> ölçüde bir)</label>
       <p class="small" id="soInfo2"></p>
@@ -253,12 +187,9 @@
         <label>Arp sesi <input type="range" id="soArpLevel" min="0" max="1.5" step="0.01"></label>
         <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın</label>
       </details>
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="solo"></div></details>
-      <p class="small sohelp">Sağ-sol = nota · yükseklik = parlaklık · yatırma = vibrato. Varsayılan tarz: başparmağın açıkken notalar tek tek ve sustainli duyulur; yumruk (başparmak içeride) yapınca notalar arasında kayarsın. Akora dokun = tutar, tekrar dokun = durur. Klavye: A S D F G H J K L notalar, 1-9 akor.</p>
     </div>
 
     <div class="tab" id="t-pad">
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="pad"></div></details>
       <div class="padgrid" id="padGrid"></div>
       <h3 id="padSel">Pad 1</h3>
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
@@ -273,11 +204,9 @@
       <canvas id="padLine" height="46" aria-label="Döngü çizgisi"></canvas>
       <label>Seviye <input type="range" id="padVol" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="padFx"> Pedallardan geçir</label>
-      <p class="small">Dosyayı pad'in üstüne sürükleyebilirsin. <b>Klavye:</b> Q W E R / A S D F. <b>El:</b> kamerada işaret ve başparmağını pad'in üstünde birleştir (çimdik) = vur. “Hizala” şarkı, davul ya da BPM’in (Davul sekmesi) ızgarasına göre vurur; çizgide beyaz çubuk döngünün neresinde olduğunu, sarı çizgi hizalamayı bekleyen vuruşu gösterir.</p>
     </div>
 
     <div class="tab" id="t-looper">
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="looper"></div></details>
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
@@ -291,7 +220,6 @@
       </div>
       <div class="layers" id="lpLayers"></div>
       <label>Döngü sesi (hepsi) <input type="range" id="loopVol" min="0" max="1.5" step="0.01"></label>
-      <p class="small">El hareketi: Sol elinle <b>4 parmak</b> (başparmak içeride) göster = kayıt / döngü / overdub. Davul çalıyorsa döngü uzunluğu vuruşa oturtulur.</p>
     </div>
 
     <div class="tab" id="t-kara">
@@ -316,9 +244,8 @@
       </div>
       <details id="krListBox"><summary><span class="chsum"><b>Karaoke şarkıları</b><small id="krCount"></small></span></summary><input type="text" id="krSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Karaoke şarkısı ara"><div id="krList" class="songs"></div></details>
       <div id="krWords">
-        <label>Sözler hepsi birden erken / geç geliyorsa <input type="range" id="krOff" min="-15" max="15" step="0.1" value="0"> <span id="krOffV">0</span></label>
         <div id="krLines"></div><button id="krFrom" hidden></button><button id="krOwn" hidden>↩ Şarkı listemdeki akorlu sözlere dön</button><button id="krFind2">🌐 İnternette başka söz ara</button>
-        <details><summary>Sözleri düzenle / yapıştır</summary><p class="small">Akorları sözün üst satırına yaz. Her söz satırı ekranda bir satır olur, tekrar eden nakaratı yeniden yaz. Zamanlı söz (LRC) yapıştırırsan eşleme hazır gelir.</p><textarea id="krText" rows="10" aria-label="Karaoke sözleri"></textarea></details>
+        <details><summary>Sözleri düzenle / yapıştır</summary><textarea id="krText" rows="10" aria-label="Karaoke sözleri"></textarea></details>
       </div>
     </div>
     <div class="tab" id="t-orig">
@@ -339,7 +266,6 @@
       <div id="orList" class="songs"></div>
     </div>
     <div class="tab" id="t-drums">
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="drums"></div></details>
       <div class="row">
         <button class="big2" id="drPlay">▶ Davul</button>
         <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
@@ -351,11 +277,9 @@
         <button id="tap">Tap</button>
       </div>
       <label>Davul sesi <input type="range" id="drVol" min="0" max="1.2" step="0.01"></label>
-      <p class="small">Delay pedalında “Tempo” seçersen yankılar bu tempoya oturur.</p>
     </div>
 
     <div class="tab" id="t-tuner">
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <div class="tuner">
         <div class="note" id="tnNote">—</div>
         <div class="needle"><i id="tnNeedle"></i><b></b></div>
@@ -374,7 +298,6 @@
       </div>
       <p class="gwarn" id="gWarn" hidden></p>
       <div data-gc="all"></div>
-      <p class="small">Bir işlevin yanındaki düğmeye dokun, açılan pencerede hangi el hareketini kullanacağını seç. Aynı sekmede iki işleve aynı hareket verilirse ⚠ uyarısı çıkar ve başka bir hareket seçene kadar kalkmaz.</p>
       <div class="row">
         <button id="btnCal">Kalibre et (3 sn)</button>
         <button id="btnCalReset">Varsayılan aralıklar</button>
@@ -385,7 +308,6 @@
     </div>
 
     <div class="tab" id="t-io">
-      <details class="chp"><summary>✋ El hareketi atamaları</summary><div class="gchips" data-gc="g"></div></details>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>
@@ -393,7 +315,7 @@
       <label>Giriş kazancı <input type="range" id="inGain" min="0" max="4" step="0.01"></label>
       <label>Ana ses <input type="range" id="master" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="monitor"> Efektli sesi dinle (kapatırsan sadece kayıt/MIDI)</label>
-      <p class="small" id="latInfo">USB-C ses kartı (ör. iRig HD, Focusrite) takınca “Giriş” listesinde çıkar; telefon mikrofonundan çok daha temiz ve az gecikmeli. Kulaklık kullan.</p>
+      <details class="chp" id="midiBox"><summary>🎛 MIDI</summary>
       <div class="row">
         <button id="btnMidi">MIDI'yi aç</button>
         <label>Çıkış <select id="midiOut"><option value="">—</option></select></label>
@@ -401,7 +323,21 @@
       </div>
       <div id="midiMap"></div>
       <div class="row"><button id="midiAdd">+ CC ekle</button></div>
-      <p class="small" id="midiInfo">Yumruk = CC 80 (0/127), preset = Program Change 1–3, looper = CC 81. Android'de USB MIDI kabloyla pedalboard'a bağlanır.</p>
+      <p class="small" id="midiInfo" role="status"></p>
+      </details>
+      <details class="chp" id="bkBox"><summary>🎚 Ses bankam (kendi ses · davul paketi)</summary>
+        <h4>Altyapı sesi</h4>
+        <div class="row"><button id="bkAdd">➕ Ses yükle</button><input type="file" id="bkFile" accept="audio/*" multiple hidden></div>
+        <div id="bkList"></div>
+        <h4>Davul paketi</h4>
+        <div class="row"><button id="bkDrumAdd">➕ Davul paketi yükle (dosyalar ya da .zip)</button><input type="file" id="bkDrumFile" accept="audio/*,.zip,application/zip" multiple hidden><label class="check"><input type="checkbox" id="bkDrumOn"> Kendi davul sesimi kullan</label><button id="bkClear" hidden>Paketi sil</button></div>
+        <div id="bkKit"></div><p class="small" id="bkUnknown"></p>
+        <details class="chp"><summary>Paket nasıl hazırlanır?</summary>
+          <p class="small">Her vuruş ayrı bir ses dosyası olsun (wav önerilir, mp3/ogg/m4a de olur). Hepsini tek seferde seç ya da bir <b>.zip</b> içinde ver. Dosya adının içinde şu sözcükler geçmeli (büyük/küçük harf, boşluk, _ - fark etmez):</p>
+          <ul class="small"><li><b>kick</b> (bd) · <b>snare</b> (sd) · <b>hihat</b> (hh, closed) · <b>openhat</b> (open hat, oh)</li><li><b>rim</b> (sidestick) · <b>clap</b> · <b>crash</b> · <b>ride</b></li><li><b>tom_low</b> · <b>tom_mid</b> · <b>tom_high</b> (sadece "tom" yazarsan orta olur)</li><li>Aynı vuruştan birden çok dosya için sona numara ekle: <i>snare_1.wav, snare_2.wav, snare_3.wav</i> → sırayla çalınır (daha canlı).</li></ul>
+          <p class="small">Şu an hazır ritimler <b>kick, snare, hihat, openhat (zayıf vuruşlarda), rim (hayalet snare), crash (başlarken)</b> kullanır. Diğerleri pakette saklanır, ritim düzenleyici gelince kullanılır. Kısa vuruşlar (≤ 2 sn), 44.1/48 kHz, tepe seviyesi −1 dB civarı en iyisi. Dosyalar yalnızca bu cihazda saklanır.</p>
+        </details>
+      </details>
     </div>
   </section>
 </div>
@@ -436,6 +372,7 @@
   <div class="krtop"><div><b id="krSTitle"></b><span id="krSArt"></span></div><button id="krChB" aria-label="Akorları göster / gizle">🎸</button><button id="krSm" aria-label="Yazıyı küçült">A−</button><button id="krLg" aria-label="Yazıyı büyüt">A+</button><button class="xbtn" id="krX" aria-label="Kapat">✕</button></div>
   <div id="krMain"><div id="krVid" hidden><div id="krPlayer"></div></div>
   <div id="krBig"><p id="krPrev"></p><div><div id="krHint" role="status"></div><div id="krPre"></div></div><p class="krc"><span id="krCur"></span></p><p id="krNext"></p><p id="krNext2"></p></div>
+  <div id="krCatch" hidden><h3>Şu an söylenen satıra dokun, sözler oraya atlar</h3><div id="krCatL"></div></div>
   <div id="krEd" hidden>
     <div class="edt"><button id="krEPlay">▶ Çal</button><button id="krEBack" aria-label="3 saniye geri">⟲ 3 sn</button><button id="krRate" aria-label="Çalma hızı">Hız 1×</button><b id="krENow">0:00,0</b></div>
     <p class="edtip">Satır söylenmeye başlayınca büyük düğmeye dokun. Hepsine dokunman gerekmez, kalanlar kendiliğinden yerleşir.</p>
@@ -444,7 +381,8 @@
     <div class="edb"><button id="krTap"><b>👆 BU SATIR BAŞLADI</b><small id="krTapT"></small></button><button id="krUndo">↶ Geri al</button><button id="krEClr">İşaretleri sil</button><button id="krDone">✓ Bitti</button></div>
   </div></div>
   <div class="krbot">
-    <div id="krCtl"><button id="krSPlay">▶ Çal</button><span id="krSNow">0:00</span><input type="range" id="krSSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="krSDur">0:00</span><div id="krShift" role="group" aria-label="Sözlerin zaman ayarı"><span>Sözler</span><button id="krEarly" aria-label="Sözleri 0,1 saniye erken getir">◀ Erken</button><button id="krShV" aria-label="Zaman ayarını sıfırla">0,0 sn</button><button id="krLate" aria-label="Sözleri 0,1 saniye geç getir">Geç ▶</button></div><label id="krVox2L">Vokal <input type="range" id="krVox2" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div></div>
+    <div id="krFix" hidden><p>Şimdi: <b id="krFixT"></b></p><button data-h="rest">Buradan sonrası kaysın</button><button data-h="all">Bütün şarkı kaysın</button><button data-h="undo">↶ Geri al</button><button data-h="ok" aria-label="Tamam, kapat">✓</button></div>
+    <div id="krCtl"><button id="krSPlay">▶ Çal</button><button id="krCatB">👆 Sözü yakala</button><button id="krShT" aria-label="Söz zamanı ayarını aç / kapat">⏱ Zaman</button><div id="krSk"><span id="krSNow">0:00</span><input type="range" id="krSSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="krSDur">0:00</span></div><div id="krShift" role="group" aria-label="Sözlerin zaman ayarı, saniye"><p><span>◀ sözler erken gelsin</span><span>geç gelsin ▶</span></p><button data-s="-10" aria-label="Sözleri 1 saniye erken getir">−1</button><button data-s="-5" aria-label="Sözleri 0,5 saniye erken getir">−0,5</button><button data-s="-1" aria-label="Sözleri 0,1 saniye erken getir">−0,1</button><button id="krShV" aria-label="Zaman ayarını sıfırla">0,0 sn</button><button data-s="1" aria-label="Sözleri 0,1 saniye geç getir">+0,1</button><button data-s="5" aria-label="Sözleri 0,5 saniye geç getir">+0,5</button><button data-s="10" aria-label="Sözleri 1 saniye geç getir">+1</button></div><label id="krVox2L">Vokal <input type="range" id="krVox2" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div></div>
 </div>
 <div id="liveStage" hidden>
   <div class="stbar">

@@ -15,9 +15,9 @@ const ARTIST = new Map(ORIGINALS.map(([t, a]) => [fold(t), a])), artistOf = s =>
 const fix = s => { if (s?.artist === 'Ferdi Tayfur' && fold(s.title) === 'bana sor') s.artist = 'Erol Evgin'; return s; }; // wrong name in an earlier song file
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(fix); } catch { return []; } };
 
-export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
+export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
-  let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdIdx = 0, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
+  let ready = false, lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdIdx = 0, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   addEventListener('elpedali-lists', () => { renderLib(); if (!$('stList').hidden) stListFill(); });
   // a list was chosen: open its first song, unless something is playing or the open song is in the list
   addEventListener('elpedali-list-picked', () => { const l = sets.apply(lib, s => fold(s.title)); if (S.tab === 'chart' && !stageOn && !playing && !editing && l.length && !l.includes(song)) open(l[0].id); });
@@ -107,7 +107,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     lib.push(s); persist(); return s;
   }
   function open(id) {
-    song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); renderLib(); listSee();
+    song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); if (song && ready) onOpen?.(fold(song.title)); renderLib(); listSee();
     $('t-chart').classList.toggle('nosong', !song); if (!song) return;
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();
@@ -594,7 +594,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
 
   $('chBm').href = bookmarklet();
   const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-t=chart]')?.click(), 0); }
-  renderLib(); open(S.chart.id || lib[0]?.id); if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
+  renderLib(); { const k = !fromHash && S.songKey, s = k && lib.find(x => fold(x.title) === k); open(s?.id || S.chart.id || lib[0]?.id); if (song && (fromHash || !S.songKey)) onOpen?.(fold(song.title)); ready = true; } if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
   return {
     get comp() { return comp; },
     frame,

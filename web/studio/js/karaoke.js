@@ -62,7 +62,7 @@ const weight = l => (l.match(/[aeıioöuüâîû]/gi)?.length || 1) + 2;
 // a time for every line: the marked ones as they are, the others follow the pattern (the same song's known line times), or without one the length of the words
 export function lineTimes(lines, t, dur, pat) {
   if (lines.length && pat?.filter(Number.isFinite).length > 1) {
-    const b = lineTimes(lines, pat, 0), m = b.map((_, i) => Number.isFinite(t?.[i]) ? i : -1).filter(i => i >= 0); if (!m.length) return b; const f = m[0], l = m.at(-1), sl = b[l] - b[f] > 30 ? Math.min(1.25, Math.max(0.8, (t[l] - t[f]) / (b[l] - b[f]))) : 1; let j = 0;
+    const b = lineTimes(lines, pat, 0), m = b.map((_, i) => Number.isFinite(t?.[i]) ? i : -1).filter(i => i >= 0); if (!m.length) return b; const f = m[0], l = m.at(-1); let sl = 1, j = 0; if (b[l] - b[f] > 30) { const g = m.slice(1).map((q, i) => [b[q] - b[m[i]], (t[q] - t[m[i]]) / (b[q] - b[m[i]] || 1)]).sort((x, y) => x[1] - y[1]); let w = 0; for (const [d, v] of g) if ((w += d) >= (b[l] - b[f]) / 2) { sl = Math.min(1.25, Math.max(0.8, v)); break; } } // the most usual tempo between the marks: a longer interlude is a jump, not a tempo
     return b.map((x, i) => { if (i <= f) return Math.max(0, t[f] - (b[f] - x) * (i === f ? 0 : sl)); if (i >= l) return t[l] + (x - b[l]) * sl; while (m[j + 1] <= i) j++; const p = m[j], q = m[j + 1], w = b[q] - b[p]; return t[p] + (t[q] - t[p]) * (w > 0 ? (x - b[p]) / w : (i - p) / (q - p)); });
   }
   const n = lines.length, w = lines.map(weight), r = lines.map((_, i) => Number.isFinite(t?.[i]) ? t[i] : null), m = r.map((x, i) => x == null ? -1 : i).filter(i => i >= 0), sum = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += w[i]; return s; };
@@ -74,7 +74,7 @@ export function lineTimes(lines, t, dur, pat) {
   return r;
 }
 
-export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, onPlay }) {
+export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, onPlay }) {
   onFail = () => toast('Kaydedilemedi'); S.kr = { vox: 0, size: 1, chords: true, ...S.kr };
   const au = new Audio(); let sel = null, src = 'mp3', url = '', playing = false, dragging = false, stage = false, sync = -1, lines = [], times = [], shown = -2, raf = 0, want = false, back = null, load = 0, mid = null, tl = [], fromMidi = false;
   // ---------- vocal down: what is equal left and right (mostly the voice) is cancelled, the bass is kept ----------
@@ -112,7 +112,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
   function calc() {
     lines = sel ? linesOf(sel) : []; const e = K[sel] || {}, texts = lines.map(l => l.text), m = marksOf(sel, src), o = marksOf(sel, other(src)), q = src === 'mid' ? midiTimes() : []; let p = null, off = e[OK[src]] || 0, kind = '';
     if (num(q)) { p = q; kind = 'mid'; } else if (num(o) > 1 && num(o) >= lines.length / 2) { p = o; kind = 'other'; if (!num(m)) off += e[OK[other(src)]] || 0; } else if (num(e.lb || []) > 1) { p = e.lb; kind = 'net'; }
-    times = lineTimes(texts, m, dur(), p).map(x => Math.max(0, x + off)); times.kind = kind; times.m = m; shown = -2; syl(); fromMidi = false;
+    const raw = lineTimes(texts, m, dur(), p).map(x => x + off); times = raw.map(x => Math.max(0, x)); times.raw = raw; times.kind = kind; times.m = m; shown = -2; syl(); fromMidi = false;
     if (src === 'mid' && tl.length && lines.length && !withChords(lines)) { // no chord sheet: chords found in the notes
       fromMidi = true; let last = null, q = 0; lines.forEach((l, i) => { l.pre = []; l.chords = []; const a = times[i] - 0.3, z = i + 1 < lines.length ? times[i + 1] - 0.3 : 1e9; while (q < tl.length && tl[q][0] < a) { last = tl[q][1]; if (i || tl[q][0] >= 0) l.pre.push(last); q++; } if (l.pre.length) l.pre = l.pre.slice(-8); while (q < tl.length && tl[q][0] < z && tl[q][0] <= endOf(i) + 0.3) { l.chords.push({ col: Math.round(posAt(i, tl[q][0])), sym: tl[q][1] }); last = tl[q++][1]; } if (last && !(l.chords[0]?.col < 3)) l.chords.unshift({ col: 0, sym: l.pre.at(-1) || last }); });
     }
@@ -123,17 +123,17 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
   function head() {
     const s = all().get(sel), e = K[sel] || {}, f = !!sel && has(sel, src), n = lines.length, m = num(marksOf(sel, src)), yt = src === 'yt';
     $('krTitle').textContent = s ? s.title : 'Şarkı seç'; $('krArtist').textContent = s?.artist || ''; $('krGo').disabled = !f || !n; $('krSync').disabled = !f || !n; $('krPlay').disabled = !f || (yt && !n);
-    $('krState').textContent = !s ? 'Listeden bir şarkı seç ya da mp3 / MIDI yükle.' : !f ? (yt ? 'Bu şarkının YouTube linki yok, aşağıya yapıştır.' : 'Bu şarkının dosyası yok.') : !n ? 'Sözleri yok: internetten bul ya da aşağıdaki kutuya yapıştır.' : m >= n ? '✓ Sözler müzikle eşlendi.' : m ? `✓ ${m} satırı sen işaretledin, kalanlar ${times.kind ? 'hazır zamanlara göre' : 'tahminle'} aralarına yerleşti.` : times.kind === 'mid' ? "✓ Zamanlar MIDI'deki sözlerden alındı." : times.kind === 'other' ? 'Zamanlar öbür kayıttan alındı. Kayıyorsa "Sözleri eşle"ye gir, ilk satıra bir kez dokun.' : times.kind === 'net' ? (dur() && Math.abs(dur() - (e.ld || 0)) <= 2.5 ? '✓ Hazır zamanlar bu kayda uyuyor.' : 'Hazır zamanlar bulundu. Kayıyorsa "Sözleri eşle"ye gir, ilk satıra bir kez dokun.') : 'Sözler henüz eşlenmedi, tahmini akar. "Sözleri eşle" ile birkaç satırı işaretle.';
+    $('krState').textContent = !s ? 'Listeden bir şarkı seç ya da mp3 / MIDI yükle.' : !f ? (yt ? 'Bu şarkının YouTube linki yok, aşağıya yapıştır.' : 'Bu şarkının dosyası yok.') : !n ? 'Sözleri yok: internetten bul ya da aşağıdaki kutuya yapıştır.' : m >= n ? '✓ Sözler müzikle eşlendi.' : m ? `✓ ${m} satırı sen işaretledin, kalanlar ${times.kind ? 'hazır zamanlara göre' : 'tahminle'} aralarına yerleşti.` : times.kind === 'mid' ? "✓ Zamanlar MIDI'deki sözlerden alındı." : times.kind === 'other' ? 'Zamanlar öbür kayıttan alındı. Kayıyorsa karaoke ekranında "Sözü yakala"ya dokun.' : times.kind === 'net' ? (dur() && Math.abs(dur() - (e.ld || 0)) <= 2.5 ? '✓ Hazır zamanlar bu kayda uyuyor.' : 'Hazır zamanlar bulundu. Kayıyorsa karaoke ekranında "Sözü yakala"ya dokun.') : 'Sözler henüz eşlenmedi, tahmini akar. Karaoke ekranında "Sözü yakala" ya da "Sözleri eşle" ile yerine oturt.';
     for (const b of $('krSrc').children) { const h = !!sel && has(sel, b.dataset.src); b.classList.toggle('sel', !!sel && b.dataset.src === src); b.classList.toggle('no', !h); b.textContent = (h ? '' : '＋ ') + { mp3: '🎵 Mp3', mid: '🎹 MIDI', yt: '▶ YouTube' }[b.dataset.src]; b.disabled = !sel; }
     $('krSync').textContent = m ? '👆 Eşlemeyi düzelt' : '👆 Sözleri eşle'; $('krFind').hidden = !s || (n > 0 && (m > 0 || !!times.kind)); $('krFind').textContent = n ? '🌐 Hazır zamanları internetten bul' : '🌐 Sözleri internetten bul'; $('krFind2').disabled = !s; $('krOwn').hidden = !(s && e.text != null && song(sel)); $('krFiles').hidden = !f || yt; $('krOne').textContent = src === 'mid' ? "MIDI'yi değiştir" : "Mp3'ü değiştir"; arm(false);
     $('krSeekBox').hidden = yt; $('krVoxL').hidden = $('krVox2L').hidden = src !== 'mp3'; $('krMid').hidden = src !== 'mid' || !mid; $('krYtBox').hidden = !sel || !yt; $('krMt').textContent = semi(e.mtr || 0); $('krTr').textContent = semi(e.tr || 0); $('krTrRow').hidden = !n; $('krTon').hidden = $('krCh').disabled = false; if (!withChords(lines)) $('krTon').hidden = $('krCh').disabled = true; $('krChT').textContent = withChords(lines) ? 'Akorları da göster' : 'Bu şarkının akoru yok';
     if (yt && s) { const kr = KAR.has(sel), o = !e.yt && ytIds(sel)[0] !== KAR.get(sel)?.[0]; $('krYtNote').textContent = e.yt ? 'Kendi seçtiğin kayıt çalıyor.' : kr && !o ? 'Vokalsiz karaoke kaydı çalıyor.' : f ? 'Orijinal kayıt çalıyor (vokalli).' + (kr ? '' : ' Vokalsiz kaydı bulursan linkini yapıştır.') : 'Şarkının karaoke kaydını bul, linkini yapıştır.'; $('krYtReset').hidden = !(e.yt ? kr || ids(sel).length : kr && o); $('krYtReset').textContent = kr ? '🎤 Karaoke kaydına dön' : 'Eskisine dön'; $('krYtAlt').hidden = !(kr && !o && !e.yt && ids(sel).length); $('krYtFind').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${s.title} ${s.artist || ''} karaoke`); }
     if (mid) $('krChs').innerHTML = mid.chans.map(c => `<button data-c="${c.c}" aria-pressed="${!e.mute?.includes(c.c)}">${esc(c.track && c.track.toLowerCase() !== c.name.toLowerCase() ? c.name + ' · ' + c.track : c.name)}</button>`).join(''); $('krLyr').hidden = !(mid?.lyrics.length && src === 'mid' && e.text !== mid.lyrics.map(l => l.text).join('\n'));
-    $('krText').value = sel ? chartText(fromMidi ? lines.map(l => ({ ...l, pre: [], chords: [] })) : lines) : ''; $('krText').disabled = !sel; $('krOff').value = e[OK[src]] || 0; offTxt(); $('krCh').checked = $('krChB').ariaPressed = S.kr.chords; rows();
+    $('krText').value = sel ? chartText(fromMidi ? lines.map(l => ({ ...l, pre: [], chords: [] })) : lines) : ''; $('krText').disabled = !sel; offTxt(); $('krCh').checked = $('krChB').ariaPressed = S.kr.chords; rows();
   }
-  const offTxt = () => { const v = +$('krOff').value; $('krShV').textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + ' sn'; $('krOffV').textContent = v ? `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} sn` : '0'; };
+  const offTxt = () => { const v = K[sel]?.[OK[src]] || 0; $('krShV').textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + ' sn'; };
   function rows() { $('krLines').innerHTML = lines.map((l, i) => `<button data-i="${i}"><small>${Number.isFinite(times.m?.[i]) || times.kind ? '' : '~'}${mmss(times[i])}</small><span>${S.kr.chords && l.chords.length ? `<em>${esc(l.chords.map(c => disp(c.sym)).join('  '))}</em>` : ''}${esc(l.text)}</span></button>`).join(''); }
-  async function choose(k) { found([]); if (!busy) $('krNet').hidden = true; sel = k; S.kr.sel = k; save(); src = k ? srcOf(k) : 'mp3'; await open1(); }
+  async function choose(k) { found([]); if (!busy) $('krNet').hidden = true; sel = k; src = k ? srcOf(k) : 'mp3'; await open1(); }
   // gets the chosen source of the song ready
   async function open1(at = 0, go = false) {
     pause(); const id = ++load, k = sel; say(''); mono = false; quiet = 0; mid = null; tl = []; au.removeAttribute('src'); au.load(); if (url) URL.revokeObjectURL(url); url = ''; ySeek = 0; want = go; if (ac) vox(); calc(); head(); list(); time();
@@ -152,7 +152,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
     if (yt) { if (ytReady) ytLoad(); return; }
     yt = new YT.Player('krPlayer', { width: '100%', height: '100%', videoId: tries[0], playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
       onReady: () => { ytReady = true; if (src === 'yt' && tries.length) ytLoad(); },
-      onStateChange: e => { ytSt = e.data; yb = -1; if (src !== 'yt') return; if ((ytSt === 1 || ytSt === 3) && !stage) { yt.pauseVideo(); return; } if (ytSt === 1) { ytErr = ''; if (!times.d && dur()) { calc(); times.d = 1; paint(); } } state(ytSt === 1 || ytSt === 3); if (ytSt === 1) yt.setPlaybackRate?.(rate); },
+      onStateChange: e => { ytSt = e.data; yb = -1; if (src !== 'yt') return; if ((ytSt === 1 || ytSt === 3) && !stage) { yt.pauseVideo(); return; } if (ytSt === 1) { ytErr = ''; if (!times.d && dur()) { calc(); times.d = 1; paint(); refit(); } } state(ytSt === 1 || ytSt === 3); if (ytSt === 1) yt.setPlaybackRate?.(rate); },
       onError: () => { if (src !== 'yt') return; const bad = tries.shift(); if (tries.length) ytLoad(); else { ytOn = ''; state(false); ytSay(`Bu kayıt uygulama içinde açılmıyor (${bad}). Kapatıp başka bir link yapıştır.`); } } } });
   }
   let ytErr = ''; const ytSay = t => { ytErr = t; $('krHint').textContent = t; say(t); };
@@ -183,7 +183,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
   }
   let us = [];
   function paint() {
-    const t = now(); if (sync >= 0) { edTick(t); return; } if (!lines.length) return;
+    const t = now(); if (sync >= 0) { edTick(t); return; } if (!lines.length) return; if (catching) { catTick(t); return; }
     let i = at(t), wait = false; if (i < 0 || (t > endOf(i) + 0.6 && (i + 1 >= lines.length || times[i + 1] - endOf(i) > 3))) { i++; wait = true; }
     if (shown !== i + (wait ? 0.5 : 0)) { shown = i + (wait ? 0.5 : 0); draw(i, wait); }
     const p = wait ? 0 : posAt(i, t); for (const [u, a, b] of us) { const v = Math.max(0, Math.min(1, (p - a) / (b - a))); if (u.v !== v) { u.v = v; u.style.setProperty('--p', (v * 100).toFixed(1) + '%'); } }
@@ -193,17 +193,38 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
     $('krPre').textContent = ''; $('krPrev').textContent = lines[i - 1]?.text || ''; $('krCur').innerHTML = html(lines[i]) || (i >= lines.length ? '🎤' : ''); $('krNext').innerHTML = html(lines[i + 1]); $('krNext2').textContent = lines[i + 2]?.text || ''; us = [...$('krCur').querySelectorAll('u')].map(u => [u, +u.dataset.a, +u.dataset.b]);
     const B = $('krBig'); for (const [e, l] of [['krCur', lines[i]], ['krNext', lines[i + 1]]]) $(e).classList.toggle('ch', !!(S.kr.chords && l?.chords.length)); let z = 1; B.style.setProperty('--fit', 1); while (z > 0.55 && B.scrollHeight > B.clientHeight + 1) B.style.setProperty('--fit', (z -= 0.08).toFixed(2)); B.classList.remove('in'); void B.offsetWidth; B.classList.add('in');
   }
-  function open(on) { stage = on; $('krStage').hidden = !on; document.body.classList.toggle('kron', on); if (!on) { if (sync >= 0) endSync(); pause(); ySeek = 0; state(false); calc(); head(); list(); back?.focus?.(); return; } back = document.activeElement; const s = all().get(sel); $('krSTitle').textContent = s.title; $('krSArt').textContent = s.artist || ''; $('krStage').classList.toggle('yt', src === 'yt'); $('krVid').hidden = src !== 'yt'; ytErr = ''; shown = -2; size(); mode(); paint(); $('krX').focus(); }
+  function open(on) { stage = on; $('krStage').hidden = !on; document.body.classList.toggle('kron', on); catchOff(); fixOff(); $('krStage').classList.remove('shon'); if (!on) { if (sync >= 0) endSync(); pause(); ySeek = 0; state(false); calc(); head(); list(); back?.focus?.(); return; } back = document.activeElement; const s = all().get(sel); $('krSTitle').textContent = s.title; $('krSArt').textContent = s.artist || ''; $('krStage').classList.toggle('yt', src === 'yt'); $('krVid').hidden = src !== 'yt'; ytErr = ''; shown = -2; size(); mode(); paint(); $('krX').focus(); }
   const size = () => { $('krStage').style.setProperty('--krz', S.kr.size); if (stage) { shown = -2; paint(); } };
-  function mode() { const y = sync >= 0; $('krEd').hidden = !y; $('krBig').hidden = $('krCtl').hidden = $('krChB').hidden = $('krSm').hidden = $('krLg').hidden = y; $('krStage').classList.toggle('sync', y); if (!y) $('krHint').textContent = ''; }
+  function mode() { const y = sync >= 0; $('krEd').hidden = !y; $('krCatch').hidden = !catching; $('krBig').hidden = y || catching; $('krCtl').hidden = $('krChB').hidden = $('krSm').hidden = $('krLg').hidden = y; $('krStage').classList.toggle('sync', y); if (!y) $('krHint').textContent = ''; }
+  // ---------- "Sözü yakala": while the song goes on, tap the line that is being sung and the words jump there ----------
+  let catching = false, catCur = -1, fix = null, fixT = 0;
+  function catTick(t) { const c = at(t); if (c === catCur) return; const L = $('krCatL').children; L[catCur]?.classList.remove('cur'); L[c]?.classList.add('cur'); catCur = c; }
+  function catchOn() { if (!lines.length) return; fixOff(); catching = true; catCur = -1; $('krCatL').innerHTML = lines.map((l, i) => `<button class="edl" data-i="${i}"><span>${esc(l.text)}</span></button>`).join(''); mode(); const L = $('krCatL'), r = L.children[Math.max(0, at(now()))]; L.scrollTop = r.offsetTop - (L.clientHeight - r.offsetHeight) / 2; catTick(now()); $('krCatB').textContent = '✕ Vazgeç'; if (!playing) start(); }
+  function catchOff() { if (!catching) return; catching = false; $('krCatB').textContent = '👆 Sözü yakala'; mode(); shown = -2; if (stage) paint(); }
+  function fixOff() { clearTimeout(fixT); fix = null; $('krFix').hidden = true; }
+  function caught(i) {
+    const e = ent(), t = e[TK[src]]; fix = { i, c: Math.min(i - 1, at(now() - 0.12)), x: now() - 0.12, off: e[OK[src]] || 0, t: t && [...t] }; catchOff(); applyFix(fix.c < 0 || (i < 4 && !num(t) && !fix.off) ? 'all' : 'rest'); $('krFixT').textContent = lines[i].text; for (const b of $('krFix').querySelectorAll('[data-h=all],[data-h=rest]')) b.hidden = fix.c < 0; $('krFix').hidden = false; clearTimeout(fixT); fixT = setTimeout(fixOff, 15000); try { navigator.vibrate?.(15); } catch {}
+  }
+  // all: the whole song moves (another intro). rest: only from this line on (another interlude, a verse left out); the lines already sung (up to c) stay where they are
+  function applyFix(how) {
+    const { i, c, x, off: o, t } = fix, e = ent(); if (t) e[TK[src]] = [...t]; else delete e[TK[src]]; e[OK[src]] = o; calc();
+    if (how === 'all') { if (src === 'yt') pinYt(sel); e[OK[src]] = Math.round((o + x - times.raw[i]) * 100) / 100; }
+    else if (how === 'rest') {
+      if (src === 'yt') pinYt(sel); const a = lines.map((_, j) => j > c && j < i ? null : Number.isFinite(t?.[j]) ? t[j] : !times.kind || j === c ? times.raw[j] - o : null), d = x - times.raw[i]; a[i] = x - o; for (let j = 0; j < a.length; j++) { if (a[j] == null) continue; if (j > i) a[j] += d; if (j < i && a[j] > a[i] - 0.05) a[j] = null; else a[j] = Math.round(a[j] * 100) / 100; } e[TK[src]] = a;
+    }
+    for (const b of $('krFix').querySelectorAll('[data-h]')) b.classList.toggle('sel', b.dataset.h === how); store(); offTxt(); calc(); rows(); shown = -2; if (stage) paint();
+  }
+  $('krCatB').onclick = () => catching ? catchOff() : catchOn(); $('krCatL').onclick = e => { const b = e.target.closest('[data-i]'); if (b) caught(+b.dataset.i); };
+  $('krFix').onclick = e => { const h = e.target.closest('[data-h]')?.dataset.h; if (!h || !fix) return; if (h === 'ok') return fixOff(); applyFix(h); if (h === 'undo') { fixOff(); toast('Geri alındı'); } };
   // ---------- line times: a list of the lines; a tap marks where one starts, the lines without a mark follow the marked ones ----------
+  const STEPS = [-10, -5, -1, 1, 5, 10], stepTxt = d => String(Math.abs(d) / 10).replace('.', ',');
   const T = () => ent()[TK[src]] ||= [], off = () => ent()[OK[src]] || 0, sec = t => { const d = Math.round(Math.max(0, t) * 10); return `${Math.floor(d / 600)}:${String(Math.floor(d / 10) % 60).padStart(2, '0')},${d % 10}`; };
   const pinYt = k => { const a = KAR.get(k); if (a && ytIds(k)[0] === a[0]) (K[k] ||= {}).kv = 1; }; // the times belong to the karaoke recording
   let hist = [], edCur = -1, rate = 1, reP = 0, clrT = 0;
   function setRate(v) { rate = v; au.defaultPlaybackRate = au.playbackRate = v; if (ytReady) yt.setPlaybackRate?.(v); $('krRate').textContent = 'Hız ' + { 1: '1×', 0.75: '¾', 0.5: '½' }[v]; }
   function startSync(from) { if (src === 'yt') pinYt(sel); hist = []; T(); sync = Math.max(0, from); if (!stage) open(true); mode(); setRate(1); clrArm(false); edRows(); seek(from ? times[from] - 2 : 0); start(); }
   function edRows() {
-    const a = marksOf(sel, src), n = num(a); edCur = -1; $('krEdList').innerHTML = lines.map((l, i) => `<div class="edr${i === sync ? ' sel' : ''}${Number.isFinite(a[i]) ? ' pin' : ''}" data-i="${i}"><button class="edl"><small>${sec(times[i])}</small><span>${esc(l.text)}</span></button><button data-d="-1" aria-label="Bu satırı 0,1 saniye erkene al">−0,1</button><button data-d="1" aria-label="Bu satırı 0,1 saniye geciktir">+0,1</button></div>`).join('');
+    const a = marksOf(sel, src), n = num(a); edCur = -1; $('krEdList').innerHTML = lines.map((l, i) => `<div class="edr${i === sync ? ' sel' : ''}${Number.isFinite(a[i]) ? ' pin' : ''}" data-i="${i}"><button class="edl"><small>${sec(times[i])}</small><span>${esc(l.text)}</span></button><div class="edn">${STEPS.map(d => `<button data-d="${d}" aria-label="Bu satırı ${stepTxt(d)} saniye ${d < 0 ? 'erkene al' : 'geciktir'}">${d < 0 ? '−' : '+'}${stepTxt(d)}</button>`).join('')}</div></div>`).join('');
     $('krTapT').textContent = lines[sync]?.text || ''; $('krUndo').disabled = !hist.length; $('krEClr').disabled = !n; $('krAfter').checked = S.kr.after !== false; $('krEdN').textContent = n ? `${n} / ${lines.length} satır işaretli` : 'Henüz işaret yok'; const L = $('krEdList'), r = L.children[sync]; if (r) L.scrollTop = r.offsetTop - (L.clientHeight - r.offsetHeight) / 2; edTick(now());
   }
   function edTick(t) { $('krENow').textContent = sec(t); if (ytErr) $('krEdN').textContent = ytErr; const c = at(t); if (c === edCur) return; const L = $('krEdList').children; L[edCur]?.classList.remove('cur'); L[c]?.classList.add('cur'); edCur = c; }
@@ -235,7 +256,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
     }
     for (const f of fs.filter(x => /\.(lrc|txt)$/i.test(x.name))) { const k = by.get(bare(f.name)) || one || matchSong(f.name, [...all().values()]), x = await f.text(), r = parseLrc(x); if (!k) { miss.push(f.name); continue; } if (r) setTimed(k, r, srcOf(k)); else setText(k, x); if (!done.includes(k)) done.push(k); }
     for (const f of fs) if (!snd.includes(f) && !/\.(lrc|txt)$/i.test(f.name)) miss.push(f.name);
-    $('krSearch').value = ''; if (done.length) { choose(done[0]); lyricsFor(done); toast(done.length > 1 ? `${done.length} şarkı eklendi` : 'Şarkı eklendi'); dispatchEvent(new Event('elpedali-files')); } else list();
+    $('krSearch').value = ''; if (done.length) { picked(done[0]); choose(done[0]); lyricsFor(done); toast(done.length > 1 ? `${done.length} şarkı eklendi` : 'Şarkı eklendi'); dispatchEvent(new Event('elpedali-files')); } else list();
     if (miss.length) { const t = `${full ? 'Kaydedilemeyenler var (cihazda yer kalmamış olabilir). ' : ''}Eklenemeyen dosyalar: ${miss.join(', ')}`; if (done.length) toast(t); else say(t); }
   }
   // ---------- words and line times from the internet ----------
@@ -250,6 +271,9 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
     const p = r ? r.map(y => y[1]).join('\n') : x.plain.split('\n').map(clean).filter(Boolean).join('\n'); if (!p) return ''; if (!auto) delete e.own; delete e.lb; delete e.ld; setText(k, p); return r && linesOf(k).length === r.length ? base(r.map(y => y[0])) : 'text';
   }
   async function fetchFor(k) { const s = all().get(k); if (!s) return ''; const len = await lenOf(k), a = await findLyrics(s.title, s.artist, len), x = a.find(y => y.sure); return x && wants(k, true) ? use(k, x, true) : ''; }
+  // the YouTube recording has another length than the known times: is there a version with this length in the library?
+  const refits = new Set();
+  async function refit() { const k = sel, e = K[k], d = dur(); if (src !== 'yt' || !d || !num(e?.lb) || num(marksOf(k, 'yt')) || e.offy || Math.abs(d - (e.ld || 0)) <= 2.5 || refits.has(k + ytOn)) return; refits.add(k + ytOn); const s = all().get(k); let a; try { a = await findLyrics(s.title, s.artist, d); } catch { return; } const x = a.find(y => y.sure && y.near && y.synced); if (x && k === sel && src === 'yt' && !num(marksOf(k, 'yt')) && !K[k].offy && use(k, x, true) === 'sync') fresh(k); }
   const fresh = k => { if (k !== sel || sync >= 0) return; calc(); head(); list(); if (stage) paint(); };
   // a song without words, or without line times of any kind, asks the library once
   const wants = (k, again) => (again || !tried.has(k)) && !K[k]?.own && (!linesOf(k).length || (!num(marksOf(k, srcOf(k))) && !num(K[k]?.lb)));
@@ -295,25 +319,25 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, current, ids, 
   $('krPlay').onclick = $('krSPlay').onclick = toggle; $('krGo').onclick = () => { if (!playing) seek(0); open(true); start(); }; $('krSync').onclick = () => startSync(0); $('krX').onclick = () => open(false);
   $('krTap').onpointerdown = e => { e.preventDefault(); tap(); }; $('krTap').onclick = e => { if (!e.detail) tap(); }; $('krUndo').onclick = undo; $('krEPlay').onclick = toggle; $('krEBack').onclick = () => { seek(now() - 3); if (!playing) start(); }; $('krRate').onclick = () => setRate({ 1: 0.75, 0.75: 0.5, 0.5: 1 }[rate]); $('krAfter').onchange = e => { S.kr.after = e.target.checked; save(); };
   $('krEClr').onclick = () => { if (!clrT) return clrArm(true); clrArm(false); hist.push([sync, [...T()]]); ent()[TK[src]] = []; store(); calc(); sync = 0; edRows(); seek(0); if (!playing) start(); };
-  $('krEdList').onclick = e => { const r = e.target.closest('.edr'); if (!r) return; const d = e.target.closest('[data-d]'); if (d) nudge(d.dataset.d / 10); else pickLine(+r.dataset.i); }; $('krDone').onclick = () => { endSync(); toast('Kaydedildi'); };
+  $('krEdList').onclick = e => { const r = e.target.closest('.edr'); if (!r) return; const d = e.target.closest('[data-d]'); if (d) nudge(+d.dataset.d / 10); else pickLine(+r.dataset.i); }; $('krDone').onclick = () => { endSync(); toast('Kaydedildi'); };
   $('krVox').oninput = $('krVox2').oninput = e => { S.kr.vox = +e.target.value; vox(); save(); }; $('krSm').onclick = () => { S.kr.size = Math.max(0.6, S.kr.size - 0.1); size(); save(); }; $('krLg').onclick = () => { S.kr.size = Math.min(1.8, S.kr.size + 0.1); size(); save(); };
   for (const x of ['krSeek', 'krSSeek']) { $(x).oninput = () => { dragging = true; }; $(x).onchange = e => { dragging = false; seek(e.target.value / 1000 * dur()); if (stage) paint(); }; }
-  const setOff = v => { if (!sel) return; $('krOff').value = v = Math.max(-15, Math.min(15, Math.round(v * 10) / 10)); ent()[OK[src]] = v; store(); offTxt(); calc(); rows(); if (stage) paint(); }; $('krOff').oninput = () => setOff(+$('krOff').value);
+  const setOff = v => { if (!sel) return; if (src === 'yt') pinYt(sel); ent()[OK[src]] = Math.max(-600, Math.min(600, Math.round(v * 10) / 10)); store(); offTxt(); calc(); rows(); if (stage) paint(); };
   // fine shift on the karaoke screen while the song goes on: saved at every step; holding the button keeps going
-  const shift = d => setOff((K[sel]?.[OK[src]] || 0) + d); $('krShV').onclick = () => setOff(0);
-  for (const [id, d] of [['krEarly', -0.1], ['krLate', 0.1]]) { let t = 0; const b = $(id), stop = () => { clearTimeout(t); t = 0; }; b.onpointerdown = e => { if (e.button) return; stop(); shift(d); const go = () => { shift(d); t = setTimeout(go, 110); }; t = setTimeout(go, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onclick = e => { if (!e.detail) shift(d); }; b.oncontextmenu = e => e.preventDefault(); }
+  const shift = d => { fixOff(); setOff((K[sel]?.[OK[src]] || 0) + d); }; $('krShV').onclick = () => setOff(0); $('krShT').onclick = () => $('krStage').classList.toggle('shon');
+  for (const b of $('krShift').querySelectorAll('[data-s]')) { let t = 0; const d = b.dataset.s / 10, stop = () => { clearTimeout(t); t = 0; }; b.onpointerdown = e => { if (e.button) return; stop(); shift(d); const go = () => { shift(d); t = setTimeout(go, Math.abs(d) < 0.5 ? 110 : 300); }; t = setTimeout(go, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onclick = e => { if (!e.detail) shift(d); }; b.oncontextmenu = e => e.preventDefault(); }
   $('krText').onchange = () => { if (!sel) return; const v = $('krText').value, r = parseLrc(v); if (r) setTimed(sel, r, src); else setText(sel, v); calc(); head(); list(); toast('Sözler kaydedildi'); };
   let pickI = -1; $('krLines').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; pickI = +b.dataset.i; for (const x of $('krLines').children) x.classList.toggle('pick', x === b); $('krFrom').hidden = false; $('krFrom').textContent = `👆 Eşlemeyi ${pickI + 1}. satırdan düzelt`; if (has(sel, src) && (url || src === 'yt')) { seek(times[pickI]); start(); } };
   $('krFrom').onclick = () => { if (pickI >= 0 && pickI < lines.length && has(sel, src)) startSync(pickI); };
-  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; $('krListBox').open = false; choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
-  const boot = S.tab === 'kara'; let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); return; } const c = current(), k = c && fold(c.title); if (!sel) { const s = S.kr.sel; const o = s && all().has(s) ? s : null; choose(boot ? o || k : k || o); } else { calc(); head(); list(); } }
+  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; $('krListBox').open = false; picked(b.dataset.k); choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
+  let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); return; } const k = S.songKey; if (k && k !== sel && all().has(k)) choose(k); else { calc(); head(); list(); } }
   new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); songFiles.init().then(() => { on = false; vis(); }); addEventListener('resize', () => { if (stage) { shown = -2; paint(); } });
   addEventListener('elpedali-panic', pause); for (const n of ['elpedali-lib', 'elpedali-lists']) addEventListener(n, () => { if (on) list(); });
   addEventListener('keydown', e => {
     if (S.tab !== 'kara' || e.target.matches?.('textarea,input:not([type=range]):not([type=checkbox]),select')) return;
-    if (stage && sync < 0 && /^Arrow(Left|Right)$/.test(e.key) && e.target.type !== 'range') { e.preventDefault(); shift(e.key === 'ArrowLeft' ? -0.1 : 0.1); return; }
-    if (sync >= 0 && /^Arrow/.test(e.key)) { e.preventDefault(); if (e.key === 'ArrowUp' || e.key === 'ArrowDown') pickLine(sync + (e.key === 'ArrowUp' ? -1 : 1)); else nudge(e.key === 'ArrowLeft' ? -0.1 : 0.1); return; }
-    if (e.key === 'Escape' && stage) { open(false); e.stopImmediatePropagation(); return; } if (e.code !== 'Space') return;
+    if (stage && sync < 0 && /^Arrow(Left|Right)$/.test(e.key) && e.target.type !== 'range') { e.preventDefault(); shift((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1)); return; }
+    if (sync >= 0 && /^Arrow/.test(e.key)) { e.preventDefault(); if (e.key === 'ArrowUp' || e.key === 'ArrowDown') pickLine(sync + (e.key === 'ArrowUp' ? -1 : 1)); else nudge((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1)); return; }
+    if (e.key === 'Escape' && stage) { if (catching) catchOff(); else open(false); e.stopImmediatePropagation(); return; } if (e.code !== 'Space') return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (sync >= 0) tap(); else toggle();
   }, true);
   return { pause };

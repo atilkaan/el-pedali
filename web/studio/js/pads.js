@@ -1,9 +1,9 @@
-// Sample pads: one-shots and loops, optionally locked to the song's beat grid.
+// Sample pads: one-shots and loops, optionally locked to the beat of the drum machine.
 import { loadBuffer } from './store.js';
 
 export class PadBank {
-  constructor(eng, player, getPads) {
-    this.eng = eng; this.player = player; this.getPads = getPads;
+  constructor(eng, getPads) {
+    this.eng = eng; this.getPads = getPads;
     this.gains = []; this.act = []; this.hit = []; this.onChange = null;
   }
   gain(i) {
@@ -15,14 +15,9 @@ export class PadBank {
   }
   static MULT = { off: 0, '16': 0.25, '8': 0.5, beat: 1, bar: 4, '2bar': 8, '4bar': 16 };
   get bpm() { return this.eng.drums?.running ? this.eng.drums.bpm : this.eng.bpm || 100; }
-  // ctx time of the next grid line (quantised to `mult` beats), from the song, the drum machine or a free metronome
+  // ctx time of the next grid line (quantised to `mult` beats), from the drum machine or a free metronome
   grid(mult) {
-    const ac = this.eng.ac, now = ac.currentTime, pl = this.player;
-    if (pl?.playing && pl.song) {
-      if (mult === 1 || mult === 4) return pl.nextGrid(mult === 4 ? 'bar' : 'beat');
-      const u = pl.barDur / pl.beats * mult, p = pl.pos(), rel = (p - pl.song.offset) / u;
-      let w = now + (pl.song.offset + Math.ceil(rel - 1e-6) * u - p); if (w < now + 0.03) w += u; return w;
-    }
+    const now = this.eng.ac.currentTime;
     const d = this.eng.drums, u = 60 / this.bpm * mult;
     if (!this.t0) this.t0 = now;
     const t0 = d?.running ? d.startTime : this.t0, k = Math.ceil((now + 0.03 - t0) / u - 1e-6);

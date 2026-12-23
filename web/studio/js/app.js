@@ -13,7 +13,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/stage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -65,7 +65,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1200); try { navigator.vibrate?.(25); } catch {} }
 
 // ---------- tabs ----------
-function showTab(t) { if (!$('t-' + t) || t === 'scene') t = 'pedals'; S.tab = t; document.body.dataset.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' || t === 'kara' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
+function showTab(t) { if (!$('t-' + t)) t = 'pedals'; S.tab = t; document.body.dataset.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' || t === 'kara' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); arr?.refresh(); tabSee(); }
 // keeps the selected tab button clear of the sticky "Düzenle" button
 function tabSee() { const n = $('tabs'), b = n.querySelector('.sel[data-t]'); if (b) n.scrollLeft = b.offsetLeft - (n.clientWidth - 134 - b.offsetWidth) / 2; }
@@ -187,7 +187,7 @@ function perfMode() {
   save(); G.mount();
   toast('🎛 Performans modu: SOL el = akor (1-4 parmak) + oktav (açık el) · SAĞ el = nota · Boşluk = başlat/durdur');
 }
-$('perfModeC').onclick = $('perfModeS').onclick = perfMode;
+$('perfModeS').onclick = perfMode;
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
 
 // ---------- hands tab ----------
@@ -212,7 +212,7 @@ function renderLayers(ls) {
 $('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
 $('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
 $('btnStop').onclick = () => { if (perf) perf.panic(); else toast('Henüz bir şey çalmıyor'); };
-$('btnMute').onclick = () => { eng.setMute(!eng.muted); $('btnMute').setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SES KAPALI' : 'MUTE'; };
+$('btnMute').onclick = () => { eng.setMute(!eng.muted); $('btnMute').setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SESSİZ' : 'MUTE'; };
 $('lpClear').onclick = () => eng.loop('clear');
 $('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };
 eng.onLoop = st => {

@@ -1,6 +1,5 @@
-// Live-performance features: Sahne (song stems + sections), Pad (samples) and Solo (chord synth).
+// Live-performance features: Pad (samples) and Solo (chord synth); starts the three views of the Şarkı tab.
 import { putFile, delFile } from './store.js';
-import { SongPlayer, detectTempo } from './stage.js';
 import { PadBank } from './pads.js';
 import { initSongPage } from './songpage.js';
 import { initOriginal } from './original.js';
@@ -9,133 +8,22 @@ import { initSets, fold } from './setlists.js';
 import { accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
-const SEC_NAMES = ['İntro', 'Kıta', 'Nakarat', 'Köprü', 'Solo', 'Nakarat 2', 'Outro'];
 
 export function initPerform(ctx) {
   const { S, save, eng, hands, toast, $, esc } = ctx;
   let uid = Date.now();
   const nid = p => p + (uid++).toString(36);
-  const newSong = () => ({ id: nid('s'), name: 'Yeni şarkı', bpm: 120, beats: 4, offset: 0, stems: [], sections: [] });
-  S.songs ??= []; if (!S.songs.length) S.songs.push(newSong());
-  if (!S.songs.some(s => s.id === S.song)) S.song = S.songs[0].id;
   S.pads = Array.from({ length: 8 }, (_, i) => ({ fileId: '', name: '', mode: 'shot', quant: 'off', vol: 1, fx: false, ...(S.pads?.[i] || {}) }));
   S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 2, auto: false, level: 0.7, key: 'chord', sus: 'on', style: 'pose', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
-  const song = () => S.songs.find(s => s.id === S.song);
-  const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  const info = t => { $('sgInfo').textContent = t; };
-  let player = null, pads = null, synth = null, arp = null;
+  let pads = null, synth = null, arp = null;
 
-  // ================= SAHNE =================
-  const renderSongSel = () => { $('songSel').innerHTML = S.songs.map(s => `<option value="${esc(s.id)}"${s.id === S.song ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); };
-  const sortedSecs = () => [...song().sections].sort((a, b) => a.bar - b.bar);
-  let secKey = '';
-  function renderSections() {
-    const secs = sortedSecs();
-    $('sgSections').innerHTML = secs.map((s, i) => `<button data-j="${i}"><b>${i + 1}</b> ${esc(s.name)}<small>ölçü ${s.bar}</small></button>`).join('') || '<p class="small">Henüz bölüm yok. “Şarkı ayarları” içinden ekle ya da otomatik böl.</p>';
-    secKey = '';
-  }
-  function renderMixer() {
-    $('sgStems').innerHTML = song().stems.map((s, i) => `<div class="mx" data-i="${i}"><span class="nm">${esc(s.name)}</span><input type="range" min="0" max="1.5" step="0.01" value="${s.vol}" data-f="vol" aria-label="${esc(s.name)} ses seviyesi"><button data-f="mute" class="${s.mute ? 'warn' : ''}" aria-label="Sustur">M</button><button data-f="solo" class="${s.solo ? 'on' : ''}" aria-label="Solo">S</button></div>`).join('') || '<p class="small">Stem yok. Aşağıdaki “Şarkı ayarları”ndan yükle.</p>';
-  }
-  function renderSetup() {
-    const sg = song();
-    $('sgName').value = sg.name; $('sgBpm').value = sg.bpm; $('sgOffset').value = (+sg.offset).toFixed(2); $('sgBeats').value = sg.beats;
-    $('sgStemList').innerHTML = sg.stems.map((s, i) => `<div class="mm" data-i="${i}"><input type="text" value="${esc(s.name)}" data-f="name" aria-label="Stem adı"><button data-f="del" aria-label="Sil">✕</button></div>`).join('');
-    $('sgSecList').innerHTML = sg.sections.map((s, i) => `<div class="mm" data-i="${i}"><input type="text" value="${esc(s.name)}" data-f="sname" aria-label="Bölüm adı"><input type="number" min="1" value="${s.bar}" data-f="sbar" aria-label="Başlangıç ölçüsü"><button data-f="sdel" aria-label="Sil">✕</button></div>`).join('');
-  }
-  const renderScene = () => { renderSongSel(); renderSections(); renderMixer(); renderSetup(); };
-
-  async function reload() {
-    if (!eng.ac || !player) return;
-    try { await player.load(song(), (i, n, name) => info(`Çözülüyor ${i + 1}/${n}: ${name}`)); info(song().stems.length ? `${song().stems.length} stem hazır · ${fmtT(player.duration)}` : 'Stem yok'); }
-    catch (e) { info('Yüklenemedi: ' + (e.message || e)); }
-  }
-  async function addFiles(files) {
-    const list = [...files].filter(f => f.type.startsWith('audio') || /\.(wav|mp3|ogg|m4a|flac|aac|opus)$/i.test(f.name));
-    if (!list.length) return toast('Ses dosyası seç');
-    const sg = song(); info('Kaydediliyor…');
-    for (const f of list.sort((a, b) => a.name.localeCompare(b.name))) {
-      const id = nid('f'); await putFile(id, f, f.name);
-      sg.stems.push({ fileId: id, name: f.name.replace(/\.[^.]+$/, ''), vol: 1, mute: false, solo: false });
-    }
-    save(); renderMixer(); renderSetup();
-    if (eng.ac) await reload(); else info('Dosyalar kaydedildi. Başlat’a basınca yüklenir.');
-  }
-  $('sgFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
-  const drop = $('sgDrop');
-  for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); });
-  for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); });
-  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
-
-  $('songSel').onchange = async e => { player?.stop(true); S.song = e.target.value; save(); renderScene(); await reload(); };
-  $('songNew').onclick = async () => { const s = newSong(); S.songs.push(s); S.song = s.id; save(); player?.stop(true); renderScene(); await reload(); $('sgSetup').open = true; };
-  $('songDel').onclick = async () => {
-    if (S.songs.length < 2 && !song().stems.length) return;
-    if (!confirm(`“${song().name}” silinsin mi?`)) return;
-    for (const st of song().stems) await delFile(st.fileId);
-    S.songs = S.songs.filter(s => s.id !== S.song); if (!S.songs.length) S.songs.push(newSong());
-    S.song = S.songs[0].id; save(); player?.stop(true); renderScene(); await reload();
-  };
-  $('sgName').onchange = e => { song().name = e.target.value || 'Şarkı'; save(); renderSongSel(); };
-  const setBpm = v => { song().bpm = Math.max(40, Math.min(240, +v || 120)); $('sgBpm').value = song().bpm; save(); };
-  $('sgBpm').onchange = e => setBpm(e.target.value);
-  $('sgHalf').onclick = () => setBpm(song().bpm / 2); $('sgDouble').onclick = () => setBpm(song().bpm * 2);
-  $('sgBeats').onchange = e => { song().beats = Math.max(2, Math.min(12, +e.target.value || 4)); save(); };
-  $('sgOffset').onchange = e => { song().offset = Math.max(0, +e.target.value || 0); save(); };
-  $('sgOffNow').onclick = () => { if (!player) return toast('Önce Başlat'); song().offset = player.pos(); $('sgOffset').value = song().offset.toFixed(2); save(); toast('1. vuruş burası'); };
-  $('sgDetect').onclick = () => {
-    if (!player?.stems.length) return toast('Önce stem yükle ve Başlat’a bas');
-    const i = song().stems.findIndex(s => /drum|davul|perc|beat|kick|click/i.test(s.name));
-    const r = detectTempo(player.stems[i >= 0 ? i : 0].buf); setBpm(r.bpm); song().offset = r.offset; $('sgOffset').value = r.offset.toFixed(2); save();
-    info(`Tahmin: ${r.bpm} BPM · ilk vuruş ${r.offset.toFixed(2)} sn (yanlışsa ½ / ×2 ile düzelt)`);
-  };
-  $('sgAuto').onclick = () => {
-    const sg = song(), n = Math.max(1, +$('sgAutoBars').value || 8); if (!player?.duration) return toast('Önce stem yükle ve Başlat’a bas');
-    const total = Math.floor(player.barAt(player.duration) - 1e-6); sg.sections = [];
-    for (let b = 1, k = 0; b <= total; b += n, k++) sg.sections.push({ name: SEC_NAMES[k] || 'Bölüm ' + (k + 1), bar: b });
-    save(); renderSections(); renderSetup();
-  };
-  $('sgSecAdd').onclick = () => {
-    const sg = song(), bar = player ? Math.max(1, Math.round(player.barAt(player.pos()))) : 1;
-    sg.sections.push({ name: SEC_NAMES[sg.sections.length] || 'Bölüm ' + (sg.sections.length + 1), bar }); save(); renderSections(); renderSetup();
-  };
-  $('sgStemList').addEventListener('input', e => { const i = +e.target.closest('.mm').dataset.i; if (e.target.dataset.f === 'name') { song().stems[i].name = e.target.value; save(); renderMixer(); } });
-  $('sgStemList').addEventListener('click', async e => {
-    if (e.target.dataset.f !== 'del') return; const i = +e.target.closest('.mm').dataset.i, st = song().stems[i];
-    if (!confirm(`“${st.name}” silinsin mi?`)) return; await delFile(st.fileId); song().stems.splice(i, 1); save(); renderMixer(); renderSetup(); await reload();
-  });
-  $('sgSecList').addEventListener('input', e => {
-    const i = +e.target.closest('.mm').dataset.i, f = e.target.dataset.f, s = song().sections[i];
-    if (f === 'sname') s.name = e.target.value; if (f === 'sbar') s.bar = Math.max(1, +e.target.value || 1);
-    save(); if (f === 'sname') { const b = $('sgSections').children[sortedSecs().indexOf(s)]; if (b) b.innerHTML = `<b>${sortedSecs().indexOf(s) + 1}</b> ${esc(s.name)}<small>ölçü ${s.bar}</small>`; }
-  });
-  $('sgSecList').addEventListener('change', e => { if (e.target.dataset.f === 'sbar') renderSections(); });
-  $('sgSecList').addEventListener('click', e => { if (e.target.dataset.f === 'sdel') { song().sections.splice(+e.target.closest('.mm').dataset.i, 1); save(); renderSections(); renderSetup(); } });
-  $('sgSections').onclick = e => { const b = e.target.closest('button'); if (b && player) player.jump(+b.dataset.j, $('sgQuant').value); else if (b) toast('Önce Başlat'); };
-  $('sgStems').addEventListener('input', e => { if (e.target.dataset.f !== 'vol') return; const i = +e.target.closest('.mx').dataset.i; song().stems[i].vol = +e.target.value; player?.applyMix(); save(); });
-  $('sgStems').addEventListener('click', e => {
-    const f = e.target.dataset.f; if (f !== 'mute' && f !== 'solo') return;
-    const i = +e.target.closest('.mx').dataset.i, st = song().stems[i]; st[f] = !st[f]; player?.applyMix(); save(); renderMixer();
-  });
-  $('sgPlay').onclick = () => player ? player.toggle() : toast('Önce Başlat');
-  $('sgStop').onclick = () => player?.stop(true);
-  $('sgPrev').onclick = () => player?.step(-1, $('sgQuant').value); $('sgNext').onclick = () => player?.step(1, $('sgQuant').value);
-  $('sgLoop').onchange = e => { if (player) player.loopSec = e.target.checked; };
-  $('panic').onclick = () => panic(); const toggleFs = () => {
+  const toggleFs = () => {
     if (document.fullscreenElement) return document.exitFullscreen?.();
     const el = document.documentElement; if (!el.requestFullscreen) return toast('Bu tarayıcı tam ekranı desteklemiyor');
     el.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Tam ekran açılamadı'));
   };
-  $('fsBtn').onclick = $('btnFull').onclick = toggleFs;
-  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btnFull').textContent = on ? '✕' : '⛶'; $('btnFull').setAttribute('aria-label', on ? 'Tam ekrandan çık' : 'Tam ekran'); $('fsBtn').textContent = on ? 'Tam ekrandan çık' : 'Tam ekran'; });
-
-  function sceneFrame() {
-    if (!player) return; player.tick();
-    const p = player.pos(), idx = player.sectionAt(p), q = player.queued?.i ?? -1, bar = Math.max(1, Math.floor(player.barAt(p)));
-    $('sgTime').textContent = `${fmtT(p)} / ${fmtT(player.duration)} · ölçü ${bar}`;
-    const key = `${idx}|${q}`;
-    if (key !== secKey) { secKey = key; [...$('sgSections').children].forEach((b, i) => { b.classList.toggle('sel', i === idx); b.classList.toggle('q', i === q); }); }
-  }
+  $('btnFull').onclick = toggleFs;
+  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btnFull').textContent = on ? '✕' : '⛶'; $('btnFull').setAttribute('aria-label', on ? 'Tam ekrandan çık' : 'Tam ekran'); });
 
   // ================= PAD =================
   let selPad = 0; const hitFlash = []; const QL = { '16': '1/16', '8': '1/8', beat: '1/4', bar: '1 ölçü', '2bar': '2 ölçü', '4bar': '4 ölçü' };
@@ -217,8 +105,6 @@ export function initPerform(ctx) {
     const out = []; for (let o = 0; o < S.solo.arpOct; o++) for (const n of st) out.push(n + 12 * o); return out;
   }
   function arpClock() {
-    const ac = eng.ac;
-    if (player?.playing) return { anchor: ac.currentTime - player.pos() + (player.song?.offset || 0), bpm: player.bpm };
     if (eng.drums?.running) return { anchor: eng.drums.startTime, bpm: eng.bpm };
     return { anchor: arp.t0, bpm: eng.bpm };
   }
@@ -226,10 +112,10 @@ export function initPerform(ctx) {
   bind('soSus', 'sus'); bind('soDecay', 'decay', Number); bind('soSlide', 'slide', Number);
   bind('soOct', 'oct', Number, () => { rebuildNotes(); renderChords(); });
   bind('soBase', 'base', Number, () => { rebuildNotes(); renderChords(); });
-  if (!S.solo.bars) S.solo.bars = 2; S.solo.style ||= 'pose'; const styleSet = v => { S.solo.style = v; $('soStyle').value = v; $('chStyle').value = v; save(); };
-  const octSet = v => { S.solo.octUp = +v || 0; $('soOctUp').value = $('chOctUp').value = String(S.solo.octUp); save(); };
-  $('soOctUp').onchange = e => octSet(e.target.value); $('chOctUp').onchange = e => octSet(e.target.value); octSet(S.solo.octUp || 0);
-  $('soStyle').onchange = e => styleSet(e.target.value); $('chStyle').onchange = e => styleSet(e.target.value); styleSet(S.solo.style);
+  if (!S.solo.bars) S.solo.bars = 2; S.solo.style ||= 'pose'; const styleSet = v => { S.solo.style = v; $('soStyle').value = v; save(); };
+  const octSet = v => { S.solo.octUp = +v || 0; $('soOctUp').value = String(S.solo.octUp); save(); };
+  $('soOctUp').onchange = e => octSet(e.target.value); octSet(S.solo.octUp || 0);
+  $('soStyle').onchange = e => styleSet(e.target.value); styleSet(S.solo.style);
   $('soAuto').checked = !!S.solo.auto; $('soAuto').onchange = e => { S.solo.auto = e.target.checked; if (S.solo.auto) soloT0 = eng.ac?.currentTime ?? 0; save(); };
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
   bind('soFx', 'viaFx', v => v, () => routeSynth());
@@ -267,16 +153,15 @@ export function initPerform(ctx) {
   }
   function autoAdvance() {
     if (S.solo.auto && S.solo.bars > 0 && prog.length > 1) {
-      const bars = player?.playing ? Math.floor(Math.max(0, player.barAt(player.pos()) - 1) / S.solo.bars)
-        : Math.floor((eng.ac.currentTime - soloT0) / (4 * 60 / eng.bpm * S.solo.bars));
+      const bars = Math.floor((eng.ac.currentTime - soloT0) / (4 * 60 / eng.bpm * S.solo.bars));
       const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
     }
   }
   // ♯♭ zone: above this line (camera height, 0 = top) the hand plays the notes between the lines
   const accOn = () => S.solo.acc && accs.length > 0;
   if (S.solo.acc == null) S.solo.acc = true; S.solo.accY = Math.max(0.25, Math.min(0.65, +S.solo.accY || 0.42));
-  const accUI = () => { for (const e of document.querySelectorAll('.accOn')) e.checked = S.solo.acc; for (const e of document.querySelectorAll('.accY')) { e.value = 1 - S.solo.accY; e.closest('label').hidden = !S.solo.acc; } };
-  document.addEventListener('input', e => { if (e.target.matches?.('.accOn')) S.solo.acc = e.target.checked; else if (e.target.matches?.('.accY')) S.solo.accY = 1 - e.target.value; else return; accUI(); save(); }); accUI();
+  const accUI = () => { $('accOn').checked = S.solo.acc; $('accY').value = 1 - S.solo.accY; $('accY').closest('label').hidden = !S.solo.acc; };
+  $('accOn').oninput = e => { S.solo.acc = e.target.checked; accUI(); save(); }; $('accY').oninput = e => { S.solo.accY = 1 - e.target.value; save(); }; accUI();
   let XA = 0.06, XB = 0.94, accLine = S.solo.accY; // the playable part of the camera picture; follows what the screen shows of it
   function soloLead() {
     const style = S.solo.style || 'pose'; let x = soloX, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = style !== 'step';
@@ -340,26 +225,23 @@ export function initPerform(ctx) {
     const i = { sc1: 0, sc2: 1, sc3: 2, sc4: 3 }[id]; if (i != null && prog[i]) { S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); }
   }
   function panic() {
-    dispatchEvent(new Event('elpedali-panic')); songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } player?.stop(); pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
-    $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('PANİK'); try { navigator.vibrate?.(60); } catch {}
+    dispatchEvent(new Event('elpedali-panic')); songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } pads?.panic(); synth?.silence(); if (S.solo.arp) { S.solo.arp = false; $('soArp').checked = false; arp?.stop(); save(); } eng.drums?.stop(); eng.loop('stop');
+    $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('■ Durduruldu'); try { navigator.vibrate?.(60); } catch {}
   }
   addEventListener('keydown', e => {
     if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') return panic();
-    if (e.code === 'Space') { // global start / stop (accompaniment, song, drums, loop, arp, stems)
+    if (e.code === 'Space') { // global start / stop (accompaniment, song, drums, loop, arp)
       e.preventDefault(); document.activeElement?.blur?.(); if (e.repeat) return;
-      const ls = eng.loopState?.state, busy = songPage.playing || eng.drums?.running || songPage.comp?.running || player?.playing || arp?.running || ls === 'play' || ls === 'dub' || ls === 'rec';
-      if (busy) { panic(); toast('■ Durduruldu'); }
+      const ls = eng.loopState?.state, busy = songPage.playing || eng.drums?.running || songPage.comp?.running || arp?.running || ls === 'play' || ls === 'dub' || ls === 'rec';
+      if (busy) panic();
       else if (S.tab === 'drums') $('drPlay').click();
       else if (S.tab === 'looper') $('lpPlay').click();
       else if (!songPage.start()) $('drPlay').click();
       return;
     }
     if (e.repeat) return; const k = e.key.toLowerCase();
-    if (S.tab === 'scene') {
-      if (/^[1-9]$/.test(k)) player?.jump(+k - 1, $('sgQuant').value);
-      else if (e.key === 'ArrowRight') player?.step(1, $('sgQuant').value); else if (e.key === 'ArrowLeft') player?.step(-1, $('sgQuant').value);
-    } else if (S.tab === 'pad') { const i = PAD_KEYS.indexOf(k); if (i >= 0) hitPad(i); }
+    if (S.tab === 'pad') { const i = PAD_KEYS.indexOf(k); if (i >= 0) hitPad(i); }
     else if (S.tab === 'solo') {
       if (/^[1-9]$/.test(k)) selectChord(+k - 1);
       const ki = 'asdfghjkl'.indexOf(k); if (ki >= 0 && notes.length) keyIdx = Math.min(notes.length - 1, ki + (e.shiftKey ? 9 : 0));
@@ -415,14 +297,11 @@ export function initPerform(ctx) {
 
   // ================= setup =================
   async function startAudio() {
-    player = new SongPlayer(eng); player.init(); player.loopSec = $('sgLoop').checked;
-    player.onChange = () => { $('sgPlay').textContent = player.playing ? '❚❚ Duraklat' : '▶ Oynat'; $('sgPlay').classList.toggle('on', player.playing); };
-    pads = new PadBank(eng, player, () => S.pads); pads.onChange = renderPads;
+    pads = new PadBank(eng, () => S.pads); pads.onChange = renderPads;
     synth = new SoloSynth(eng.ac); if (pendingVoice) synth.chordVoice = pendingVoice; synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
     arp = new Arpeggiator(eng.ac, synth.out); arp.out.gain.value = S.solo.arpLevel; arp.cfg = S.solo; arp.getNotes = arpNotes; arp.getClock = arpClock;
-    reload();
   }
-  rebuildNotes(); renderChords(); renderScene(); renderPads();
+  rebuildNotes(); renderChords(); renderPads();
   // hooks used by the Şarkı (chord sheet) tab
   let latched = null, pendingVoice = null;
   const soloApi = {
@@ -445,9 +324,12 @@ export function initPerform(ctx) {
       if (synth) { synth.chordOn(prog[i]); setTimeout(() => { if (!S.solo.pad) synth.chordOff(); }, 1100); }
     },
   };
-  const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
-  const orig = initOriginal({ S, $, esc, toast, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { kara?.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); }, onLeave: k => songPage.openKey(k) });
-  const kara = initKaraoke({ S, save, $, esc, toast, songs: orig.songs, ids: orig.ids, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { orig.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
+  // the three views of the Şarkı tab show the same song: S.songKey (its normalised title)
+  S.songKey ||= (S.tab === 'kara' && S.kr?.sel) || (S.tab === 'orig' && S.orSel) || ''; const pickSong = k => { if (k && S.songKey !== k) { S.songKey = k; save(); } };
+  const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi, onOpen: pickSong });
+  new MutationObserver(() => { if ($('t-chart').classList.contains('sel')) songPage.openKey(S.songKey); }).observe($('t-chart'), { attributes: true, attributeFilter: ['class'] });
+  const orig = initOriginal({ S, $, esc, toast, lib: () => songPage.lib, picked: pickSong, onPlay: () => { kara?.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
+  const kara = initKaraoke({ S, save, $, esc, toast, songs: orig.songs, ids: orig.ids, lib: () => songPage.lib, picked: pickSong, onPlay: () => { orig.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
   const setsUI = initSets({ $, esc, toast, songs: orig.songs }); addEventListener('elpedali-lib', () => setsUI.refresh());
-  return { get synth() { return synth; }, get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
+  return { get synth() { return synth; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }

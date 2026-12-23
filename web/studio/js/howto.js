@@ -1,4 +1,4 @@
-// Visual "how to use" guide: stylised hand drawings + short explanations.
+// The guide: "Ne yapmak istiyorsun?" (one page per goal, pictures + a button that opens the screen) and one short help page per screen (the small "?").
 // f = [thumb, index, middle, ring, pinky] (true = extended)
 const fingerX = [-34, -18, -2, 14, 30];
 export function hand(f, o = {}) {
@@ -16,74 +16,89 @@ export function hand(f, o = {}) {
   if (o.pinch) s += `<circle cx="66" cy="36" r="9" fill="none" stroke="#ff6b1a" stroke-width="3"/>`;
   return s + '</svg>';
 }
-const T = [true], F = [false];
-const POSES = [
-  ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Sol el: efekti aç/kapat (varsayılan).'],
-  ['✋', 'Açık el', [1, 1, 1, 1, 1], 'Varsayılan olarak hiçbir işlev yok; istersen Eller sekmesinden bir işleve ata.'],
-  ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Preset 1 · Solo: 1. akor çalmaya başlar (yumruğa kadar sürer)'],
-  ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Preset 2 · Solo: 2. akor'],
-  ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Preset 3 · Solo: 3. akor'],
-  ['🖐', '4 parmak (başparmak içeride)', [0, 1, 1, 1, 1], 'Looper kayıt/oynat · Solo: 4. akor'],
-  ['🤏', 'Çimdik', [1, 1, 0, 0, 0], 'Sağ el: nota çal / pad vur (başparmak + işaret parmağı birleşir). Açılınca nota biter.', { pinch: 1 }],
-  ['👍', 'Başparmak açık', [1, 0, 0, 0, 0], 'Solo ayarı "başparmak": havadayken ara seslere kaymadan tek tek notalar.'],
-];
 // real photos for the poses we have; the rest fall back to the drawing
 const PHOTOS = new Set(['11111', 'pinch', '01000', '01100', '01110', '01111', '00000', '10000']);
 export const art = (f, o = {}) => { const k = o.pinch ? 'pinch' : f.map(x => +!!x).join(''); return PHOTOS.has(k) ? `<img class="hp" src="img/hand-${k}.jpg" alt="" loading="lazy">` : hand(f, o); };
+
+const P = { palm: [1, 1, 1, 1, 1], fist: [0, 0, 0, 0, 0], 1: [0, 1, 0, 0, 0], 2: [0, 1, 1, 0, 0], 3: [0, 1, 1, 1, 0], 4: [0, 1, 1, 1, 1], thumb: [1, 0, 0, 0, 0] };
+const H = k => k === 'pinch' ? art([1, 1, 0, 0, 0].map(Boolean), { pinch: 1 }) : art(P[k].map(Boolean));
+// small pictures made of the same shapes as the real buttons
+const b = (t, c = '') => `<span class="mb ${c}">${t}</span>`, row = (...x) => `<div class="mr">${x.join('')}</div>`;
+const song = (t, star, c = '') => `<div class="ms ${c}"><b>${t}</b><i>${star ? '★' : '☆'}</i></div>`;
+
+// goal: [icon, title, line under it, steps [picture, title, text], [screen, element to point at, button text, class]]
+const GOALS = {
+  fx: ['🎸', 'Gitara efekt ver', 'Elin ekspresyon pedalı olur', [
+    [row(b('Başlat', 'or')) + row(b('Giriş: ses kartı ▾')), 'Gitarını bağla', '<b>Başlat</b>’a bas, kameraya ve sese izin ver. Gitarını <b>Ses · MIDI</b> ekranındaki <b>Giriş</b> listesinden seç. Kulaklık tak.'],
+    [row(b('1 · Temiz'), b('2 · Crunch', 'or'), b('3 · Lead')), 'Bir preset seç', 'Presete dokun ya da sol elinle 1, 2 veya 3 parmak göster.'],
+    [H('palm') + '<big>↕</big>', 'Sağ elini oynat', 'Sağ elini yukarı kaldır ve indir: seçili pedalın değeri elinle değişir.'],
+    [H('fist'), 'Yumrukla aç, kapat', 'Sol elini yumruk yap: efekt açılır, bir daha yap: kapanır.'],
+  ], ['pedals', '#presets', 'Pedallar ekranını aç']],
+  song: ['🎼', 'Şarkı çal', 'Akorlar ve sözler kayar, davul eşlik eder', [
+    [song('Şarkı 1', 0) + song('Şarkı 2', 0, 'cur'), 'Şarkını seç', '<b>Şarkı listesi</b>ne dokun, şarkıyı seç. Listede yoksa <b>＋ Şarkı ekle</b> ile akor sayfasının linkini yapıştır.'],
+    [row(b('−'), b('Am', 'ye'), b('+')) + row(b('Kapo 2 ▾')), 'Tonunu ayarla', '− ve + ile sesine uydur. Kapo takıyorsan perdesini seç, akor şekilleri ona göre yazılır.'],
+    [row(b('▶ Başlat', 'gr')), 'Başlat', 'Davul ve akorlar çalar, sayfa kendiliğinden kayar. Durdurmak için <b>DURDUR</b> ya da klavyede <b>Boşluk</b>.'],
+    [row(b('🎭 Sahne ekranı', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran, uzaktan okunacak büyüklükte görünür.'],
+  ], ['chart', '#chListBox', 'Akorlar ekranını aç']],
+  kara: ['🎤', 'Karaoke yap', 'Müzik çalar, sözler satır satır akar', [
+    [song('Şarkı 1', 0, 'cur') + song('Şarkı 2', 0), 'Şarkını seç', '<b>Karaoke şarkıları</b>na dokun, şarkıyı seç.'],
+    [row(b('🎵 Mp3'), b('🎹 MIDI'), b('▶ YouTube', 'or')), 'Müziği seç', 'YouTube kaydı hazır gelir. Kendi mp3 ya da MIDI dosyanı da yükleyebilirsin.'],
+    [row(b('🎤 Karaoke ekranını aç', 'ye')), 'Söyle', 'Sözler tam ekranda akar. 🎸 düğmesi akorları gösterir, A− ve A+ yazıyı küçültür, büyütür.'],
+    [row(b('👆 Sözü yakala', 'ye')) + row(b('−1'), b('−0,5'), b('+0,5'), b('+1')), 'Sözler kayıyorsa', '<b>Sözü yakala</b>’ya bas, o an söylenen satıra dokun. Küçük farkları − ve + düğmeleriyle kapat. Ayar kaydedilir.'],
+  ], ['kara', '#krListBox', 'Karaoke ekranını aç']],
+  solo: ['✋', 'Elinle solo çal', 'Havada elini gezdir, nota çalsın', [
+    [row(b('Am', 'or'), b('F'), b('C'), b('G')), 'Akorları yaz', '<b>Başlat</b>’a basıp kamerayı aç. Solo ekranına akorları yaz: <b>Am F C G</b>. Bir şarkı seçiliyse akorları oradan gelir.'],
+    [row(b('🎛 Performans modu', 'ye')), 'İki eli ayarla', '<b>Performans modu</b>na dokun: sol elin akoru seçer, sağ elin notayı çalar.'],
+    [H('1') + H('2'), 'Sol el: akor', '1, 2, 3 ya da 4 parmak göster: o sıradaki akor çalar. Açık el oktavı yükseltir.'],
+    [H('thumb') + '<big>↔</big>' + H('fist'), 'Sağ el: nota', 'Elini sağa sola gezdir. Başparmağın açıkken notalar tek tek, yumrukta kayarak çalar.'],
+  ], ['solo', '#perfModeS', 'Solo ekranını aç']],
+  list: ['📋', 'Program listesi hazırla', 'Her sahne için ayrı şarkı listesi', [
+    [song('Şarkı 1', 1) + song('Şarkı 2', 1), 'Yıldızla', 'Şarkı listesinde çalacaklarının ☆ işaretine dokun.'],
+    [row(b('★ 12 şarkı seçtin')) + row(b('Listeye aktar →', 'ye')), 'Listeye aktar', 'Üstte çıkan sarı çubukta <b>Listeye aktar</b>’a dokun, <b>＋ Yeni liste</b>yi seçip adını yaz.'],
+    [row(b('⇅ Sırala')) + row(b('▲'), b('▼')), 'Sırala', 'Listeyi aç, <b>⇅ Sırala</b> ile şarkıları çalacağın sıraya koy.'],
+    [row(b('Bu listeyi kullan', 'ye')), 'Sahnede kullan', '<b>Bu listeyi kullan</b>’a dokun. Akorlar, Orijinal ve sahne ekranı yalnız o şarkıları gösterir.'],
+  ], ['chart', '', '📋 Listelerim’i aç', 'setopen']],
+};
+const pose = (k, t, d) => `<div class="hc"><div class="hg">${H(k)}</div><b>${t}</b><span>${d}</span></div>`;
+const li = a => `<ul class="hl">${a.map(([t, d]) => `<li><b>${t}</b> ${d}</li>`).join('')}</ul>`;
+
+// one page per screen: what the buttons of that screen do
+const SCREENS = {
+  pedals: ['Pedallar', () => li([['Preset', 'Dokununca kayıtlı pedal düzeni gelir. Değiştirdiğin düzeni saklamak için <b>Kaydet</b>’e dokun.'], ['AÇIK / KAPALI', 'Pedalı devreye alır ya da çıkarır. ↑ ↓ sırasını değiştirir, ✕ siler.'], ['✋ satırı', 'Bu pedalı elinin hangi hareketi oynatacak ve hangi ayarını değiştirecek, onu seçersin. <b>ters</b> yönünü çevirir.'], ['Tümü açık', 'Bütün efektleri tek dokunuşla susturur, yalın gitar kalır.']]) + `<div class="hgrid">${pose('fist', 'Sol yumruk', 'Efekti aç / kapat')}${pose('1', '1, 2, 3 parmak', 'Preset 1, 2, 3')}</div>`],
+  chart: ['Akorlar', () => li([['Satıra dokun', 'Şarkı oradan devam eder.'], ['Akora dokun', 'O akor çalar. Altında başka çeşitleri (Em7, Emadd9…) çıkar, birini seçersen şarkıda o kalır.'], ['Ton ve kapo', '− ve + yarım ses kaydırır. Kapo seçince ekrandaki akor şekilleri kapoya göre değişir, ses değişmez.'], ['Satır başına ölçü', 'Sayfanın kayma hızı bununla ve BPM ile belirlenir.'], ['Akor hizası', 'Akorlar bu ızgaraya oturur: sürüklerken yapışır, çalarken tam orada değişir.'], ['Akorları düzenle', 'Akoru sürükleyip yerini değiştir, çift dokunup adını yaz.'], ['Şarkı ekle', 'Akor sayfasının linkini yapıştır: ad, ton, akor ve sözler alınır. Bunun için yalnız link, herkese açık bir ara servise gönderilir. Şarkıların bu cihazda durur.'], ['İçe aktar', 'Aynı adlı şarkılar atlanır, var olan silinmez.'], ['Klavye', 'Boşluk başlatır ve durdurur, 1–9 o numaralı akoru çalar.']])],
+  orig: ['Orijinal', () => li([['▶ Çal', 'Şarkının orijinal kaydını çalar. ⏮ ⏭ listedeki önceki ve sonraki şarkıya geçer.'], ['Kendi mp3’ünü yükle', 'Dosyan bu cihazda saklanır ve YouTube yerine o çalar.'], ['Pencere düğmesi', 'YouTube penceresini açar, kapatır. YouTube şarkısı pencere açıkken çalar.'], ['Linki değiştir', 'Yanlış kayıt geliyorsa kendi YouTube linkini yapıştır.']])],
+  kara: ['Karaoke', () => li([['Mp3 / MIDI yükle', 'Birkaç dosyayı birden seçebilirsin, şarkılar adından bulunur.'], ['Klasörümü tara', 'Bilgisayarındaki arşivden listendeki şarkıları bulur.'], ['Sözü yakala', 'Karaoke ekranında çalarken dokun, o an söylenen satırı seç: sözler oraya atlar. Farklı intro ya da klip sürümü için en hızlı yol budur.'], ['Buradan sonrası / Bütün şarkı', 'Yalnız ara uzunsa <b>buradan sonrası</b>, baştan beri kayıksa <b>bütün şarkı</b> kaysın.'], ['−1 … +1', 'Sözleri 0,1, 0,5 ya da 1 saniye erkene veya geçe alır. Basılı tutarsan devam eder.'], ['Sözleri eşle', 'Satır satır tam ayar. Çalarken her satır başladığında büyük düğmeye dokun; hepsine dokunman gerekmez.'], ['Sözleri düzenle', 'Akorları sözün üst satırına yaz. Zamanlı söz (LRC) yapıştırırsan eşleme hazır gelir.']])],
+  solo: ['Solo', () => li([['Sağ elini gezdir', 'Sağa sola: nota. Yukarı: parlaklık. Yana yatırınca: vibrato.'], ['♯♭', 'Açıksa elin sarı çizginin üstündeyken aradaki diyez ve bemoller çalar.'], ['Akora dokun', 'Tutar, tekrar dokununca durur.'], ['Klavye', 'A S D F G H J K L notaları çalar. Nota şeridine dokunarak da çalabilirsin.'], ['Gelişmiş', 'Ton, oktav aralığı, ses uzunluğu ve arpejiyatör burada.']]) + `<div class="hgrid">${pose('thumb', 'Başparmak açık', 'Notalar tek tek')}${pose('fist', 'Yumruk', 'Notalar arasında kayarak')}${pose('pinch', 'Çimdik', 'Nota çalar, açınca biter')}</div>`],
+  perf: ['Performans modu', () => `<p>Tek dokunuşla iki elini ayırır: <b>sol el akoru seçer, sağ el çalar</b>.</p><div class="hgrid">${pose('1', 'Sol: 1, 2, 3, 4 parmak', 'O sıradaki akor')}${pose('palm', 'Sol: açık el', 'Oktavı yükseltir, geri alır')}${pose('thumb', 'Sağ: başparmak açık', 'Notalar tek tek')}${pose('fist', 'Sağ: yumruk', 'Kayarak')}</div>` + li([['Boşluk', 'Şarkıyı, davulu ve akorları birlikte başlatır, durdurur.'], ['Ellerin yeri', 'Yan yana dursun, birbirinin önüne geçmesin.'], ['Değiştirmek için', 'Solo ve Şarkı hareketlerini yeniden yazar. <b>Eller</b> ekranından tek tek değiştirebilirsin.']])],
+  pad: ['Pad', () => li([['Ses koy', 'Pad’e dokunup seç, <b>Ses dosyası</b>ndan yükle ya da dosyayı pad’in üstüne sürükle.'], ['Hizala', 'Pad, davulun ya da BPM’in vuruşuna denk gelince çalar.'], ['Döngü uzunluğu', 'Çizgideki beyaz çubuk döngünün neresinde olduğunu gösterir.'], ['Klavye', 'Q W E R / A S D F']]) + `<div class="hgrid">${pose('pinch', 'Çimdik', 'Kamerada pad’in üstünde parmaklarını birleştir: çalar')}</div>`],
+  looper: ['Looper', () => li([['● Kayıt', 'Bas, çal, tekrar bas: döngü başlar. Bir daha basınca üstüne yeni katman kaydeder.'], ['Katmanlar', 'Her katmanın sesini ayrı kıs, sustur ya da sil.'], ['Davulla birlikte', 'Davul çalıyorsa döngü uzunluğu vuruşa oturur.'], ['Elinle başlat', '<b>Eller</b> ekranından Looper’a bir hareket seç.']])],
+  drums: ['Davul', () => li([['Ritim', 'Bir tarza dokun, <b>▶ Davul</b> ile başlat.'], ['Tap', 'Tempoya göre birkaç kez dokun, BPM kendisi bulunur.'], ['Delay', 'Delay pedalında <b>Tempo</b>yu seçersen yankılar bu tempoya oturur.']])],
+  tuner: ['Akort', () => li([['Nasıl?', '<b>Ses · MIDI</b> ekranında girişi <b>Mikrofon / gitar</b> yap, tek tel çal.'], ['İbre', 'Solda ise tel pes, sağda ise tiz. Ortada ve yeşilse tamam.']])],
+  hands: ['Eller', () => li([['Hareket seç', 'Bir işlevin yanındaki düğmeye dokun, hangi el hareketinin yapacağını seç.'], ['⚠', 'Aynı ekranda iki işe aynı hareket verilirse çıkar, birini değiştirince kalkar.'], ['Kalibre et', '3 saniye boyunca elini uçtan uca gezdir. Değer uçlara ulaşmıyorsa yap.'], ['Yumuşatma', 'Değer titriyorsa artır.'], ['El algılanmıyorsa', 'Işığı artır, avucun kameraya baksın, 40–70 cm uzakta dur, hareketi yarım saniye tut.']]) + `<div class="hgrid">${pose('fist', 'Yumruk', 'Efekt aç / kapat')}${pose('1', '1 parmak', 'Preset 1, Solo’da 1. akor')}${pose('2', '2 parmak', 'Preset 2, Solo’da 2. akor')}${pose('3', '3 parmak', 'Preset 3, Solo’da 3. akor')}${pose('4', '4 parmak', 'Solo’da 4. akor')}${pose('palm', 'Açık el', 'Boş, istersen bir iş ver')}</div>`],
+  io: ['Ses · MIDI', () => li([['Giriş', 'Ses kartı (iRig HD, Focusrite…) takılınca listede çıkar. Telefonun mikrofonundan daha temiz ve daha az gecikmeli.'], ['Kulaklık tak', 'Hoparlörde ses mikrofona geri döner ve öter.'], ['Gecikme modu', 'Çıtırtı duyarsan <b>Dengeli</b>’yi seç.'], ['MIDI', 'Pedalboard’ı USB ile bağla. Yumruk CC 80, presetler Program Change 1–3, looper CC 81 gönderir.'], ['Kendi sesin', 'Tek notalı ya da pad bir ses yükle, akorların <b>Ses</b> listesinde 📁 ile çıkar. Dosya adında nota yazıyorsa (WarmPad_C3) kök notası bilinir.']])],
+};
+const TIPS = `<div class="htips"><p><b>DURDUR</b> ya da <b>Esc</b> çalan her şeyi durdurur, <b>MUTE</b> sesi keser.</p><p>Elin algılanmıyorsa ışığı artır, avucun kameraya baksın, 40–70 cm uzakta dur.</p></div>`;
+
 export function initHowto({ $ }) {
-  const dlg = $('howDlg'), body = $('howBody');
-  const card = (ic, t, f, d, o) => `<div class="hc"><div class="hg">${art(f.map(Boolean), o)}</div><b>${ic} ${t}</b><span>${d}</span></div>`;
-  const moves = [
-    ['↔', 'Sağa-sola', 'Sağ el (pedal eli): pedalın değeri. Solo’da nota seçimi.'],
-    ['↕', 'Yukarı-aşağı', 'Parlaklık / ikinci parametre.'],
-    ['⟳', 'Eli yana yatır', 'Solo’da vibrato.'],
-  ];
-  body.innerHTML = `
-  <h3>1 · Başlarken</h3>
-  <ol><li><b>Başlat</b>’a bas, kamera ve ses iznini ver. Görüntü cihazından çıkmaz.</li>
-  <li>Elini kameradan ~40-70 cm uzakta, avuç içi kameraya, ışıklı bir yerde tut.</li>
-  <li>Bilgisayarda ses kaynağı olarak gitar arayüzünü / mikrofonu seç (<i>Ses·MIDI</i> sekmesi). Başlangıçta ses kapalı gelir; kırmızı <b>MUTE</b> her şeyi susturur.</li>
-  <li>Sağ el = <b>pedal eli</b> (hareketle efekt). Sol el = <b>hareket eli</b> (aşağıdaki pozlar). Hangisi olduğunu <i>Eller</i> sekmesinden değiştirebilirsin.</li></ol>
-  <h3>2 · El pozları</h3><div class="hgrid">${POSES.map(p => card(...p)).join('')}</div>
-  <h3>3 · Hareketler</h3><div class="hmv">${moves.map(m => `<div><big>${m[0]}</big><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}</div>
-  <h3>4 · Sekmeler ne işe yarar?</h3>
-  <ul><li><b>Pedallar</b>: gitar efektleri; sağ elinle kontrol.</li>
-  <li><b>Şarkı</b>: akor sayfası; Başlat ile akorlar çalar (istersen el hareketi atayabilirsin). Akorun yanındaki varyantlardan (Em7, Emadd9…) seçersin.</li>
-  <li><b>Solo</b>: sağ elinle havada nota çalarsın; gam ve akor seçilir.</li>
-  <li><b>Pad · Looper · Davul · Akort</b>: örnek pedleri, katmanlı döngü, davul makinesi, akort aleti.</li></ul>
-  <h3>5 · El hareketlerini ayarla</h3><p>Her işlevin yanında “✋ El hareketi atamaları” düğmeleri (ve <b>Eller</b> sekmesinde tam liste) var. Düğmeye dokun, hangi hareketi kullanacağını seç. Çakışma olursa ⚠ uyarısı çıkar ve başka bir hareket seçene kadar kalmaz.</p>
-  <h3>6 · Kurtarıcılar</h3>
-  <ul><li><b>Esc</b> ya da PANİK düğmesi: her şeyi durdurur.</li><li>Sol üstteki kırmızı <b>MUTE</b>: çıkışı anında keser.</li><li>Sağ üstteki ⛶: tam ekran.</li></ul>
-  <p class="small">Not: el takibi kamera ve ışığa bağlıdır; yumruk/açık el için pozu yarım saniye sabit tut.</p>`;
-  const perf = `
-  <p>Tek tuşla ("🎛 Performans modu") iki eli ayrı işlere böler: <b>sol el yönetir, sağ el çalar</b>.</p>
-  <h3>Sol el: akor seç + oktav</h3>
-  <div class="hgrid">${[
-    ['☝️', '1 parmak', [0, 1, 0, 0, 0], 'Solo: 1. akor çalıp tutar'], ['✌️', '2 parmak', [0, 1, 1, 0, 0], 'Solo: 2. akor'],
-    ['🤟', '3 parmak', [0, 1, 1, 1, 0], 'Solo: 3. akor'], ['🖐', '4 parmak', [0, 1, 1, 1, 1], 'Solo: 4. akor'],
-    ['✋', 'Açık el (5)', [1, 1, 1, 1, 1], 'Oktav yükselt / geri al (Solo ve Şarkı)']].map(p => card(...p)).join('')}</div>
-  <h3>Sağ el: nota çal</h3>
-  <div class="hgrid">${[
-    ['🤏', 'Çimdik / başparmak açık', [1, 1, 0, 0, 0], 'Başparmak açık: nota nota ayrı ses', { pinch: 1 }],
-    ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Notalar arasında kayarak gez']].map(p => card(...p)).join('')}</div>
-  <div class="hmv"><div><big>↔</big><b>Sağa-sola</b><span>Nota seç</span></div><div><big>↕</big><b>Yukarı-aşağı</b><span>Sarı çizginin üstü: diyez / bemol. Altı: gamın notaları</span></div><div><big>⟳</big><b>Yana yatır</b><span>Vibrato</span></div></div>
-  <h3>Bir şarkıda akış</h3>
-  <ol><li><b>Boşluk</b> tuşuna bas: giriş metronomu, sonra davul + akor eşlikçisi + şarkı birlikte başlar (ellerin boş).</li>
-  <li>Verse: sağ elle hafif notalar. Sol el kapalı kalabilir.</li>
-  <li>Solo: sağ elle çal, doruk noktada sol elini açıp <b>oktavı yükselt</b>; tekrar açınca geri döner.</li>
-  <li>Solo sekmesinde akoru elle seçmek istersen sol elle 1–4 parmak göster.</li>
-  <li>Bitince <b>Boşluk</b> ile her şeyi durdur. Panik: <b>Esc</b>.</li></ol>
-  <h3>İpuçları</h3>
-  <ul><li>Eller kamerada yan yana, birbirinin önüne geçmeden dursun; sol el kameraya göre solda, sağ el sağda.</li>
-  <li>Hareketi yarım saniye sabit tut. Yanlış tetiklenen olursa ✋ atamalardan değiştir (çakışma uyarısı yardım eder).</li>
-  <li>Performans modu hareket atamalarını bu sekmeler için yeniden yazar; "Her sekmede" atamalara dokunmaz.</li></ul>`;
-  body.insertAdjacentHTML('beforeend', `<h3>7 · Performans modu (iki el)</h3>${perf}`);
-  const pd = document.createElement('dialog'); pd.className = 'how'; pd.innerHTML = `<div class="howh"><h2>🎛 Performans modu nasıl kullanılır?</h2><button class="xbtn" id="perfClose" aria-label="Kapat">✕</button></div><div>${perf}</div>`; document.body.appendChild(pd);
-  pd.querySelector('#perfClose').onclick = () => { pd.close?.(); pd.removeAttribute('open'); };
-  document.addEventListener('click', e => { if (e.target.closest('.perfHow')) { try { pd.showModal(); } catch { pd.setAttribute('open', ''); } } });
-  const open = () => { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } };
-  $('btnHow').onclick = $('btnHowStart').onclick = open;
-  $('howClose').onclick = () => { dlg.close?.(); dlg.removeAttribute('open'); try { localStorage.setItem('elpedali-how', '1'); } catch {} };
-  try { if (!localStorage.getItem('elpedali-how')) setTimeout(open, 400); } catch {}
-  return { open };
+  const dlg = $('howDlg'), body = $('howBody'), ttl = dlg.querySelector('h2');
+  const page = (t, html, back = true) => { ttl.innerHTML = back ? `<button class="hback" data-guide="home" aria-label="Kılavuza dön">‹</button><span>${t}</span>` : `<span>${t}</span>`; body.innerHTML = html; dlg.scrollTop = 0; };
+  const home = () => page('Ne yapmak istiyorsun?', `<div class="hgoals">${Object.entries(GOALS).map(([k, [ic, t, d]]) => `<button data-guide="${k}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${TIPS}`, false);
+  function goal(k) {
+    const [ic, t, , steps, [go, at, txt, cls = '']] = GOALS[k];
+    page(`${ic} ${t}`, `<ol class="hsteps">${steps.map(([pic, h, d], i) => `<li><div class="hpic" aria-hidden="true">${pic}</div><div><b><em>${i + 1}</em>${h}</b><p>${d}</p></div></li>`).join('')}</ol><button class="hgo ${cls}" data-go="${go}" data-at="${at}">${cls ? txt : 'Beni oraya götür: ' + txt}</button>`);
+  }
+  const screen = k => { const [t, f] = SCREENS[k] || SCREENS.pedals; page(t, f() + '<button class="hall" data-guide="home">📖 Bütün kılavuz: Ne yapmak istiyorsun?</button>', false); };
+  const show = () => { if (!dlg.open) try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } dlg.scrollTop = 0; };
+  const close = () => { dlg.close?.(); dlg.removeAttribute('open'); seen(); };
+  const seen = () => { try { localStorage.setItem('elpedali-how', '1'); } catch {} };
+  document.addEventListener('click', e => { const h = e.target.closest?.('[data-help]'); if (h) { e.preventDefault(); screen(h.dataset.help); show(); } });
+  dlg.addEventListener('click', e => {
+    const g = e.target.closest('[data-guide]'); if (g) { g.dataset.guide === 'home' ? home() : goal(g.dataset.guide); return; }
+    const go = e.target.closest('[data-go]'); if (!go) return; const at = go.dataset.at; close(); // the tab itself is opened by the [data-go] handler
+    if (at) setTimeout(() => { const el = document.querySelector(at); if (!el) return; document.querySelectorAll('.hshow').forEach(x => x.classList.remove('hshow')); el.scrollIntoView({ block: 'center' }); el.classList.add('hshow'); setTimeout(() => el.classList.remove('hshow'), 3200); }, 60);
+  });
+  dlg.addEventListener('close', seen);
+  $('btnHow').onclick = $('btnHowStart').onclick = () => { home(); show(); };
+  $('howClose').onclick = close;
+  try { if (!localStorage.getItem('elpedali-how')) setTimeout(() => { home(); show(); }, 400); } catch {}
 }

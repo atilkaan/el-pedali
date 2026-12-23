@@ -13,7 +13,7 @@ let apiP = null; export const ytApi = () => apiP ||= new Promise((ok, no) => {
 });
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }) {
+export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   const base = new Map(ORIGINALS.map(([title, artist, ...ids]) => [fold(title), { title, artist, ids }]));
   let own = {}; try { own = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
   const isOpen = () => !$('orFoot').hidden, live = () => $('t-orig').classList.contains('sel') && isOpen();
@@ -78,7 +78,7 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   $('chPlay').addEventListener('click', () => { if (local && playing) pause(); }); // the chord page starts its own backing
   songFiles.init().then(() => { if (songFiles.has(sel) && !playing) choose(sel, false); if (shown) list(); });
   async function choose(k, play) {
-    const f = songFiles.has(k); if (play && !f) panel(true); drop(); sel = k; S.orSel = k; tries = [...idsOf(k)]; failed = false; wantPlay = play; playing = false; say(''); head(); paint(); time(0, 0);
+    const f = songFiles.has(k); if (play && !f) panel(true); drop(); sel = k; tries = [...idsOf(k)]; failed = false; wantPlay = play; playing = false; say(''); head(); paint(); time(0, 0);
     if (f) { local = true; panel(false); if (player && ready) player.stopVideo(); wantPlay = play; return openFile(k); }
     if (!tries.length) { player && ready && player.stopVideo(); say('Bu şarkının linki yok. YouTube linkini aşağıya yapıştır.'); panel(true); $('orLink').focus({ preventScroll: true }); return; }
     if (!play && !player) return;
@@ -94,11 +94,11 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   const pause = () => { wantPlay = false; if (local) au.pause(); else if (ready) player.pauseVideo(); };
   const resume = () => { wantPlay = true; if (local) { if (url) au.play().catch(() => {}); } else { panel(true); player.playVideo(); } };
   const canResume = () => local || (ready && !failed && tries.length);
-  function toggle() { if (!sel) { const l = shownSongs(); if (l[0]) choose(l[0].k, true); return; } if (playing) pause(); else if (canResume()) resume(); else choose(sel, true); }
-  const step = d => { const l = shownSongs().filter(s => has(s.k)), i = l.findIndex(s => s.k === sel); if (l.length) choose(l[i < 0 ? 0 : (i + d + l.length) % l.length].k, true); };
+  function toggle() { if (!sel) { const l = shownSongs(); if (l[0]) { picked(l[0].k); choose(l[0].k, true); } return; } if (playing) pause(); else if (canResume()) resume(); else choose(sel, true); }
+  const step = d => { const l = shownSongs().filter(s => has(s.k)), i = l.findIndex(s => s.k === sel); if (l.length) { const k = l[i < 0 ? 0 : (i + d + l.length) % l.length].k; picked(k); choose(k, true); } };
   setInterval(() => { if (!playing) return; if (local) time(au.currentTime, dur()); else if (ready) time(player.getCurrentTime?.() || 0, dur()); }, 400);
 
-  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; picked = true; if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && canResume()) resume(); else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
+  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; picked(b.dataset.k); if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && canResume()) resume(); else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
   $('orPnl').onclick = () => { const was = playing; panel(!isOpen()); if (was) toast('Pencere kapandı, kayıt durdu'); };
   $('orPlay').onclick = toggle; $('orPrev').onclick = () => step(-1); $('orNext').onclick = () => step(1);
   $('orSearch').oninput = list;
@@ -108,9 +108,9 @@ export function initOriginal({ S, $, esc, toast, lib, current, onPlay, onLeave }
   $('orSave').onclick = () => { if (!sel) { toast('Önce bir şarkı seç'); return; } const id = ytId($('orLink').value); if (!id) { toast('Geçerli bir YouTube linki yapıştır'); return; } own[sel] = id; saveOwn(); list(); choose(sel, true); };
   $('orLink').onkeydown = e => { if (e.key === 'Enter') $('orSave').click(); };
   $('orReset').onclick = () => { delete own[sel]; saveOwn(); list(); choose(sel, true); };
-  // tab opened: show the song that is open in "Şarkı"; tab left: YouTube stops (no hidden playback allowed), an own file goes on
-  let shown = false, picked = false;
-  function sync() { const on = $('t-orig').classList.contains('sel'); if (on === shown) return; shown = on; if (!on) { if (!local) pause(); if (picked && sel && S.tab === 'chart') onLeave?.(sel); picked = false; return; } const c = current(), k = c && fold(c.title); if (!playing && k && k !== sel) choose(k, false); else head(); list(); $('orList').querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); $('orCard').scrollIntoView({ block: 'nearest' }); }
+  // tab opened: show the song that is open in the other views; tab left: YouTube stops (no hidden playback allowed), an own file goes on
+  let shown = false;
+  function sync() { const on = $('t-orig').classList.contains('sel'); if (on === shown) return; shown = on; if (!on) { if (!local) pause(); return; } const k = S.songKey; if (k && k !== sel && songs().some(s => s.k === k)) { pause(); choose(k, false); } else head(); list(); $('orList').querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); $('orCard').scrollIntoView({ block: 'nearest' }); }
   new MutationObserver(sync).observe($('t-orig'), { attributes: true, attributeFilter: ['class'] }); sync();
   addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); for (const n of ['elpedali-lists', 'elpedali-files']) addEventListener(n, () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
   addEventListener('keydown', e => { if (S.tab !== 'orig' || e.code !== 'Space' || e.target.matches?.('input,select,textarea')) return; e.preventDefault(); e.stopImmediatePropagation(); document.activeElement?.blur?.(); if (!e.repeat) toggle(); }, true);
