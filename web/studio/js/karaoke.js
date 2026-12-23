@@ -1,18 +1,20 @@
 // "Karaoke" view: shows the lyrics (with chords) line by line, full screen, over the user's own audio file, a MIDI file or a YouTube recording.
 // Files stay in this browser (songFiles); line times and own lyrics in localStorage, they travel in the song export file.
 import { songRow, fold } from './setlists.js';
-import { songFiles, matchSong } from './songfiles.js';
+import { songFiles, songWords, matchSong } from './songfiles.js';
 import { parseChart, transposeSym, preferFlats } from './chart.js';
 import { ytApi, ytId } from './original.js';
 import { parseMidi, renderMidi, midiChords } from './midifile.js';
 import { findLyrics, readTags } from './lyrics.js';
 import { KARAOKES } from './karaokes.js';
-import { scan } from './mdscan.js';
+import { scan, naming, freeName } from './mdscan.js';
 const KAR = new Map(KARAOKES.map(([t, ...i]) => [fold(t), i]));
-const KEY = 'elpedali-kara'; // { key: { title?, artist?, text?, src?, yt?, tr?, mtr?, mute?, t / ty / tm: [seconds | null], off / offy / offm, lb?: [seconds | null], ld?, own? } }: t = own audio, y = YouTube, m = MIDI. t holds only the lines the user marked; lb = the line times of the original recording from the lyrics library (ld = its length), used as the pattern between the marks; own = keeps the user's own words
+const KEY = 'elpedali-kara'; // { key: { title?, artist?, text?, src?, yt?, tr?, mtr?, mute?, t / ty / tm: [seconds | null], off / offy / offm, lb?: [seconds | null], ld?, own? } }: t = own audio, y = YouTube, m = MIDI. t holds only the lines the user marked; lb = the line times of the original recording from the lyrics library (ld = its length), used as the pattern between the marks; own = keeps the user's own words; net = the words came from the library and stay out of localStorage (songWords)
 let K = {}; try { K = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
 let onFail = () => {};
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(K)); return true; } catch { onFail(); return false; } };
+const lean = e => { if (!e.net || e.text == null || Object.values(TK).some(x => e[x]?.some(Number.isFinite))) return e; const { text, lb, ld, ...r } = e; return r; };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(K).map(([k, e]) => [k, lean(e)])))); return true; } catch { onFail(); return false; } };
+const keepNet = k => { const e = K[k]; if (e?.net) songWords.put(k, { text: e.text, lb: e.lb, ld: e.ld }).catch(() => { delete e.net; store(); }); };
 const TK = { mp3: 't', yt: 'ty', mid: 'tm' }, OK = { mp3: 'off', yt: 'offy', mid: 'offm' }, LT = [...Object.values(TK), 'lb'];
 export const karaData = {
   export: () => K,
@@ -20,7 +22,7 @@ export const karaData = {
     if (!j || typeof j !== 'object' || Array.isArray(j)) return;
     for (const [k, v] of Object.entries(j)) if (v && typeof v === 'object' && !K[k]) {
       const o = K[k] = {}; for (const x of ['title', 'artist', 'text']) if (typeof v[x] === 'string') o[x] = v[x]; for (const x of LT) if (Array.isArray(v[x])) o[x] = v[x].map(y => Number.isFinite(y) ? y : null);
-      for (const x of [...Object.values(OK), 'tr', 'mtr', 'ld']) if (Number.isFinite(v[x])) o[x] = v[x]; if (TK[v.src]) o.src = v.src; if (v.yt && ytId(v.yt)) o.yt = ytId(v.yt); if (v.kv) o.kv = 1; if (v.own) o.own = 1; if (Array.isArray(v.mute)) o.mute = v.mute.filter(Number.isInteger);
+      for (const x of [...Object.values(OK), 'tr', 'mtr', 'ld']) if (Number.isFinite(v[x])) o[x] = v[x]; if (TK[v.src]) o.src = v.src; if (v.yt && ytId(v.yt)) o.yt = ytId(v.yt); if (v.kv) o.kv = 1; if (v.own) o.own = 1; if (v.net && o.text != null) { o.net = 1; keepNet(k); } if (Array.isArray(v.mute)) o.mute = v.mute.filter(Number.isInteger);
     }
     store(); dispatchEvent(new Event('elpedali-lib'));
   },
@@ -245,14 +247,15 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, o
   // ---------- files ----------
   const isAudio = f => f.type.startsWith('audio/') && !isMid(f) || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name), isMid = f => /midi?$/.test(f.type) || /\.(midi?|kar|rmi)$/i.test(f.name), bare = n => n.replace(/\.[a-z0-9]{2,4}$/i, '');
   // new words: a line that stays the same keeps its times
-  function setText(k, text) { const old = linesOf(k).map(l => l.text), e = K[k] ||= {}; e.text = text; const nu = linesOf(k).map(l => l.text); for (const x of LT) if (e[x]) { let j = 0; const t = e[x]; e[x] = nu.map(l => { const i = old.findIndex((o, n) => n >= j && o === l); if (i < 0) return null; j = i + 1; return t[i] ?? null; }); if (!num(e[x])) delete e[x]; } store(); }
+  function setText(k, text, net) { const old = linesOf(k).map(l => l.text), e = K[k] ||= {}; e.text = text; if (net) e.net = 1; else delete e.net; const nu = linesOf(k).map(l => l.text); for (const x of LT) if (e[x]) { let j = 0; const t = e[x]; e[x] = nu.map(l => { const i = old.findIndex((o, n) => n >= j && o === l); if (i < 0) return null; j = i + 1; return t[i] ?? null; }); if (!num(e[x])) delete e[x]; } store(); }
   function setTimed(k, r, s) { if (s === 'yt') pinYt(k); setText(k, r.map(x => x[1]).join('\n')); if (linesOf(k).length === r.length) K[k][TK[s]] = r.map(x => Math.round(x[0] * 100) / 100); K[k][OK[s]] = 0; store(); }
-  async function add(fs, one, to) {
-    const pool = [...all().values()], done = [], miss = [], by = new Map(); let full = false; const snd = fs.filter(f => isAudio(f) || isMid(f));
+  async function add(fs, one) {
+    const pool = [...all().values()], done = [], miss = [], by = new Map(), put = new Set(); let full = false; const snd = fs.filter(f => isAudio(f) || isMid(f));
     for (const f of snd) {
-      const m = isMid(f); let k = to?.get(f) || one || matchSong(f.name, pool), p = null, tag = {}; if (!k && !m) { tag = await readTags(f); if (tag.title) k = matchSong(tag.title, pool); } if (m) { try { p = parseMidi(await f.arrayBuffer()); if (!p.notes.length) throw 0; } catch { miss.push(f.name + ' (okunamadı)'); continue; } }
+      const m = isMid(f); let k = one || matchSong(f.name, pool), p = null, tag = {}; if (!k && !m) { tag = await readTags(f); if (tag.title) k = matchSong(tag.title, pool); } if (m) { try { p = parseMidi(await f.arrayBuffer()); if (!p.notes.length) throw 0; } catch { miss.push(f.name + ' (okunamadı)'); continue; } }
       if (!k) { const q = bare(f.name).replace(/[([].*?[)\]]/g, ' ').replace(/^\s*\d{1,3}\s*[-._]+\s*/, '').replace(/_/g, ' ').split(/\s+[-–—]\s+/).map(x => x.trim()).filter(Boolean), title = tag.title || q.at(-1) || bare(f.name); k = fold(title); if (!k) { miss.push(f.name); continue; } if (!all().has(k)) { K[k] = { title, artist: tag.artist || (q.length > 1 ? q[0] : '') }; store(); } }
-      try { await songFiles.put(m ? mk(k) : k, f); if (!done.includes(k)) done.push(k); by.set(bare(f.name), k); (K[k] ||= {}).src = m ? 'mid' : 'mp3'; store(); if (p?.lyrics.length && !linesOf(k).length) setTimed(k, p.lyrics.map(l => [l.t, l.text]), 'mid'); } catch { full = true; miss.push(f.name); }
+      if (!one && put.has(m ? mk(k) : k)) { const n = freeName(f, naming([f], artists()).get(f), x => all().has(x)); k = n.k; K[k] = { title: n.title, artist: n.artist }; }
+      try { await songFiles.put(m ? mk(k) : k, f); put.add(m ? mk(k) : k); if (!done.includes(k)) done.push(k); by.set(bare(f.name), k); (K[k] ||= {}).src = m ? 'mid' : 'mp3'; store(); if (p?.lyrics.length && !linesOf(k).length) setTimed(k, p.lyrics.map(l => [l.t, l.text]), 'mid'); } catch { full = true; miss.push(f.name); }
     }
     for (const f of fs.filter(x => /\.(lrc|txt)$/i.test(x.name))) { const k = by.get(bare(f.name)) || one || matchSong(f.name, [...all().values()]), x = await f.text(), r = parseLrc(x); if (!k) { miss.push(f.name); continue; } if (r) setTimed(k, r, srcOf(k)); else setText(k, x); if (!done.includes(k)) done.push(k); }
     for (const f of fs) if (!snd.includes(f) && !/\.(lrc|txt)$/i.test(f.name)) miss.push(f.name);
@@ -268,7 +271,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, o
     if (auto && l.length) {
       if (!r || r.length < 4) return ''; const marked = Object.values(TK).some(q => num(e[q])), full = sh && songLines(sh.text); if (e.text != null || marked || borrow(r.map(y => ({ text: y[1], chords: [], pre: [] })), full || []).hit < 0.4) { const keep = lines; lines = l; const t = alignTo(r.map(([a, b]) => ({ t: a, text: b }))); lines = keep; return num(t) ? base(t) : ''; }
     }
-    const p = r ? r.map(y => y[1]).join('\n') : x.plain.split('\n').map(clean).filter(Boolean).join('\n'); if (!p) return ''; if (!auto) delete e.own; delete e.lb; delete e.ld; setText(k, p); return r && linesOf(k).length === r.length ? base(r.map(y => y[0])) : 'text';
+    const p = r ? r.map(y => y[1]).join('\n') : x.plain.split('\n').map(clean).filter(Boolean).join('\n'); if (!p) return ''; if (!auto) delete e.own; delete e.lb; delete e.ld; setText(k, p, !sh && !!e.title); const how = r && linesOf(k).length === r.length ? base(r.map(y => y[0])) : 'text'; keepNet(k); return how;
   }
   async function fetchFor(k) { const s = all().get(k); if (!s) return ''; const len = await lenOf(k), a = await findLyrics(s.title, s.artist, len), x = a.find(y => y.sure); return x && wants(k, true) ? use(k, x, true) : ''; }
   // the YouTube recording has another length than the known times: is there a version with this length in the library?
@@ -277,10 +280,10 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, o
   const fresh = k => { if (k !== sel || sync >= 0) return; calc(); head(); list(); if (stage) paint(); };
   // a song without words, or without line times of any kind, asks the library once
   const wants = (k, again) => (again || !tried.has(k)) && !K[k]?.own && (!linesOf(k).length || (!num(marksOf(k, srcOf(k))) && !num(K[k]?.lb)));
-  async function lyricsFor(ks) {
-    const q = ks.filter(k => wants(k)); if (!q.length) return; for (const k of q) tried.add(k); busy++; let n = 0, net = false; const miss = []; $('krNet').hidden = false;
-    for (const [i, k] of q.entries()) { $('krNet').textContent = `🌐 Sözler aranıyor… ${q.length > 1 ? `${i + 1}/${q.length}` : ''}`; try { if (await fetchFor(k)) { n++; fresh(k); } else if (!linesOf(k).length) miss.push(all().get(k)?.title); } catch { net = true; tried.delete(k); } }
-    busy--; $('krNet').textContent = net ? (linesOf(sel).length ? '' : '🌐 Söz arşivine ulaşılamadı. İnternet varken "internetten bul" düğmesine bas.') : [n && q.length > 1 ? `🌐 ${n} şarkının sözleri ve zamanları internetten alındı.` : '', miss.length ? `Sözü bulunamayan: ${miss.join(', ')}.` : ''].filter(Boolean).join(' '); $('krNet').hidden = !$('krNet').textContent; list();
+  async function lyricsFor(ks) { // one by one; a song opened meanwhile does not wait for its turn
+    const q = ks.filter(k => wants(k)), many = q.length > 1; if (!q.length) return; busy++; let n = 0, bad = 0; const miss = []; $('krNet').hidden = false;
+    for (const [i, k] of q.entries()) { if (!wants(k)) continue; tried.add(k); $('krNet').textContent = `🌐 Sözler aranıyor… ${many ? `${i + 1}/${q.length}` : ''}`; try { if (await fetchFor(k)) { n++; fresh(k); } else if (!linesOf(k).length) miss.push(all().get(k)?.title); bad = 0; } catch { tried.delete(k); if (++bad > 2) break; } }
+    busy--; $('krNet').textContent = bad ? (linesOf(sel).length ? '' : '🌐 Söz arşivine ulaşılamadı. İnternet varken "internetten bul" düğmesine bas.') : [n && many ? `🌐 ${n} şarkının sözleri ve zamanları internetten alındı.` : '', miss.length > 8 ? `${miss.length} şarkının sözü bulunamadı, sözleri kendin yapıştırabilirsin.` : miss.length ? `Sözü bulunamayan: ${miss.join(', ')}.` : ''].filter(Boolean).join(' '); $('krNet').hidden = !$('krNet').textContent; list();
   }
   let res = [];
   function found(a) { res = a; $('krRes').hidden = !a.length; $('krRes').innerHTML = a.length ? '<p class="small">Doğru olana dokun:</p>' + a.map((x, i) => `<button data-i="${i}"><b>${esc(x.title)}</b><span>${esc(x.artist)}</span><small>${mmss(x.dur)}${x.synced ? ' · zamanlı' : ''}${x.near ? ' · süresi tutuyor' : ''}</small></button>`).join('') : ''; }
@@ -288,25 +291,44 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, o
     const k = sel, s = all().get(k); if (!s) return; found([]); $('krNet').hidden = false; $('krNet').textContent = '🌐 Sözler aranıyor…'; $('krNet').scrollIntoView({ block: 'nearest' });
     try { const a = await findLyrics(s.title, s.artist, await lenOf(k)); if (k !== sel) return; found(a); $('krNet').textContent = a.length ? '' : `"${s.title}" için söz bulunamadı. Sözleri aşağıdaki kutuya yapıştırabilirsin.`; $('krNet').hidden = !!a.length; } catch { if (k === sel) $('krNet').textContent = '🌐 Söz arşivine ulaşılamadı. İnternet bağlantını kontrol et.'; }
   }
-  $('krOwn').onclick = () => { const e = ent(), old = linesOf(sel).map(l => l.text); delete e.text; e.own = 1; const nu = linesOf(sel).map(l => l.text); for (const x of LT) if (e[x]) { let j = 0; const t = e[x]; e[x] = nu.map(l => { const i = old.findIndex((o, n) => n >= j && fold(o) === fold(l)); if (i < 0) return null; j = i + 1; return t[i] ?? null; }); if (!num(e[x])) delete e[x]; } store(); tried.add(sel); calc(); head(); list(); toast('Kendi sözlerine dönüldü'); };
+  $('krOwn').onclick = () => { const e = ent(), old = linesOf(sel).map(l => l.text); delete e.text; delete e.net; e.own = 1; const nu = linesOf(sel).map(l => l.text); for (const x of LT) if (e[x]) { let j = 0; const t = e[x]; e[x] = nu.map(l => { const i = old.findIndex((o, n) => n >= j && fold(o) === fold(l)); if (i < 0) return null; j = i + 1; return t[i] ?? null; }); if (!num(e[x])) delete e[x]; } store(); tried.add(sel); calc(); head(); list(); toast('Kendi sözlerine dönüldü'); };
   $('krFind').onclick = $('krFind2').onclick = search;
   $('krRes').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const r = use(sel, res[+b.dataset.i]); found([]); calc(); head(); list(); $('krNet').hidden = true; toast(r === 'sync' ? 'Sözler hazır zamanlarıyla alındı' : r ? 'Sözler alındı' : 'Bu kayıtta söz yok'); };
-  let one = false, delT = 0; function arm(on) { clearTimeout(delT); delT = on ? setTimeout(() => arm(false), 4000) : 0; $('krDel').textContent = on ? 'Emin misin? Kaldır' : 'Dosyayı kaldır'; }
+  let one = false, delT = 0; function arm(on) { clearTimeout(delT); delT = on ? setTimeout(() => arm(false), 4000) : 0; $('krDel').textContent = solo(sel) ? (on ? 'Emin misin? Sil' : 'Şarkıyı sil') : on ? 'Emin misin? Kaldır' : 'Dosyayı kaldır'; }
+  // a song that is only here, with one file: without the file nothing of it is left
+  const solo = k => !!K[k]?.title && !songs().some(s => s.k === k) && !(has(k, 'mp3') && has(k, 'mid')) && !has(k, 'yt');
   const pick = o => { one = o; $('krFile').multiple = !o; $('krFile').click(); }; $('krAdd').onclick = () => pick(false); $('krOne').onclick = () => pick(true);
   $('krFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) add(fs, one && sel); };
-  $('krDel').onclick = async () => { if (!delT) return arm(true); arm(false); try { await songFiles.del(src === 'mid' ? mk(sel) : sel); } catch { toast('Kaldırılamadı'); return; } await choose(sel); dispatchEvent(new Event('elpedali-files')); toast('Dosya kaldırıldı'); };
-  // ---------- a folder of backing tracks: only the user's own songs are taken out of it ----------
-  let hits = [], pv = null, pvB = null; const pvStop = () => { if (pv) { pv.pause(); URL.revokeObjectURL(pv.src); pv = null; } if (pvB) pvB.textContent = '▶'; pvB = null; }, scanN = () => { const n = $('krScanL').querySelectorAll('input:checked').length; $('krScanOk').textContent = `Seçilenleri ekle (${n})`; $('krScanOk').disabled = !n; }, scanOff = () => { pvStop(); hits = []; $('krScan').hidden = true; };
-  $('krDir').hidden = !('webkitdirectory' in $('krDirIn')); $('krDir').onclick = () => $('krDirIn').click();
-  $('krDirIn').onchange = e => {
-    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; pause(); pvStop(); const pool = [...all().values()], old = pool.filter(s => songFiles.has(s.k)).length, r = scan(fs, pool.filter(s => !songFiles.has(s.k))); hits = r.hits; const n = new Set(hits.map(h => h.k)).size, sure = hits.filter(h => h.sure).length;
-    $('krScanT').textContent = `${r.seen} ses dosyasına baktım. ${n ? `Listendeki ${n} şarkı için dosya buldum, ${sure} tanesinden eminim.` : 'Listendeki şarkılardan birine uyan yeni bir dosya bulamadım.'}${old ? ` Dosyası zaten olan ${old} şarkıyı atladım.` : ''}${r.other ? ` ${r.other} dosya tarayıcıda çalmayan türde (wma gibi), onları mp3'e çevirmen gerekir.` : ''}`;
-    const row = (h, i) => `<div class="mdr"><label><input type="checkbox" data-i="${i}"${h.sure ? ' checked' : ''}><span><b>${esc(h.title)}</b><small>${esc(h.artist || '')}</small><em>${esc(h.f.name)}</em></span></label><button data-p="${i}" aria-label="Dosyayı dinle">▶</button></div>`, part = (t, s) => { const x = hits.map((h, i) => h.sure === s ? row(h, i) : '').join(''); return x ? `<h4>${t}</h4>${x}` : ''; };
-    $('krScanL').innerHTML = part('Eminim', true) + part('Emin değilim, dinleyip işaretle', false); $('krScan').hidden = false; $('krScanOk').hidden = !n; scanN(); $('krScan').scrollIntoView({ block: 'nearest' });
+  $('krDel').onclick = async () => { if (!delT) return arm(true); arm(false); const one1 = solo(sel); try { await songFiles.del(src === 'mid' ? mk(sel) : sel); } catch { toast('Kaldırılamadı'); return; } if (one1) { delete K[sel]; store(); songWords.del(sel).catch(() => {}); } await choose(one1 ? null : sel); dispatchEvent(new Event('elpedali-files')); toast(one1 ? 'Şarkı silindi' : 'Dosya kaldırıldı'); };
+  // ---------- a whole folder of backing tracks: the files of listed songs go to them, every other file becomes a song here ----------
+  const artists = () => { const o = new Set(); for (const s of all().values()) { const a = fold(s.artist || ''); if (a.length > 2 && !/^(turku|anonim)/.test(a)) o.add(a); } return o; }, gb = b => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB').replace('.', ',');
+  let R = null, plays = [], pv = null, pvB = null, adding = 0; const pvStop = () => { if (pv) { pv.pause(); URL.revokeObjectURL(pv.src); pv = null; } if (pvB) pvB.textContent = '▶'; pvB = null; }, scanOff = () => { pvStop(); R = null; plays = []; $('krScanL').innerHTML = ''; $('krScan').hidden = true; };
+  $('krDir').hidden = !('webkitdirectory' in $('krDirIn')); $('krDir').onclick = () => { if (!adding) $('krDirIn').click(); };
+  $('krDirIn').onchange = async e => {
+    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length || adding) return; pause(); scanOff(); let have = new Set(), free = Infinity; try { have = await songFiles.sigs(); const q = await navigator.storage?.estimate?.(); if (q?.quota) free = q.quota - q.usage; } catch {}
+    const ls = new Set(songs().map(s => s.k)), used = new Set(ls), r = R = scan(fs, songs().filter(s => !songFiles.has(s.k)), have, artists()), own = []; const busyK = k => used.has(k) || songFiles.has(k) || songFiles.has(mk(k));
+    for (const f of r.own) { const n = r.names.get(f); if (n.weak && !isMid(f)) { const t = await readTags(f); if (t.title) { n.title = t.title; n.artist = t.artist || ''; } } const x = freeName(f, n, busyK); used.add(x.k); own.push({ f, ...x }); } r.used = busyK; r.usedK = used; r.own = own.sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+    const n = r.sure.length + r.ask.length + own.length, skip = [r.had && `${r.had} dosya zaten ekli`, r.dup && `${r.dup} dosya klasörde iki kez var`, r.other && `${r.other} dosya tarayıcıda çalmayan türde (wma gibi)`].filter(Boolean);
+    $('krScanT').textContent = `${n ? `${n} yeni şarkı dosyası buldum (${gb(r.bytes)}). Hepsi eklenecek.` : 'Eklenecek yeni şarkı dosyası yok.'}${skip.length ? ` Atladıklarım: ${skip.join(', ')}.` : ''}${n && r.bytes > free ? ` Tarayıcı ${gb(free)} boş yer bildiriyor, hepsi sığmayabilir.` : ''}`;
+    const row = (h, c) => { const i = plays.push(h) - 1, t = `<span><b>${esc(h.title)}</b><small>${esc(h.artist || '')}</small><em>${esc(h.f.name)}</em></span>`; return `<div class="mdr">${c == null ? `<div>${t}</div>` : `<label><input type="checkbox" data-i="${i}"${c ? ' checked' : ''}>${t}</label>`}<button data-p="${i}" aria-label="Dosyayı dinle">▶</button></div>`; };
+    const part = (t, note, l, c, open) => l.length ? `<details${open ? ' open' : ''}><summary>${t} <b>${l.length}</b></summary>${note ? `<p class="small">${note}</p>` : ''}${l.map(h => row(h, c)).join('')}</details>` : '';
+    $('krScanL').innerHTML = part('Emin olamadıklarım', 'Bu dosya listendeki bu şarkıysa işaretle. İşaretlemezsen kendi adıyla ayrı şarkı olarak eklenir.', r.ask, false, true) + part('Listendeki şarkılar', 'Yanlış eşleşenin işaretini kaldır, kendi adıyla ayrı şarkı olarak eklenir.', r.sure, true) + part('Listende olmayan şarkılar', '', own, null);
+    $('krScan').hidden = false; $('krScanX').hidden = false; $('krScanOk').hidden = !n; $('krScanOk').textContent = `Hepsini ekle (${n})`; $('krScan').scrollIntoView({ block: 'nearest' });
   };
-  $('krScanL').onchange = e => { const i = e.target.dataset.i; if (i == null) return; if (e.target.checked) for (const x of $('krScanL').querySelectorAll('input:checked')) if (x !== e.target && hits[+x.dataset.i].k === hits[+i].k) x.checked = false; scanN(); };
-  $('krScanL').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const same = b === pvB; pvStop(); if (same) return; pause(); pv = new Audio(URL.createObjectURL(hits[+b.dataset.p].f)); pvB = b; b.textContent = '❚❚'; pv.onended = pvStop; pv.play().catch(() => { pvStop(); toast('Bu dosya tarayıcıda çalmıyor'); }); };
-  $('krScanX').onclick = scanOff; $('krScanOk').onclick = async () => { const to = new Map([...$('krScanL').querySelectorAll('input:checked')].map(x => [hits[+x.dataset.i].f, hits[+x.dataset.i].k])); $('krScanOk').disabled = true; $('krScanOk').textContent = 'Ekleniyor…'; pvStop(); await add([...to.keys()], null, to); scanOff(); };
+  $('krScanL').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const same = b === pvB; pvStop(); if (same) return; pause(); pv = new Audio(URL.createObjectURL(plays[+b.dataset.p].f)); pvB = b; b.textContent = '❚❚'; pv.onended = pvStop; pv.play().catch(() => { pvStop(); toast('Bu dosya tarayıcıda çalmıyor'); }); };
+  $('krScanX').onclick = () => { if (!adding) scanOff(); };
+  $('krScanOk').onclick = async () => {
+    if (adding) { adding = 2; return; } if (!R) return; pvStop(); const r = R, on = new Set([...$('krScanL').querySelectorAll('input:checked')].map(x => plays[+x.dataset.i])), l = [];
+    for (const h of [...r.sure, ...r.ask]) if (on.has(h)) l.push({ f: h.f, k: h.k }); for (const h of [...r.sure, ...r.ask]) if (!on.has(h)) { const x = freeName(h.f, r.names.get(h.f), r.used); r.usedK.add(x.k); l.push({ f: h.f, ...x }); } l.push(...r.own);
+    adding = 1; $('krScanL').innerHTML = ''; $('krScanX').hidden = true; $('krScanOk').textContent = 'Durdur'; const done = [], miss = []; let full = false, bad = 0, ok = 0;
+    for (const [i, h] of l.entries()) {
+      if (adding > 1) break; $('krScanT').textContent = `Ekleniyor… ${i + 1} / ${l.length}. Bu sayfayı kapatma.`; const m = isMid(h.f); let p = null; if (m) try { p = parseMidi(await h.f.arrayBuffer()); if (!p.notes.length) throw 0; } catch { miss.push(h.f.name); continue; }
+      try { await songFiles.put(m ? mk(h.k) : h.k, h.f); bad = 0; ok++; } catch (x) { if (x?.name === 'QuotaExceededError') { full = true; break; } miss.push(h.f.name); if (++bad > 4) break; continue; }
+      const e = K[h.k] ||= {}; if (h.title && !e.title) { e.title = h.title; e.artist = h.artist || ''; } e.src = has(h.k, 'mp3') ? 'mp3' : 'mid'; if (!done.includes(h.k)) done.push(h.k); if (p?.lyrics.length && !linesOf(h.k).length) setTimed(h.k, p.lyrics.map(y => [y.t, y.text]), 'mid'); if (i % 25 === 24) store();
+    }
+    store(); const left = l.length - ok - miss.length, cut = adding > 1; adding = 0; scanOff(); $('krSearch').value = ''; if (done.length) { picked(done[0]); await choose(done[0]); lyricsFor(done); dispatchEvent(new Event('elpedali-files')); $('krListBox').open = true; list(); toast(`${done.length} şarkı eklendi`); } else list();
+    say([full ? `Tarayıcının ayırdığı yer doldu: ${done.length} şarkı eklendi, ${left} dosya kaldı.` : (cut || bad > 4) && left > 0 ? `${done.length} şarkı eklendi, ${left} dosya kaldı. Aynı klasörü yeniden seçersen kaldığı yerden sürer.` : '', miss.length ? `Okunamayan ${miss.length} dosya: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}. Dosyalar iCloud'daysa önce bilgisayara indir.` : ''].filter(Boolean).join(' '));
+  };
   // ---------- controls ----------
   $('krSrc').onclick = e => { const s = e.target.dataset.src; if (!s || !sel) return; if (s !== 'yt' && !has(sel, s)) { pick(true); return; } if (s === src) return; src = s; if (has(sel, s)) { ent().src = s; store(); } open1(); if (s === 'yt' && !has(sel, s)) $('krYtIn').focus(); };
   $('krYtSave').onclick = () => { const id = ytId($('krYtIn').value); if (!sel || !id) { toast('Geçerli bir YouTube linki yapıştır'); return; } const e = ent(); if (id !== ytIds(sel)[0]) { delete e.ty; delete e.offy; delete e.kv; } e.yt = id; e.src = 'yt'; store(); $('krYtIn').value = ''; open1(); toast('Link kaydedildi'); }; $('krYtIn').onkeydown = e => { if (e.key === 'Enter') $('krYtSave').click(); };
@@ -331,7 +353,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, picked, ids, o
   $('krFrom').onclick = () => { if (pickI >= 0 && pickI < lines.length && has(sel, src)) startSync(pickI); };
   $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; $('krListBox').open = false; picked(b.dataset.k); choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
   let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); return; } const k = S.songKey; if (k && k !== sel && all().has(k)) choose(k); else { calc(); head(); list(); } }
-  new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); songFiles.init().then(() => { on = false; vis(); }); addEventListener('resize', () => { if (stage) { shown = -2; paint(); } });
+  new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); Promise.all([songFiles.init(), songWords.all().then(a => { for (const [k, w] of a) if (K[k]?.net && K[k].text == null) Object.assign(K[k], w); }).catch(() => {})]).then(() => { on = false; vis(); }); addEventListener('resize', () => { if (stage) { shown = -2; paint(); } });
   addEventListener('elpedali-panic', pause); for (const n of ['elpedali-lib', 'elpedali-lists']) addEventListener(n, () => { if (on) list(); });
   addEventListener('keydown', e => {
     if (S.tab !== 'kara' || e.target.matches?.('textarea,input:not([type=range]):not([type=checkbox]),select')) return;
