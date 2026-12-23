@@ -78,7 +78,7 @@ export function initHowto({ $ }) {
   <li>Hareketi yarım saniye sabit tut. Yanlış tetiklenen olursa ✋ atamalardan değiştir (çakışma uyarısı yardım eder).</li>
   <li>Performans modu hareket atamalarını bu sekmeler için yeniden yazar; "Her sekmede" atamalara dokunmaz.</li></ul>`;
   body.insertAdjacentHTML('beforeend', `<h3>7 · Performans modu (iki el)</h3>${perf}`);
-  const pd = document.createElement('dialog'); pd.className = 'how'; pd.innerHTML = `<div class="howh"><h2>🎛 Performans modu nasıl kullanılır?</h2><button class="round" id="perfClose" aria-label="Kapat">✕</button></div><div>${perf}</div>`; document.body.appendChild(pd);
+  const pd = document.createElement('dialog'); pd.className = 'how'; pd.innerHTML = `<div class="howh"><h2>🎛 Performans modu nasıl kullanılır?</h2><button class="xbtn" id="perfClose" aria-label="Kapat">✕</button></div><div>${perf}</div>`; document.body.appendChild(pd);
   pd.querySelector('#perfClose').onclick = () => { pd.close?.(); pd.removeAttribute('open'); };
   document.addEventListener('click', e => { if (e.target.closest('.perfHow')) { try { pd.showModal(); } catch { pd.setAttribute('open', ''); } } });
   const open = () => { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } };

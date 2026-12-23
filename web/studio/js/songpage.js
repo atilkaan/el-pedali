@@ -85,20 +85,21 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     $('chSong').value = S.chart.id; listFill();
   }
   // all songs (or the active list) with a star each
+  function songRows(q, none) {
+    q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
+    $('chCount').textContent = `(${items.length})`;
+    return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, none);
+  }
   function listFill() {
-    const q = fold($('chSearch').value), n = sets.numbered(), top = $('chList').scrollTop, items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]);
-    if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
-    $('chList').innerHTML = items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => `<div class="slr${s === song ? ' cur' : ''}"><button data-id="${s.id}"><b>${n ? i + '. ' : ''}${esc(s.title)}</b><small>${esc(artistOf(s))}</small></button>${star(fold(s.title), esc, s.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.');
-    $('chList').scrollTop = top;
+    const top = $('chList').scrollTop; $('chList').innerHTML = songRows($('chSearch').value, 'Şarkı yok. Aşağıdaki "Şarkı ekle" bölümünden ekle ya da dosyadan içe aktar.'); $('chList').scrollTop = top;
   }
   // scrolls only inside the list box, never the page
   function listSee() { const c = $('chList').querySelector('.cur'), b = $('chList'); if (!c) return; const y = c.offsetTop - b.offsetTop; if (y < b.scrollTop || y + c.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = y - b.clientHeight / 2 + c.offsetHeight / 2; }
-  function listPanel(on) { S.chart.list = on; $('chListBox').hidden = !on; $('chPnl').setAttribute('aria-expanded', on); if (on) listSee(); }
-  $('chPnl').onclick = () => { listPanel($('chListBox').hidden); save(); };
+  const listPanel = on => { $('chListBox').open = on; };
+  $('chListBox').ontoggle = () => { if ($('chListBox').open) listSee(); };
   $('chSearch').oninput = () => { listFill(); $('chList').scrollTop = 0; };
-  $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (b && b.dataset.id !== song?.id) open(b.dataset.id); };
+  $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; if (b.dataset.id !== song?.id) open(b.dataset.id); listPanel(false); };
   new MutationObserver(() => { if ($('t-chart').classList.contains('sel')) listSee(); }).observe($('t-chart'), { attributes: true, attributeFilter: ['class'] });
-  listPanel(S.chart.list !== false);
   function addSong(title, artist, text, keyIn) {
     if (/<pre[\s>]/i.test(text)) { const d = new DOMParser().parseFromString(text, 'text/html'); text = (d.querySelector('pre.chords,pre') || d.body).innerText || d.body.textContent; }
     const { seq } = parseChart(text); if (!seq.length) { toast('Akor bulunamadı'); return null; }
@@ -379,14 +380,11 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   $('stCapo').innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i}</option>`).join('');
   $('stCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
-  function stListFill() {
-    const q = $('stSearch').value.trim().toLocaleLowerCase('tr'), n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((x, i) => ({ ...x, no: i + 1 })).filter(x => !q || (x.title + ' ' + (x.artist || '')).toLocaleLowerCase('tr').includes(q));
-    $('stItems').innerHTML = items.map(x => `<div class="slr${song && x.id === song.id ? ' cur' : ''}"><button data-id="${x.id}"><b>${n ? x.no + '. ' : ''}${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>${star(fold(x.title), esc, x.title)}</div>`).join('') || sets.emptyHtml(lib.length, q, esc, 'Şarkı yok. Yukarıdan şarkı dosyanı içe aktar.');
-  }
+  function stListFill() { const top = $('stItems').scrollTop; $('stItems').innerHTML = songRows($('stSearch').value, 'Şarkı yok. Aşağıdan şarkı dosyanı içe aktar.'); $('stItems').scrollTop = top; }
   $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
   $('stImp').onclick = () => $('chImpFile').click();
   $('stListX').onclick = () => { $('stList').hidden = true; };
-  $('stSearch').oninput = stListFill;
+  $('stSearch').oninput = () => { stListFill(); $('stItems').scrollTop = 0; };
   $('stItems').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; $('stChordPanel').hidden = true; stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(curSymNow(), true); } };
   $('stKey').onchange = e => { setShift(+e.target.value); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   $('stDown').onclick = () => stShift(-1); $('stUp').onclick = () => stShift(1);

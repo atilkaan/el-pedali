@@ -262,7 +262,6 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 @media (max-width:700px){
 #liveStage .stbar{gap:6px;padding:6px 8px;justify-content:flex-start;align-items:center}
 #liveStage .stbar button,#liveStage .stbar select{min-height:40px!important;height:40px;font-size:14px;padding:0 10px}
-#liveStage #stClose{min-width:40px;padding:0}
 .sttitle{flex:1 1 0;align-items:flex-start;padding:0 4px}
 .sttitle b{font-size:clamp(22px,7vw,30px);text-shadow:0 0 8px #ffd23f,0 0 20px #ffd23f99}
 .sttitle small{font-size:13px}
@@ -278,7 +277,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #liveStage #chFollow{font-size:14px;min-height:40px}
 }
 @media (max-width:700px){
-#stClose{order:0}.sttitle{order:1;flex:1 1 calc(100% - 56px)}
+#stClose{order:1}.sttitle{order:1;flex:1 1 calc(100% - 56px)}
 #stChordBtn{order:2}.stcapo{order:3;font-size:0!important}.stcapo select{font-size:16px!important}
 #stMinus{order:4}#stPlus{order:5}#stSong{order:6;flex:1 1 80px;min-width:0}
 .sttr{order:7;flex:1 1 150px}#stRew{order:8}#stPlay{order:9}
@@ -294,11 +293,9 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 
 #stList{position:fixed;inset:0;background:#0a0a0a;z-index:90;display:flex;flex-direction:column}
 #stList[hidden]{display:none}
-.slh{display:flex;gap:8px;padding:10px;border-bottom:1px solid #222}.slh input{flex:1;min-height:48px;font-size:18px;background:#141414;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px}.slh button{min-height:48px;min-width:48px}
-#stItems{flex:1;overflow:auto;padding:6px 10px 30px;-webkit-overflow-scrolling:touch}
-#stItems button[data-id]{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;min-height:54px;margin:5px 0;padding:6px 14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;color:#fff}
-#stItems button[data-id] b{font-size:19px;font-weight:700}#stItems button small{color:#9ab;font-size:13px}
-#stItems .cur button[data-id]{border-color:#ffd23f;background:#1d1500}#stItems .cur button[data-id] b{color:#ffd23f}
+.slh{display:flex;align-items:center;justify-content:space-between;padding:14px 10px 0 14px}.slh h2{margin:0;font-size:24px;color:#ffd23f}
+#stSearch{width:auto;margin:10px 10px 0;min-height:44px}#stList .slimp{padding:0 10px 14px}
+#stItems{flex:1;overflow:auto;margin:10px;-webkit-overflow-scrolling:touch}
 
 #bkBox h4{margin:12px 0 4px;color:#ffb27a}
 .bkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;margin:6px 0;background:#181513;border:1px solid #3a322a;border-radius:10px}.bkrow b{flex:1 1 100%}
@@ -394,16 +391,24 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 .setr button{flex:none;width:44px;min-height:44px;padding:0}.setr button:disabled{opacity:.25}
 /* the player is kept at YouTube's minimum size (200x200), below the controls */
 .orinfo{flex:1 1 100%}.orfoot{flex-basis:100%;display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.orfoot .orlink{flex:1;flex-direction:column}.orfoot .orlink input{flex:none;width:100%}
-.star,.star.on,.star[aria-pressed=true]{background:none!important;border:0!important}#stItems button[data-id]{justify-content:center}
+.star,.star.on,.star[aria-pressed=true]{background:none!important;border:0!important}
 .orhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.orhead img{flex:none;width:96px;height:96px;border-radius:18px}.orhead>div{min-width:0}
 /* panel toggles (sidebar-style icon) and the song list of the chord page */
 .pnl{flex:none;width:48px;min-height:48px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--dim)}.pnl[aria-expanded=true]{color:var(--pedal)}.orhead .pnl{margin-left:auto;align-self:flex-start}
-.orfoot[hidden],#chListBox[hidden]{display:none}
-#chListBox{margin-bottom:14px}#chList{height:min(44vh,400px);overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
-#chList .slr{border-bottom:1px solid var(--line)}#chList button[data-id]{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 6px 6px 12px;background:none;border:0;border-radius:0;text-align:left;font-size:16px}
-#chList b{flex:1;font-weight:600}#chList small{color:var(--dim);font-size:13px;text-align:right}#chList .cur{background:#33291a}#chList .cur b{color:#ffd23f}#chList p{padding:0 12px}
+.orfoot[hidden]{display:none}
+#chList{height:min(44vh,400px);margin-top:8px}
+.songs{overflow:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+.songs .slr{border-bottom:1px solid var(--line)}.songs button[data-id]{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 6px 6px 12px;background:none;border:0;border-radius:0;text-align:left;font-size:16px}
+.songs b{flex:1;font-weight:600}.songs small{color:var(--dim);font-size:13px;text-align:right}.songs .cur{background:#33291a}.songs .cur b{color:#ffd23f}.songs p{padding:0 12px}
 .star{font-weight:400;font-family:system-ui,'Segoe UI Symbol',sans-serif}
 /* own audio file of a song */
 .pnl[hidden]{display:none}.orfile{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}.orfile button{min-height:44px}
 body.orplay [data-go=orig]:not(.sel)::after{content:' ♪ çalıyor';color:var(--ok);font-size:13px}
 .noset{padding:18px 14px;text-align:center}.noset p{margin:0 0 12px;font-size:16px}.noset button{min-height:48px;background:var(--pedal);color:#160a02;font-weight:700}
+/* every close button: same look, top right */
+.xbtn,#liveStage .stbar .xbtn{flex:none;width:52px;min-width:52px;height:52px!important;min-height:52px!important;padding:0;display:grid;place-items:center;font-size:24px!important;line-height:1;color:#fff;background:#2b2623;border:1px solid #fff5;border-radius:14px}
+#stChordPanel .cdh{align-items:center}#stChordPanel .cdh .xbtn{width:44px;min-width:44px;height:44px!important;min-height:44px!important;font-size:20px!important}
+.seth{padding-top:14px}.rech h3{margin:0}.rech{background:none;margin-bottom:10px}#liveStage .stbar{padding-top:14px}
+@media (min-width:701px){#liveStage .stbar{position:relative;padding-right:72px;min-height:74px}#liveStage .stbar #stClose{position:absolute;top:14px;right:10px}}
+@media (max-width:700px){.sttitle{flex:1 1 calc(100% - 70px)}#liveStage .stbar{padding-top:14px}}
+#chCount{margin-left:6px;color:var(--dim)}

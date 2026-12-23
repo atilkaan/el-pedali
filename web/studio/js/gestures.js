@@ -44,7 +44,7 @@ export function initGestures({ S, save, $, toast, onChange }) {
   function render() {
     const a = act(cur), g = get(cur), c = conflicts(cur), sh = shadows(cur);
     const owner = x => { const o = ACTIONS.find(b => b.scope === a.scope && b.id !== a.id && get(b.id) === x); return o ? o.label : ''; };
-    dlg.innerHTML = `<div class="howh"><h2>${a.label}</h2><button class="round" id="gClose" aria-label="Kapat">✕</button></div>
+    dlg.innerHTML = `<div class="howh"><h2>${a.label}</h2><button class="xbtn" id="gClose" aria-label="Kapat">✕</button></div>
       <p class="small">${SCOPES[a.scope]} hangi el hareketi bunu yapsın? Hareketi yarım saniye sabit tut.</p>
       ${c.length ? `<div class="gw">⚠ Çakışma: <b>${GL[g]}</b> hareketi şu işleve de atanmış: ${c.map(x => x.label).join(', ')}. Alternatif bir hareket seç (ya da öbür işlevi değiştir). Bu uyarı çakışma bitene kadar kalkmaz.</div>` : ''}
       ${!c.length && sh.length ? `<div class="gi">ℹ Bu sekmede ${GL[g]}, "${sh.map(x => x.label).join(', ')}" yerine bunu yapar.</div>` : ''}
