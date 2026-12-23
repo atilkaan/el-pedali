@@ -47,8 +47,8 @@
 
   <section class="panel">
     <nav class="tabs" id="tabs">
-      <button data-t="pedals">Pedallar</button><button data-t="looper">Looper</button><button data-t="pad">Pad</button><button data-t="solo">Solo</button><button data-t="chart">Şarkı</button><button data-t="drums">Davul</button><button data-t="tuner">Akort</button><button data-t="hands">Eller</button><button data-t="io">Ses · MIDI</button>
-      <button id="btnArr" aria-pressed="false" title="Bu ekrandaki grupların sırasını değiştir"><b>⇅</b><span>Düzenle</span></button>
+      <button data-t="pedals">Efekt</button><button data-t="chart">Şarkı</button><button data-t="solo">Çal</button><button data-t="hands">Ayarlar</button>
+      <button id="btnArr" aria-pressed="false" aria-label="Düzenle" title="Bu ekrandaki grupların sırasını değiştir"><b>⇅</b><span>Düzenle</span></button>
     </nav>
     <div id="arrBox" hidden><p>Başlıktan tut, sürükle.</p><button id="arrReset">İlk sıraya dön</button></div>
 
@@ -64,11 +64,12 @@
 
     <div class="tab" id="t-chart">
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
+      <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chNum"></span></small><b id="chNow"></b><em id="chNowL"></em></span></summary>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
-      <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chNum"></span></small><b id="chNow"></b><em id="chNowL"></em></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
+      <input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div>
       <details id="chAddBox">
-        <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
+        <summary>＋ Şarkı ekle, sil, yükle</summary>
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
         <div class="row"><button class="big2" id="chFetch">Akorları ve sözleri çek</button><button id="chDel" class="warn">Seçili şarkıyı sil</button></div>
         <p class="small" id="chFetchMsg" role="status"></p>
@@ -85,53 +86,18 @@
         <div class="row iorow"><button id="chImport" class="io in"><b>⬇ İçe aktar</b><small>dosyadan şarkı ve liste yükle</small></button><button id="chExport" class="io out"><b>⬆ Dışa aktar</b><small>şarkıları ve listeleri dosyaya kaydet</small></button><input type="file" id="chImpFile" accept=".json,application/json" hidden></div>
         <p class="small" id="chImpMsg" role="status"></p>
       </details>
-        <div class="row chbar">
-          <span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><b id="chKeyNow" class="chkey">—</b><button id="chPlus" aria-label="Yarım ses yukarı">+</button>
-          <select id="chKeySel" aria-label="Ton seç"></select>
-          <label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
-          <label>Yazım <select id="chFlat"><option value="auto">Otomatik</option><option value="#">♯ diyez</option><option value="b">♭ bemol</option></select></label>
-        </div>
-        <p class="small"><span id="chOrig"></span> <span id="chShape"></span></p>
-        <div class="row">
-          <button class="big2" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar">⏮</button><button id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster (sahne için)">🎭 Sahne ekranı</button>
-          <label>BPM <input type="number" id="chBpm" min="50" max="220"></label>
-          <label>Davul <select id="chPat"></select></label>
-        </div>
-        <div class="row">
-          <label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label>
-          <label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label>
-        </div>
-        <div class="row">
-          <label>Akor hizası (snap) <select id="chSnap"><option value="0">Serbest</option><option value="0.5">½ vuruş</option><option value="1">1 vuruş</option><option value="2">½ ölçü</option><option value="4">1 ölçü</option></select></label>
-        </div>
-        <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
-        <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
-        <label>Girişte boş metronom: <input type="number" id="chCount" min="0" max="8" style="width:60px"> ölçü (0 = yok)</label>
-        <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo sekmesine gönder (ton değişince güncellenir)</label>
-        <div class="chords" id="chStrip"></div>
-        <div class="varrow" id="chVar"></div>
-          <details class="chp" open><summary>🎹 Akorları kendi çalsın (Başlat'a basınca)</summary>
-          <label class="check"><input type="checkbox" id="chComp"> Akor eşlikçisi açık</label>
-          <div class="row">
-            <label>Ses <select id="chCSound"></select></label><button id="chCUp" title="Kendi sesini yükle (pad, org…)">➕ Kendi sesim</button>
-            <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option><option value="folk">Folk (D-DU-UDU)</option><option value="rock">Rock 8'likler</option><option value="pop">Pop (D--U-UD-)</option><option value="reggae">Reggae (ters vuruş)</option><option value="arp">Arpej</option><option value="custom">Özel desen…</option></select></label>
-            <label id="chRhyRow" hidden>Desen <input id="chRhy" maxlength="32" style="width:150px" placeholder="D-DU-UDU"> <small>8'lik adımlar: D aşağı, U yukarı, B bas, 1-5 tek nota, - boş</small></label>
-            <label>Seviye <input type="range" id="chCLevel" min="0" max="1" step="0.05"></label>
-          </div>
-          <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>
-          <label class="check"><input type="checkbox" id="chCFx"> Efekt zincirinden geçir</label>
-        </details>
-
-        <details class="chp"><summary>✋ Notaları elle çal (kamera)</summary>
-          <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo ekranındaki gam</option></select></label>
-          <button data-go="solo">Ses, çalma tarzı, oktav ve ♯♭ ayarları → Solo</button>
-        </details>
-        <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
+      </details>
+        <div class="keyrow"><div class="kt"><span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><select id="chKeySel" aria-label="Ton seç"></select><button id="chPlus" aria-label="Yarım ses yukarı">+</button></div><label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label></div>
+        <div class="playrow"><button class="big2" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar">⏮</button><button class="big2" id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster">🎭 Sahne ekranı</button></div>
+        <p class="small" id="chShape"></p>
         <div class="edbar" id="chEdBar" hidden>
           <div class="row"><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
           <p class="small" id="chEdHelp"></p>
         </div>
-        <button id="tcToggle" class="btn" style="margin:4px 0">🎸 Akor şeklini göster</button>
+        <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
+        <div class="chords" id="chStrip"></div>
+        <div class="varrow" id="chVar"></div>
+        <div class="row two"><button id="tcToggle">🎸 Akor şeklini göster</button><button id="chEdit">✏️ Akorları düzenle</button></div>
         <div id="tcCard" hidden>
           <div id="tcSvg"></div>
           <div class="tcr">
@@ -140,11 +106,35 @@
             <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
           </div>
         </div>
-        <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
-        <p class="small" id="chInfo"></p>
+        <details id="chSet"><summary>⚙ Şarkı ayarları <small>tempo, davul, eşlik, görünüm</small></summary>
+          <h4>Tempo ve davul</h4>
+          <div class="row"><label>BPM <input type="number" id="chBpm" min="50" max="220"></label><label>Davul ritmi <select id="chPat"></select></label></div>
+          <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
+          <label>Girişte boş metronom: <input type="number" id="chCount" min="0" max="8" style="width:60px"> ölçü (0 = yok)</label>
+          <h4>Akor eşliği</h4>
+          <label class="check"><input type="checkbox" id="chComp"> Akorları kendi çalsın</label>
+          <div class="row">
+            <label>Ses <select id="chCSound"></select></label><button id="chCUp" title="Kendi sesini yükle (pad, org…)">➕ Kendi sesim</button>
+            <label>Tarz <select id="chCStyle"><option value="pad">Pad (akor uzun tutulur)</option><option value="bar">Ölçü başı vur</option><option value="beat">Her vuruşta</option><option value="folk">Folk (D-DU-UDU)</option><option value="rock">Rock 8'likler</option><option value="pop">Pop (D--U-UD-)</option><option value="reggae">Reggae (ters vuruş)</option><option value="arp">Arpej</option><option value="custom">Özel desen…</option></select></label>
+            <label id="chRhyRow" hidden>Desen <input id="chRhy" maxlength="32" style="width:150px" placeholder="D-DU-UDU"> <small>8'lik adımlar: D aşağı, U yukarı, B bas, 1-5 tek nota, - boş</small></label>
+            <label>Seviye <input type="range" id="chCLevel" min="0" max="1" step="0.05"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>
+          <label class="check"><input type="checkbox" id="chCFx"> Efekt zincirinden geçir</label>
+          <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
+          <h4>Sayfa görünümü</h4>
+          <div class="row"><label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label><label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label></div>
+          <div class="row"><label>Akor hizası <select id="chSnap"><option value="0">Serbest</option><option value="0.5">½ vuruş</option><option value="1">1 vuruş</option><option value="2">½ ölçü</option><option value="4">1 ölçü</option></select></label><label>Yazım <select id="chFlat"><option value="auto">Otomatik</option><option value="#">♯ diyez</option><option value="b">♭ bemol</option></select></label></div>
+          <p class="small"><span id="chOrig"></span> · <span id="chInfo"></span></p>
+          <h4>✋ Elle çalma</h4>
+          <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo ekranındaki gam</option></select></label>
+          <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo ekranına gönder (ton değişince güncellenir)</label>
+          <button data-go="solo">Ses, çalma tarzı, oktav ve ♯♭ ayarları → Solo</button>
+        </details>
     </div>
 
     <div class="tab" id="t-solo">
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
       <input type="text" id="soProg" placeholder="Akorlar: Am F C G" aria-label="Akor dizisi (boşlukla ayır)">
       <div class="chords" id="soChords"></div>
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
@@ -185,11 +175,12 @@
         <label>Nota uzunluğu <input type="range" id="soArpGate" min="0.1" max="1" step="0.01"></label>
         <label>Swing <input type="range" id="soArpSwing" min="0" max="1" step="0.01"></label>
         <label>Arp sesi <input type="range" id="soArpLevel" min="0" max="1.5" step="0.01"></label>
-        <label class="check"><input type="checkbox" id="soArpBg"> Başka sekmedeyken de çalsın</label>
+        <label class="check"><input type="checkbox" id="soArpBg"> Başka ekrandayken de çalsın</label>
       </details>
     </div>
 
     <div class="tab" id="t-pad">
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad" class="sel">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
       <div class="padgrid" id="padGrid"></div>
       <h3 id="padSel">Pad 1</h3>
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
@@ -207,6 +198,7 @@
     </div>
 
     <div class="tab" id="t-looper">
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper" class="sel">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
@@ -266,6 +258,7 @@
       <div id="orList" class="songs"></div>
     </div>
     <div class="tab" id="t-drums">
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums" class="sel">🥁 Davul</button></div>
       <div class="row">
         <button class="big2" id="drPlay">▶ Davul</button>
         <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
@@ -280,6 +273,7 @@
     </div>
 
     <div class="tab" id="t-tuner">
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">✋ Eller</button><button data-go="tuner" class="sel">🎵 Akort</button><button data-go="io">🔌 Ses · MIDI</button></div>
       <div class="tuner">
         <div class="note" id="tnNote">—</div>
         <div class="needle"><i id="tnNeedle"></i><b></b></div>
@@ -290,6 +284,7 @@
     </div>
 
     <div class="tab" id="t-hands">
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands" class="sel">✋ Eller</button><button data-go="tuner">🎵 Akort</button><button data-go="io">🔌 Ses · MIDI</button></div>
       <div class="row">
         <label>Hareket komutları (footswitch) eli
           <select id="gHand"><option value="L">Sol el</option><option value="R">Sağ el</option><option value="off">Kapalı</option></select></label>
@@ -308,6 +303,7 @@
     </div>
 
     <div class="tab" id="t-io">
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">✋ Eller</button><button data-go="tuner">🎵 Akort</button><button data-go="io" class="sel">🔌 Ses · MIDI</button></div>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>

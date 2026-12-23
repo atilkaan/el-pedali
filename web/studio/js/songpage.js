@@ -1,4 +1,4 @@
-// Şarkı sekmesi: akor sayfası (yapıştır / içe aktar), transpoze, kapo, tempoya bağlı otomatik kaydırma,
+// Akorlar ekranı: akor sayfası (yapıştır / içe aktar), transpoze, kapo, tempoya bağlı otomatik kaydırma,
 // Solo + davul kurulumu. Şarkılar yalnızca bu tarayıcıda (localStorage) saklanır.
 import { parseChart, detectKey, transposeSym, preferFlats, isMinor, layoutChords, uniqueSeq, pcOf, splitChord, isChord } from './chart.js';
 import { parseChord, SOUND_NAMES } from './solo.js';
@@ -108,7 +108,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   }
   function open(id) {
     song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); if (song && ready) onOpen?.(fold(song.title)); renderLib(); listSee();
-    $('t-chart').classList.toggle('nosong', !song); if (!song) { if ($('chSet')) $('chListBox').open = $('chAddBox').open = true; return; }
+    $('t-chart').classList.toggle('nosong', !song); if (!song) { $('chListBox').open = $('chAddBox').open = true; return; }
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();
   }
@@ -156,9 +156,9 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   }
   function renderControls() {
     const sk = transposeSym(song.key, song.shift, flatsOn());
-    $('chKeyNow').textContent = sk; $('chOrig').textContent = `Orijinal ton: ${song.key}`;
+    $('chOrig').textContent = `Orijinal ton: ${song.key}`;
     const minor = isMinor(song.key), fl = flatsOn();
-    $('chKeySel').innerHTML = Array.from({ length: 12 }, (_, i) => { const n = transposeSym(song.key, i, fl); return `<option value="${i}">${n}${i === 0 ? ($('chSet') ? ' (orj.)' : ' (orijinal)') : ''}</option>`; }).join('');
+    $('chKeySel').innerHTML = Array.from({ length: 12 }, (_, i) => { const n = transposeSym(song.key, i, fl); return `<option value="${i}">${n}${i === 0 ? ' (orj.)' : ''}</option>`; }).join('');
     $('chKeySel').value = ((song.shift % 12) + 12) % 12; $('chCapo').value = song.capo; $('chFlat').value = song.flats;
     $('chBpm').value = song.bpm; $('chPat').value = song.pattern; $('chBars').value = S.chart.bpl; $('chBarsV').textContent = S.chart.bpl; $('chSize').value = S.chart.size;
     $('chDr').checked = S.chart.drums; $('chSolo').checked = S.chart.solo;

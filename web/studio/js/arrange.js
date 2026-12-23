@@ -3,8 +3,8 @@
 const TABS = {
   pedals: { p: [['presets', '#presets'], ['add', '#btnBypass'], ['chain', '#chain']],
     g: [['presets', 'Presetler', ['presets']], ['chain', 'Pedal zinciri', ['add', 'chain']]] },
-  chart: { p: [['list', '#chListBox'], ['add', '#chAddBox'], ['key', '.chbar', 1], ['play', '#chPlay', 1], ['view', '#chBars', 1], ['opts', '#chDr', 1], ['strip', '#chStrip', 1], ['comp', '#chComp', 1], ['notes', '#chNotes', 1], ['edit', '#chEdit', 1], ['shape', '#tcToggle', 1], ['sheet', '.chwrap', 1]],
-    g: [['song', 'Şarkı', ['list', 'add']], ['key', 'Ton ve kapo', ['key']], ['play', 'Çalma', ['play', 'opts']], ['sheet', 'Akorlar ve sözler', ['edit', 'sheet', 'view']], ['chords', 'Akor düğmeleri ve şekiller', ['strip', 'shape']], ['comp', 'Eşlik', ['comp']], ['hand', '✋ Elle çalma', ['notes']]] },
+  chart: { p: [['list', '#chListBox'], ['key', '.keyrow', 1], ['sheet', '#chEdBar', 1], ['strip', '#chStrip', 1], ['set', '#chSet', 1]],
+    g: [['song', 'Şarkı', ['list', 'key']], ['sheet', 'Akorlar ve sözler', ['sheet']], ['chords', 'Akor düğmeleri ve şekiller', ['strip']], ['set', 'Ayarlar', ['set']]] },
   orig: { p: [['player', '#orCard'], ['list', '#orSearch']], g: [['player', 'Çalar', ['player']], ['list', 'Şarkılar', ['list']]] },
   kara: { p: [['player', '#krCard'], ['words', '#krWords'], ['list', '#krListBox']], g: [['player', 'Karaoke', ['player']], ['list', 'Karaoke şarkıları', ['list']], ['words', 'Sözler ve zamanlama', ['words']]] },
   solo: { p: [['prog', '#soProg'], ['strip', '#soStrip'], ['sound', '#soSound'], ['perf', '#perfModeS'], ['auto', '#soPad'], ['set', '.chp:has(#soKey)'], ['arp', '#soArp']],
@@ -16,12 +16,9 @@ const TABS = {
   hands: { p: [['hand', '#gHand'], ['map', '[data-gc=all]'], ['cal', '#btnCal'], ['live', '#live']], g: [['hand', 'El seçimi', ['hand']], ['map', 'Hareket listesi', ['map']], ['cal', 'Kalibrasyon', ['cal']], ['live', 'Canlı el bilgisi', ['live']]] },
   io: { p: [['audio', '#srcSel'], ['midi', '#midiBox'], ['bank', '#bkBox']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['adv', 'Gelişmiş', ['midi', 'bank']]] },
 };
-const UI4 = document.body.classList.contains('ui4');
-if (UI4) TABS.chart = { p: [['list', '#chListBox'], ['key', '.keyrow', 1], ['sheet', '#chEdBar', 1], ['strip', '#chStrip', 1], ['set', '#chSet', 1]],
-  g: [['song', 'Şarkı', ['list', 'key']], ['sheet', 'Akorlar ve sözler', ['sheet']], ['chords', 'Akor düğmeleri ve şekiller', ['strip']], ['set', 'Ayarlar', ['set']]] };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
 export function initArrange({ S, save, $, toast }) {
-  if (!S.layout || typeof S.layout !== 'object') S.layout = {}; delete S.order; const L = UI4 ? (S.layout4 ??= {}) : S.layout;
+  if (!S.layout || typeof S.layout !== 'object') S.layout = {}; delete S.order; if (S.layout4) { Object.assign(S.layout, S.layout4); delete S.layout4; } // order made on the trial page
   const els = {}, fixed = e => !!e.querySelector('#orCard');
   for (const [t, { p, g }] of Object.entries(TABS)) {
     const tab = $('t-' + t), piece = {}; let cur = null, i = 0; els[t] = {};
@@ -40,7 +37,7 @@ export function initArrange({ S, save, $, toast }) {
   }
   // saved order first; groups it does not know (added later) keep their default neighbour
   function order(t) {
-    const def = TABS[t].g.map(m => m[0]), out = (Array.isArray(L[t]) ? L[t] : []).filter((k, i, a) => def.includes(k) && a.indexOf(k) === i);
+    const def = TABS[t].g.map(m => m[0]), out = (Array.isArray(S.layout[t]) ? S.layout[t] : []).filter((k, i, a) => def.includes(k) && a.indexOf(k) === i);
     if (!out.length) return def;
     def.forEach((k, i) => { if (!out.includes(k)) out.splice(i ? out.indexOf(def[i - 1]) + 1 : 0, 0, k); }); return out;
   }
@@ -56,7 +53,7 @@ export function initArrange({ S, save, $, toast }) {
     if (fixed(n)) d < 0 ? n.before(m) : n.after(m); else d < 0 ? m.after(n) : m.before(n);
     if (!calm.matches) n.animate([{ transform: `translateY(${y - n.getBoundingClientRect().top}px)` }, { transform: 'none' }], 160); return true;
   }
-  const keep = () => { L[S.tab] = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].map(m => m.dataset.m); save(); ends(); };
+  const keep = () => { S.layout[S.tab] = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].map(m => m.dataset.m); save(); ends(); };
   // the small "?" of the screen sits in the title row of its first group
   const help = el('button', 'mhelp', '?'); help.setAttribute('aria-label', 'Bu ekran nasıl kullanılır?'); help.title = 'Bu ekran nasıl kullanılır?';
   const helpPlace = () => { const m = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].find(shown); if (m) { help.dataset.help = S.tab; m.firstElementChild.append(help); } };
@@ -66,7 +63,7 @@ export function initArrange({ S, save, $, toast }) {
     for (const b of panel.querySelectorAll('.modb')) b.inert = on; if (on) dispatchEvent(new Event('elpedali-arrange')); ends();
   }
   $('btnArr').onclick = () => mode(!on);
-  $('arrReset').onclick = () => { delete L[S.tab]; save(); place(S.tab); ends(); toast('İlk sıraya döndü'); };
+  $('arrReset').onclick = () => { delete S.layout[S.tab]; save(); place(S.tab); ends(); toast('İlk sıraya döndü'); };
   panel.addEventListener('click', e => { const b = e.target.closest?.('.modmv'); if (!on || !b) return; const m = b.closest('.mod'); if (swap(m, +b.dataset.d)) { keep(); m.scrollIntoView({ block: 'nearest' }); (b.disabled ? m.querySelector('.modmv:not(:disabled)') : b)?.focus({ preventScroll: true }); } });
   // ---------- drag by the title ----------
   let drag = null; // { m, grab: finger distance from the top of the group, y: finger }
