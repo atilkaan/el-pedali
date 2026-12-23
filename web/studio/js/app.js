@@ -65,7 +65,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1200); try { navigator.vibrate?.(25); } catch {} }
 
 // ---------- tabs ----------
-function showTab(t) { if (!$('t-' + t) || t === 'scene') t = 'pedals'; S.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
+function showTab(t) { if (!$('t-' + t) || t === 'scene') t = 'pedals'; S.tab = t; document.body.dataset.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); arr?.refresh(); tabSee(); }
 // keeps the selected tab button clear of the sticky "Düzenle" button
 function tabSee() { const n = $('tabs'), b = n.querySelector('.sel[data-t]'); if (b) n.scrollLeft = b.offsetLeft - (n.clientWidth - 134 - b.offsetWidth) / 2; }
@@ -307,6 +307,7 @@ renderMidiMap();
 const video = $('video'), cvs = $('overlay'), ctx = cvs.getContext('2d');
 let stream = null, lmk = null, running = false;
 const mirrored = () => S.facing === 'user';
+for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored()); // also right when no camera opens
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });

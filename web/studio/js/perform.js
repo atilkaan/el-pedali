@@ -5,7 +5,7 @@ import { PadBank } from './pads.js';
 import { initSongPage } from './songpage.js';
 import { initOriginal } from './original.js';
 import { initSets, fold } from './setlists.js';
-import { SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
+import { accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
 const SEC_NAMES = ['İntro', 'Kıta', 'Nakarat', 'Köprü', 'Solo', 'Nakarat 2', 'Outro'];
@@ -172,11 +172,12 @@ export function initPerform(ctx) {
   $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
 
   // ================= SOLO =================
-  let lastDiag = '', prog = [], notes = [], strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
+  let lastDiag = '', prog = [], notes = [], accs = [], up = false, nowN = null, strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, soloT0 = 0, lastInfo = '';
   const rebuildNotes = () => {
     prog = parseProg(S.solo.prog); S.solo.cur = Math.max(0, Math.min(S.solo.cur, prog.length - 1));
     if (!['chord', 'penta', 'scale'].includes(S.solo.set) && !SCALES[S.solo.set]) S.solo.set = 'penta';
     notes = prog.length ? noteSet(prog[S.solo.cur], S.tab === 'chart' && S.chart.notes !== 'scale' ? 'chord' : S.solo.set, S.solo.base, S.solo.oct, S.solo.key) : [];
+    accs = accidentals(notes);
   };
   function renderChords() {
     $('soChords').innerHTML = prog.map((c, i) => `<button data-c="${i}" class="${i === S.solo.cur ? 'sel' : ''}"><small>${i + 1}</small>${esc(c.name)}</button>`).join('') || '<p class="small">Geçerli akor yok. Örnek: Am F C G</p>';
@@ -270,13 +271,19 @@ export function initPerform(ctx) {
       const i = ((bars % prog.length) + prog.length) % prog.length; if (i !== S.solo.cur) selectChord(i, false);
     }
   }
-  const XA = 0.06, XB = 0.94;
+  // ♯♭ zone: above this line (camera height, 0 = top) the hand plays the notes between the lines
+  const accOn = () => S.solo.acc && accs.length > 0;
+  if (S.solo.acc == null) S.solo.acc = true; S.solo.accY = Math.max(0.25, Math.min(0.65, +S.solo.accY || 0.42));
+  const accUI = () => { for (const e of document.querySelectorAll('.accOn')) e.checked = S.solo.acc; for (const e of document.querySelectorAll('.accY')) { e.value = 1 - S.solo.accY; e.closest('label').hidden = !S.solo.acc; } };
+  document.addEventListener('input', e => { if (e.target.matches?.('.accOn')) S.solo.acc = e.target.checked; else if (e.target.matches?.('.accY')) S.solo.accY = 1 - e.target.value; else return; accUI(); save(); }); accUI();
+  let XA = 0.06, XB = 0.94, accLine = S.solo.accY; // the playable part of the camera picture; follows what the screen shows of it
   function soloLead() {
     const style = S.solo.style || 'pose'; let x = soloX, y = 0.6, tilt = 0.5, gate = false, vib = 0, sus = S.solo.sus !== 'off', slideOk = style !== 'step';
-    if (strip.on) { x = strip.x; y = strip.y; gate = true; }
-    else if (keyIdx != null) { x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
+    if (strip.on) { x = strip.x; y = strip.y; gate = true; up = y > 0.5; }
+    else if (keyIdx != null) { up = false; x = keyIdx / Math.max(1, notes.length - 1); gate = true; }
     else if (hands.seen.A) {
       x = hands.raw['A.x'] != null ? soloX * 0.5 + 0.5 * Math.max(0, Math.min(1, (hands.raw['A.x'] - XA) / (XB - XA))) : soloX; y = hands.val['A.y'] ?? 0.5; tilt = hands.val['A.tilt'] ?? 0.5;
+      const hy = 1 - (hands.raw['A.y'] ?? 0); up = hy < accLine + (up ? 0.025 : -0.025);
       gate = true; // sound while the hand is visible
       vib = Math.max(0, Math.min(1, (Math.abs(tilt - 0.5) - 0.15) / 0.35));
       const pr = hands.raw['A.pinch']; if (!thumbT && pr < 0.35) thumbT = true; else if (thumbT && pr > 0.55) thumbT = false;
@@ -286,28 +293,41 @@ export function initPerform(ctx) {
     x = Math.max(0, Math.min(1, x)); soloX = x;
     const idx = x * (notes.length - 1), lo = Math.floor(idx), hi = Math.min(notes.length - 1, lo + 1);
     const sh = 12 * (S.solo.octUp || 0), cont = notes[lo] + (notes[hi] - notes[lo]) * (idx - lo) + sh, step = notes[Math.round(idx)] + sh;
+    const acc = accOn() && up ? accs.reduce((a, b) => Math.abs(b.pos - idx) < Math.abs(a.pos - idx) ? b : a) : null, play = acc ? acc.n + sh : slideOk ? cont : step; nowN = gate ? { n: play, acc } : null;
     synth.glide = slideOk ? 0.006 + S.solo.slide * 0.14 : 0.004;
     const handArp = S.solo.arp && S.solo.arpSrc === 'hand';
     if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
     synth.decay = S.solo.decay;
-    synth.update(slideOk ? cont : step, y, vib, gate && !handArp, sus, !slideOk);
-    const txt = `${midiName(Math.round(slideOk ? cont : step))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
+    synth.update(play, y, vib, gate && !handArp, sus, !slideOk);
+    const txt = `${acc ? accName(play).join(' / ') : midiName(Math.round(play))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (S.tab === 'solo' && txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
     if (S.tab !== 'solo') return;
     drawStrip();
     const dg = `El ${hands.seen.A ? '✓' : '✗ yok'} · ${style === 'pose' ? (thumbT ? 'yumruk: kayma' : 'başparmak açık: tek tek') : style === 'glide' ? 'kayarak' : 'tek tek'}${S.solo.arp ? ' · arp ' + (arp?.running ? 'çalıyor' : 'BEKLİYOR') : ''}${eng.muted ? ' · MUTE!' : ''}`;
     if (dg !== lastDiag) { lastDiag = dg; $('soDiag').textContent = dg; }
   }
+  // the sharps / flats as black keys between y0 and y1; X maps a line position to x
+  function drawAccs(c, X, y0, y1, dpr, label) {
+    const step = Math.abs(X(1) - X(0)); let gap = Infinity; accs.forEach((a, i) => { if (i) gap = Math.min(gap, Math.abs(X(a.pos) - X(accs[i - 1].pos))); });
+    const kw = Math.max(9 * dpr, Math.min(46 * dpr, gap * 0.86, step * 0.9)), fs = Math.max(8 * dpr, Math.min(15 * dpr, kw * 0.52));
+    for (const a of accs) {
+      const x = X(a.pos), hot = nowN?.acc === a, nm = accName(a.n); c.fillStyle = hot ? '#5be37d' : '#0b0908d9'; c.strokeStyle = hot ? '#fff' : '#ffd23f99'; c.lineWidth = 1.5 * dpr;
+      c.beginPath(); c.roundRect(x - kw / 2, y0 - 10 * dpr, kw, y1 - y0 + 10 * dpr, 7 * dpr); c.fill(); c.stroke();
+      c.font = `700 ${fs}px "IBM Plex Sans",sans-serif`; nm.forEach((t, k) => label(t, x, y1 - 8 * dpr - (nm.length - 1 - k) * fs * 1.15, hot ? '#06210e' : '#ffd23f'));
+    }
+  }
   function drawStrip() {
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(sc.clientWidth * dpr), h = Math.round(sc.clientHeight * dpr); if (!w) return;
     if (sc.width !== w) sc.width = w; if (sc.height !== h) sc.height = h; const c = sc.getContext('2d');
     c.clearRect(0, 0, w, h); const ch = prog[S.solo.cur]; if (!ch) return;
+    const X = q => (notes.length > 1 ? q / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, A = accOn(), top = A ? h / 2 : 24 * dpr, ly = A ? h - 8 * dpr : 16 * dpr;
     notes.forEach((n, i) => {
-      const x = (notes.length > 1 ? i / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
-      c.fillStyle = root ? '#ff6b1a' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, 24 * dpr, (root ? 4 : 2) * dpr, h - 24 * dpr);
-      if (notes.length <= 22 || tone || root) { c.font = `600 ${(notes.length > 22 ? 9 : 11) * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, 16 * dpr); }
+      const x = X(i), tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
+      c.fillStyle = root ? '#ff6b1a' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, top, (root ? 4 : 2) * dpr, h - top - (A ? 24 * dpr : 0));
+      if (notes.length <= 22 || tone || root) { c.font = `600 ${(notes.length > 22 ? 9 : 11) * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, ly); }
     });
-    const cx = soloX * (w - 40 * dpr) + 20 * dpr; c.fillStyle = '#5be37d'; c.fillRect(cx - 2 * dpr, 0, 4 * dpr, h);
+    if (A) drawAccs(c, X, 0, h / 2 - 2 * dpr, dpr, (t, x, y, col) => { c.textAlign = 'center'; c.fillStyle = col; c.fillText(t, x, y); });
+    const cx = soloX * (w - 40 * dpr) + 20 * dpr, hi = A && up; c.fillStyle = '#5be37d'; if (!hi) c.fillRect(cx - 2 * dpr, A ? h / 2 : 0, 4 * dpr, A ? h / 2 : h);
   }
 
   // ================= gestures / keys / panic =================
@@ -371,14 +391,24 @@ export function initPerform(ctx) {
       for (const l of ['L', 'R']) if (!hands.lms.some(x => x.lab === l)) pinch[l] = false;
     }
     if ((S.tab === 'solo' || S.tab === 'chart') && notes.length) {
-      const a = XA, b = XB, ch = prog[S.solo.cur]; c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`;
+      const ch = prog[S.solo.cur], A = accOn(), [ox, oy] = P({ x: 0, y: 0 }), [ex, ey] = P({ x: 1, y: 1 }), v0 = Math.max(0, -ox / (ex - ox)), v1 = Math.min(1, (w - ox) / (ex - ox)); XA = v0 + 0.07 * (v1 - v0); XB = v1 - 0.07 * (v1 - v0);
+      const at = v => { v = XA + (XB - XA) * v; return P({ x: flip ? 1 - v : v, y: 0 })[0]; }, X = q => at(notes.length > 1 ? q / (notes.length - 1) : 0.5);
+      const ty = A ? Math.max(h * 0.2, Math.min(h * 0.75, h * S.solo.accY)) : h * 0.16, end = Math.min(h * 0.86, h - 62 * dpr); accLine = (ty - oy) / (ey - oy);
       notes.forEach((n, i) => {
-        const v = a + (b - a) * (notes.length > 1 ? i / (notes.length - 1) : 0.5), [x] = P({ x: flip ? 1 - v : v, y: 0 });
-        const tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
-        c.fillStyle = root ? '#ff6b1acc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, h * 0.16, root ? 3 * dpr : 2 * dpr, h * 0.7);
-        if (tone) label(midiName(n), x, h * 0.14, root ? '#ff6b1a' : '#fff');
+        const x = X(i), tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, S.solo.key));
+        c.fillStyle = root ? '#ff6b1acc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, ty, root ? 3 * dpr : 2 * dpr, end - ty);
+        c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`; if (tone) label(midiName(n), x, A ? end + 15 * dpr : h * 0.14, root ? '#ff6b1a' : '#fff');
       });
-      const v = a + (b - a) * soloX, [cx] = P({ x: flip ? 1 - v : v, y: 0 }); c.fillStyle = '#5be37d'; c.fillRect(cx - 2 * dpr, h * 0.16, 4 * dpr, h * 0.7);
+      if (A) {
+        drawAccs(c, X, Math.min(h * 0.12, ty - 60 * dpr), ty - 4 * dpr, dpr, label);
+        c.fillStyle = up && nowN ? '#5be37d' : '#ffd23f'; c.fillRect(0, ty - 1 * dpr, w, 2 * dpr);
+        c.font = `600 ${11 * dpr}px "IBM Plex Sans",sans-serif`; label('♯♭ elini bu çizginin üstüne kaldır', w / 2, ty + 14 * dpr, '#ffd23f');
+      }
+      const cx = at(soloX), hi = A && up; c.fillStyle = '#5be37d'; if (hi) c.fillRect(cx - 2 * dpr, ty - 6 * dpr, 4 * dpr, 12 * dpr); else c.fillRect(cx - 2 * dpr, ty, 4 * dpr, end - ty);
+      if (nowN) { // the note being played, large, beside the line
+        const t = nowN.acc ? accName(nowN.n).join(' / ') : midiName(Math.round(nowN.n)), fs = 26 * dpr; c.font = `800 ${fs}px "IBM Plex Sans",sans-serif`; const tw = c.measureText(t).width + 20 * dpr, bx = Math.max(tw / 2 + 4 * dpr, Math.min(w - tw / 2 - 4 * dpr, cx)), by = ty + (end - ty) * 0.5;
+        c.fillStyle = '#5be37d'; c.beginPath(); c.roundRect(bx - tw / 2, by - fs, tw, fs * 1.4, 10 * dpr); c.fill(); label(t, bx, by - fs * 0.05, '#06210e');
+      }
     }
   }
 

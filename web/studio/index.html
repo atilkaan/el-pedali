@@ -107,8 +107,7 @@
     <div class="tab" id="t-chart">
       <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button></div>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
-      <div class="songrow"><select id="chSong" aria-label="Şarkı seç"></select><span id="chStar"></span></div>
-      <details id="chListBox"><summary>📖 Şarkı listesi <span id="chCount"></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
+      <details id="chListBox"><summary><span class="chsum"><small>📖 Şarkı listesi <span id="chCount"></span></small><b id="chNow"></b></span></summary><input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div></details>
       <details id="chAddBox">
         <summary>＋ Şarkı ekle (link yapıştır) / sil</summary>
         <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
@@ -188,6 +187,7 @@
             <label>Çalma tarzı <select id="chStyle"><option value="pose">Başparmak açık = tek tek · yumruk = kayarak</option><option value="glide">Hep kayarak</option><option value="step">Hep tek tek</option></select></label>
             <label>Oktav <select id="chOctUp"><option value="0">Normal</option><option value="1">+1 oktav</option><option value="2">+2 oktav</option><option value="-1">−1 oktav</option></select></label>
           </div>
+          <div class="accbox"><label class="check"><input type="checkbox" class="accOn"> <span>♯♭ Elimi yukarı kaldırınca <b>diyez / bemol</b> çalsın</span></label><label>♯♭ çizgisinin yüksekliği <input type="range" class="accY" min="0.35" max="0.75" step="0.01"></label></div>
           <p class="small">Sağ el (pedal eli) x = nota, çimdik = çal. Çalan akora göre notalar kendiliğinden değişir.</p>
         </details>
         <div class="row"><button id="chEdit">✏️ Akorları düzenle</button></div>
@@ -215,6 +215,7 @@
       <canvas id="soStrip" class="strip" aria-label="Nota şeridi: parmakla ya da fareyle kaydır"></canvas>
       <div class="soinfo" id="soInfo">—</div>
       <div class="soinfo small" id="soDiag"></div>
+      <div class="accbox"><label class="check"><input type="checkbox" class="accOn"> <span>♯♭ Elimi yukarı kaldırınca <b>diyez / bemol</b> çalsın</span></label><label>♯♭ çizgisinin yüksekliği <input type="range" class="accY" min="0.35" max="0.75" step="0.01"></label></div>
       <div class="grid2">
         <label>Ses <select id="soSound"></select></label>
         <label>Gam / mod <select id="soSet"></select></label>

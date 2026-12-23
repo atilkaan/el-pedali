@@ -66,7 +66,7 @@ export function initHowto({ $ }) {
   <div class="hgrid">${[
     ['🤏', 'Çimdik / başparmak açık', [1, 1, 0, 0, 0], 'Başparmak açık: nota nota ayrı ses', { pinch: 1 }],
     ['✊', 'Yumruk', [0, 0, 0, 0, 0], 'Notalar arasında kayarak gez']].map(p => card(...p)).join('')}</div>
-  <div class="hmv"><div><big>↔</big><b>Sağa-sola</b><span>Nota seç</span></div><div><big>↕</big><b>Yukarı-aşağı</b><span>Parlaklık</span></div><div><big>⟳</big><b>Yana yatır</b><span>Vibrato</span></div></div>
+  <div class="hmv"><div><big>↔</big><b>Sağa-sola</b><span>Nota seç</span></div><div><big>↕</big><b>Yukarı-aşağı</b><span>Sarı çizginin üstü: diyez / bemol. Altı: gamın notaları</span></div><div><big>⟳</big><b>Yana yatır</b><span>Vibrato</span></div></div>
   <h3>Bir şarkıda akış</h3>
   <ol><li><b>Boşluk</b> tuşuna bas: giriş metronomu, sonra davul + akor eşlikçisi + şarkı birlikte başlar (ellerin boş).</li>
   <li>Verse: sağ elle hafif notalar. Sol el kapalı kalabilir.</li>

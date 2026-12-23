@@ -79,10 +79,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
 
   // ---------- library ----------
   function renderLib() {
-    const l = sets.apply(lib, s => fold(s.title)), n = sets.numbered(), opt = (s, t) => `<option value="${s.id}">${t}${esc(s.title)}${s.artist ? ' – ' + esc(s.artist) : ''}</option>`, inL = !song || l.includes(song);
-    $('chSong').innerHTML = (inL || !lib.includes(song) ? '' : opt(song, '(listede değil) ')) + l.map((s, i) => opt(s, (n ? i + 1 + '. ' : '') + (sets.isFav(fold(s.title)) ? '★ ' : ''))).join('') || `<option value="">${lib.length ? '(bu listede şarkı yok)' : '(şarkı yok — aşağıdan ekle)'}</option>`;
-    $('chStar').innerHTML = song ? star(fold(song.title), esc, song.title) : '';
-    $('chSong').value = S.chart.id; listFill();
+$('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf(song) : '') : 'Şarkı seçilmedi'; listFill();
   }
   // all songs (or the active list) with a star each
   function songRows(q, none) {
@@ -544,7 +541,6 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     tcPin = sym; tcKey = ''; paintStrip(); tcUpdate(true);
   }
   // ---------- events ----------
-  $('chSong').onchange = e => open(e.target.value);
   $('chBody').onclick = e => {
     if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');

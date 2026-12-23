@@ -72,6 +72,19 @@ export function noteSet(chord, kind, baseOct, octs, key = 'chord') {
   out.sort((a, b) => a - b);
   return out.filter((n, i) => i === 0 || n - out[i - 1] > 0.01);
 }
+// Notes that are not on the lines, placed between them like the black keys of a piano: [{ n, pos }], pos in line units (2.5 = halfway between lines 2 and 3).
+// Where several notes fit between two lines, only the sharps / flats among them are taken.
+export function accidentals(notes) {
+  const out = [], black = n => [1, 3, 6, 8, 10].includes(((n % 12) + 12) % 12);
+  for (let i = 0; i < notes.length - 1; i++) {
+    let c = []; for (let n = Math.ceil(notes[i] + 0.6); n <= notes[i + 1] - 0.6; n++) c.push(n);
+    if (c.length > 1 && c.some(black)) c = c.filter(black);
+    c.forEach((n, k) => out.push({ n, pos: i + (k + 1) / (c.length + 1) }));
+  }
+  return out;
+}
+const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const accName = n => { const k = ((Math.round(n) % 12) + 12) % 12, s = NAMES[k].replace('#', '♯'); return s === FLATS[k] ? [s] : [s, FLATS[k]]; };
 export const isTone = (n, chord) => chord.iv.some(v => (chord.root + v) % 12 === ((Math.round(n) % 12) + 12) % 12);
 export const isRoot = (n, rootPc) => { const d = (((n - rootPc) % 12) + 12) % 12; return d < 0.2 || d > 11.8; };
 

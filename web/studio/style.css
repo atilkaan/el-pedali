@@ -127,7 +127,7 @@ input[type=text],input[type=file]{font:16px "IBM Plex Sans",sans-serif;backgroun
 .chords{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chords button{min-width:64px;min-height:56px;font-size:20px;display:grid;gap:0}
 .chords small{font-size:10px;opacity:.7}
-.strip{width:100%;height:150px;background:#0d0b0a;border:1px solid var(--line);border-radius:12px;touch-action:none;margin:8px 0 0;cursor:crosshair;display:block}
+.strip{width:100%;height:190px;background:#0d0b0a;border:1px solid var(--line);border-radius:12px;touch-action:none;margin:8px 0 0;cursor:crosshair;display:block}
 .soinfo{font:900 30px/1 "Big Shoulders Display",sans-serif;color:var(--pedal);margin:6px 0 10px}
 
 .arp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}.arp summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
@@ -378,7 +378,6 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 .subnav{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:#0d0b0a;border:1px solid var(--line);border-radius:14px}
 .subnav button{flex:1;min-height:44px;border:0;background:none;color:var(--dim);font-size:16px;font-weight:600;border-radius:10px}.subnav button.sel{background:var(--pedal);color:#160a02}
 .setbar{display:flex;gap:8px;margin:0 0 10px}.setbar select,.setbar input{flex:1;width:auto}.setbar button{flex:none;min-height:44px;white-space:nowrap}.setbar[hidden]{display:none}
-.songrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.songrow select{flex:1}
 .star{flex:none;width:48px;min-height:48px;padding:0;border:0;background:none;font-size:26px;line-height:1;color:#8a8178}.star.on{color:#ffd23f}
 .orrow,.slr{display:flex;align-items:center}.orrow{border-bottom:1px solid var(--line)}.slr button[data-id]{flex:1;width:auto!important}
 #stList .setbar{padding:10px 10px 0;margin:0}
@@ -427,3 +426,7 @@ body.orplay [data-go=orig]:not(.sel)::after{content:' ♪ çalıyor';color:var(-
 .arranging .mod.drag{position:relative;z-index:2;border-color:#ffd23f!important;box-shadow:0 14px 34px #000c}.arranging .mod.drag .modh{cursor:grabbing;background:#4d3a14}.arranging .mod.drag .modb{opacity:.9}
 /* the version number has its own strip above the tab bar, so nothing runs into it */
 .verFix{top:2px;right:12px}.tabs{padding-top:18px}@media (min-width:1000px){.tabs{padding-top:27px}}
+.chsum{display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle;max-width:calc(100% - 24px)}.chsum small{font-size:13px;font-weight:500;color:var(--dim)}.chsum b{font-size:18px;color:#ffd23f}
+.accbox{margin:10px 0;padding:6px 12px;border:1px solid #ffd23f55;border-radius:12px}.accbox label[hidden]{display:none}
+/* Solo / Şarkı while playing: the notes need the top of the picture */
+body.running[data-tab=solo] .top h1,body.running[data-tab=chart] .top h1,body.running[data-tab=solo] .top .chips,body.running[data-tab=chart] .top .chips{visibility:hidden}
