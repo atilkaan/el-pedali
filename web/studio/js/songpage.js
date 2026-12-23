@@ -6,6 +6,7 @@ import { bank, initBankUI } from './bank.js';
 import { Comp } from './comp.js';
 import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
+import { sets, star, fold } from './setlists.js';
 
 const LIB = 'elpedali-songs';
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch { return []; } };
@@ -13,7 +14,11 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
   let lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdIdx = 0, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
-  const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } };
+  addEventListener('elpedali-lists', () => { renderLib(); if (!$('stList').hidden) stListFill(); });
+  // a list was chosen: open its first song, unless something is playing or the open song is in the list
+  addEventListener('elpedali-list-picked', () => { const l = sets.apply(lib, s => fold(s.title)); if (S.tab === 'chart' && !stageOn && !playing && !editing && l.length && !l.includes(song)) open(l[0].id); });
+  const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } const n = lib.map(s => s.title).join('|'); if (n !== libSig) { libSig = n; dispatchEvent(new Event('elpedali-lib')); } };
+  let libSig = lib.map(s => s.title).join('|');
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
   const shown = sym => transposeSym(eff(sym), song.shift - song.capo, flatsOn());   // chord shape to fret
@@ -72,7 +77,9 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
 
   // ---------- library ----------
   function renderLib() {
-    $('chSong').innerHTML = lib.map(s => `<option value="${s.id}">${esc(s.title)}${s.artist ? ' – ' + esc(s.artist) : ''}</option>`).join('') || '<option value="">(şarkı yok — aşağıdan ekle)</option>';
+    const l = sets.apply(lib, s => fold(s.title)), n = sets.numbered(), opt = (s, t) => `<option value="${s.id}">${t}${esc(s.title)}${s.artist ? ' – ' + esc(s.artist) : ''}</option>`, inL = !song || l.includes(song);
+    $('chSong').innerHTML = (inL || !lib.includes(song) ? '' : opt(song, '(listede değil) ')) + l.map((s, i) => opt(s, (n ? i + 1 + '. ' : '') + (sets.isFav(fold(s.title)) ? '★ ' : ''))).join('') || `<option value="">${lib.length ? '(bu listede şarkı yok)' : '(şarkı yok — aşağıdan ekle)'}</option>`;
+    $('chStar').innerHTML = song ? star(fold(song.title), esc, song.title) : '';
     $('chSong').value = S.chart.id;
   }
   function addSong(title, artist, text, keyIn) {
@@ -356,20 +363,20 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
   $('stCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
   function stListFill() {
-    const q = $('stSearch').value.trim().toLocaleLowerCase('tr'), items = lib.filter(x => !q || (x.title + ' ' + (x.artist || '')).toLocaleLowerCase('tr').includes(q));
-    $('stItems').innerHTML = items.map(x => `<button data-id="${x.id}" class="${song && x.id === song.id ? 'cur' : ''}"><b>${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>`).join('') || '<p class="small">Şarkı bulunamadı.</p>';
+    const q = $('stSearch').value.trim().toLocaleLowerCase('tr'), n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((x, i) => ({ ...x, no: i + 1 })).filter(x => !q || (x.title + ' ' + (x.artist || '')).toLocaleLowerCase('tr').includes(q));
+    $('stItems').innerHTML = items.map(x => `<div class="slr${song && x.id === song.id ? ' cur' : ''}"><button data-id="${x.id}"><b>${n ? x.no + '. ' : ''}${esc(x.title)}</b>${x.artist ? `<small>${esc(x.artist)}</small>` : ''}</button>${star(fold(x.title), esc, x.title)}</div>`).join('') || '<p class="small">Şarkı bulunamadı.</p>';
   }
   $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
   $('stImp').onclick = () => $('chImpFile').click();
   $('stListX').onclick = () => { $('stList').hidden = true; };
   $('stSearch').oninput = stListFill;
-  $('stItems').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; $('stChordPanel').hidden = true; stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(curSymNow(), true); } };
+  $('stItems').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; $('stChordPanel').hidden = true; stageMeta(); renderBody(); highlight(true); cdKey = ''; diagUpdate(curSymNow(), true); } };
   $('stKey').onchange = e => { setShift(+e.target.value); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   $('stDown').onclick = () => stShift(-1); $('stUp').onclick = () => stShift(1);
   $('stMinus').onclick = () => stSz(-3); $('stPlus').onclick = () => stSz(3);
   // ---------- library export / import (songs stay on this device; the file is only what you save) ----------
   $('chExport').onclick = () => {
-    const blob = new Blob([JSON.stringify({ app: 'el-pedali', songs: lib }, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+    const blob = new Blob([JSON.stringify({ app: 'el-pedali', songs: lib, setlists: sets.export() }, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'el-pedali-sarkilar.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   $('chImport').onclick = () => $('chImpFile').click();
@@ -384,7 +391,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
         lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}) });
       }
       persist(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
-      $('chImpMsg').textContent = `${add} şarkı eklendi${skip ? `, ${skip} atlandı (aynı ad ya da akor yok)` : ''}.`; toast(`${add} şarkı eklendi`);
+      const nl = j.setlists ? sets.merge(j.setlists) : 0;
+      $('chImpMsg').textContent = `${add} şarkı eklendi${nl ? `, ${nl} liste eklendi` : ''}${skip ? `, ${skip} atlandı (aynı ad ya da akor yok)` : ''}.`; toast(`${add} şarkı eklendi`);
     } catch { $('chImpMsg').textContent = 'Dosya okunamadı (el-pedali .json dosyası olmalı).'; toast('İçe aktarılamadı'); }
   };
 
@@ -583,6 +591,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo }) {
     },
     panic() { play(false); comp?.stop(); },
     start() { if (!song) return false; if (!playing) { play(true); toast('▶ Başladı'); } return true; },
+    openKey(k) { const s = lib.find(x => fold(x.title) === k); if (s && s !== song && !playing && !editing) open(s.id); },
     get lib() { return lib; }, get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
   };
 }

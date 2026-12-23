@@ -296,9 +296,9 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #stList[hidden]{display:none}
 .slh{display:flex;gap:8px;padding:10px;border-bottom:1px solid #222}.slh input{flex:1;min-height:48px;font-size:18px;background:#141414;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px}.slh button{min-height:48px;min-width:48px}
 #stItems{flex:1;overflow:auto;padding:6px 10px 30px;-webkit-overflow-scrolling:touch}
-#stItems button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;min-height:54px;margin:5px 0;padding:6px 14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;color:#fff}
-#stItems button b{font-size:19px;font-weight:700}#stItems button small{color:#9ab;font-size:13px}
-#stItems button.cur{border-color:#ffd23f;background:#1d1500}#stItems button.cur b{color:#ffd23f}
+#stItems button[data-id]{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;min-height:54px;margin:5px 0;padding:6px 14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;color:#fff}
+#stItems button[data-id] b{font-size:19px;font-weight:700}#stItems button small{color:#9ab;font-size:13px}
+#stItems .cur button[data-id]{border-color:#ffd23f;background:#1d1500}#stItems .cur button[data-id] b{color:#ffd23f}
 
 #bkBox h4{margin:12px 0 4px;color:#ffb27a}
 .bkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;margin:6px 0;background:#181513;border:1px solid #3a322a;border-radius:10px}.bkrow b{flex:1 1 100%}
@@ -366,13 +366,33 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 
 /* Orijinal sekmesi: YouTube kaydı */
 .orcard{scroll-margin-top:64px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-.orvid{flex:none;width:220px;height:200px;background:#000;border-radius:10px;overflow:hidden}.orvid iframe{display:block;width:220px;height:200px;border:0}#orPlayer{height:100%;display:grid;place-items:center;color:#8a8178;font-size:13px}
+.orvid{flex:none;width:200px;height:200px;background:#000;border-radius:10px;overflow:hidden}.orvid iframe{display:block;width:200px;height:200px;border:0}#orPlayer{height:100%;display:grid;place-items:center;color:#8a8178;font-size:13px}
 .orinfo{flex:1 1 220px}.orinfo h3{margin:0;font:900 32px/1.05 'Big Shoulders Display',Impact,sans-serif;color:#ffd23f}.orinfo p{margin:2px 0 10px;color:var(--dim);font-size:15px;min-height:1.3em}
 .orbtn{display:flex;gap:8px}.orbtn button{min-height:48px}#orPlay{flex:1;font-weight:700}#orPlay.on{background:var(--ok);color:#0b2210}
 .ortime{display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
 #orMsg{flex-basis:100%;margin:0;font-size:15px}#orMsg[hidden],#orReset[hidden]{display:none}#orMsg a{color:#ffd23f}
 .orlink{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.orlink input{flex:1 1 180px;width:auto}
 #orSearch{margin:12px 0 6px}
-#orList button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 12px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-size:16px}
+#orList button[data-k]{display:flex;align-items:center;gap:12px;flex:1;min-height:48px;padding:8px 6px 8px 12px;background:none;border:0;border-radius:0;text-align:left;font-size:16px}
 #orList i{flex:none;width:22px;font-style:normal;color:var(--ok);text-align:center}#orList b{flex:1;font-weight:600}#orList small{color:var(--dim);font-size:13px;text-align:right}
-#orList button.sel{background:#33291a;border-radius:10px}#orList button.sel b{color:#ffd23f}
+#orList .orrow.sel{background:#33291a;border-radius:10px}#orList .sel b{color:#ffd23f}
+
+/* Şarkı alt menüsü, favoriler, program listeleri */
+.subnav{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:#0d0b0a;border:1px solid var(--line);border-radius:14px}
+.subnav button{flex:1;min-height:44px;border:0;background:none;color:var(--dim);font-size:16px;font-weight:600;border-radius:10px}.subnav button.sel{background:var(--pedal);color:#160a02}
+.setbar{display:flex;gap:8px;margin:0 0 10px}.setbar select,.setbar input{flex:1;width:auto}.setbar button{flex:none;min-height:44px;white-space:nowrap}.setbar[hidden]{display:none}
+.songrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.songrow select{flex:1}
+.star{flex:none;width:48px;min-height:48px;padding:0;border:0;background:none;font-size:26px;line-height:1;color:#8a8178}.star.on{color:#ffd23f}
+.orrow,.slr{display:flex;align-items:center}.orrow{border-bottom:1px solid var(--line)}.slr button[data-id]{flex:1;width:auto!important}
+#stList .setbar{padding:10px 10px 0;margin:0}
+#setDlg{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;flex-direction:column}#setDlg[hidden]{display:none}
+.seth{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}.seth h2{margin:0;font-size:24px}.seth button{min-width:48px;min-height:48px}
+.setb{flex:1;overflow:auto;width:100%;max-width:760px;margin:0 auto;padding:14px 14px 40px}.setb h3{margin:18px 0 6px;font-size:18px;color:#ffd23f}.setl{display:block;margin-bottom:10px;color:var(--dim)}
+.setr,#setOut button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-size:16px}
+.setr i,#setOut i{flex:none;width:28px;font-style:normal;text-align:center;color:var(--dim)}#setOut i{color:var(--ok);font-size:20px}
+.setr span,#setOut span{flex:1;display:flex;flex-direction:column}.setr b,#setOut b{font-weight:600}.setr small,#setOut small{color:var(--dim);font-size:13px}
+.setr button{flex:none;width:44px;min-height:44px;padding:0}.setr button:disabled{opacity:.25}
+/* the player is kept at YouTube's minimum size (200x200), below the controls */
+.orinfo{flex:1 1 100%}.orfoot{flex-basis:100%;display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.orfoot .orlink{flex:1;flex-direction:column}.orfoot .orlink input{flex:none;width:100%}
+.star,.star.on,.star[aria-pressed=true]{background:none!important;border:0!important}#stItems button[data-id]{justify-content:center}
+.orhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.orhead img{flex:none;width:96px;height:96px;border-radius:18px}.orhead>div{min-width:0}

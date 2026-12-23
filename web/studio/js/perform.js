@@ -4,6 +4,7 @@ import { SongPlayer, detectTempo } from './stage.js';
 import { PadBank } from './pads.js';
 import { initSongPage } from './songpage.js';
 import { initOriginal } from './original.js';
+import { initSets, fold } from './setlists.js';
 import { SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
@@ -414,6 +415,7 @@ export function initPerform(ctx) {
     },
   };
   const songPage = initSongPage({ S, save, eng, $, esc, toast, solo: soloApi });
-  initOriginal({ S, $, esc, toast, lib: () => songPage.lib, current: () => songPage.song });
+  const orig = initOriginal({ S, $, esc, toast, lib: () => songPage.lib, current: () => songPage.song, onPlay: () => { if (songPage.playing || songPage.comp?.running) songPage.panic(); }, onLeave: k => songPage.openKey(k) });
+  const setsUI = initSets({ $, esc, toast, songs: orig.songs }); addEventListener('elpedali-lib', () => setsUI.refresh());
   return { get synth() { return synth; }, get player() { return player; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { sceneFrame(); soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }
