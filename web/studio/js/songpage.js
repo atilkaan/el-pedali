@@ -108,7 +108,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   }
   function open(id) {
     song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); if (song && ready) onOpen?.(fold(song.title)); renderLib(); listSee();
-    $('t-chart').classList.toggle('nosong', !song); if (!song) return;
+    $('t-chart').classList.toggle('nosong', !song); if (!song) { if ($('chSet')) $('chListBox').open = $('chAddBox').open = true; return; }
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();
   }
@@ -158,7 +158,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     const sk = transposeSym(song.key, song.shift, flatsOn());
     $('chKeyNow').textContent = sk; $('chOrig').textContent = `Orijinal ton: ${song.key}`;
     const minor = isMinor(song.key), fl = flatsOn();
-    $('chKeySel').innerHTML = Array.from({ length: 12 }, (_, i) => { const n = transposeSym(song.key, i, fl); return `<option value="${i}">${n}${i === 0 ? ' (orijinal)' : ''}</option>`; }).join('');
+    $('chKeySel').innerHTML = Array.from({ length: 12 }, (_, i) => { const n = transposeSym(song.key, i, fl); return `<option value="${i}">${n}${i === 0 ? ($('chSet') ? ' (orj.)' : ' (orijinal)') : ''}</option>`; }).join('');
     $('chKeySel').value = ((song.shift % 12) + 12) % 12; $('chCapo').value = song.capo; $('chFlat').value = song.flats;
     $('chBpm').value = song.bpm; $('chPat').value = song.pattern; $('chBars').value = S.chart.bpl; $('chBarsV').textContent = S.chart.bpl; $('chSize').value = S.chart.size;
     $('chDr').checked = S.chart.drums; $('chSolo').checked = S.chart.solo;
@@ -593,7 +593,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   $('chDel').onclick = () => { if (!song || !confirm(`“${song.title}” silinsin mi?`)) return; lib = lib.filter(s => s.id !== song.id); persist(); play(false); open(lib[0]?.id); };
 
   $('chBm').href = bookmarklet();
-  const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-t=chart]')?.click(), 0); }
+  const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-go=chart]')?.click(), 0); }
   renderLib(); { const k = !fromHash && S.songKey, s = k && lib.find(x => fold(x.title) === k); open(s?.id || S.chart.id || lib[0]?.id); if (song && (fromHash || !S.songKey)) onOpen?.(fold(song.title)); ready = true; } if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
   return {
     get comp() { return comp; },

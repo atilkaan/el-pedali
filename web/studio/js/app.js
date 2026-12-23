@@ -13,7 +13,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'yeni.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -65,11 +65,17 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1200); try { navigator.vibrate?.(25); } catch {} }
 
 // ---------- tabs ----------
-function showTab(t) { if (!$('t-' + t)) t = 'pedals'; S.tab = t; document.body.dataset.tab = t; save(); for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === (t === 'orig' || t === 'kara' ? 'chart' : t)); // "Orijinal" is a view of the Şarkı tab
-  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); arr?.refresh(); tabSee(); }
+// yeni.html (4 main tabs, class ui4): each main tab opens the screen last used in its group. index.html: only the two extra song views are grouped
+const UI4 = document.body.classList.contains('ui4'), MAIN = { orig: 'chart', kara: 'chart', ...(UI4 ? { pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands' } : {}) };
+S.sub = S.sub && typeof S.sub === 'object' ? S.sub : {};
+function showTab(t) {
+  if (!$('t-' + t)) t = 'pedals'; const m = MAIN[t] || t; S.tab = t; S.sub[m] = t; document.body.dataset.tab = t; save();
+  for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.t === m);
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('sel', el.id === 't-' + t)); arr?.refresh(); tabSee();
+}
 // keeps the selected tab button clear of the sticky "Düzenle" button
 function tabSee() { const n = $('tabs'), b = n.querySelector('.sel[data-t]'); if (b) n.scrollLeft = b.offsetLeft - (n.clientWidth - 134 - b.offsetWidth) / 2; }
-$('tabs').onclick = e => e.target.dataset.t && showTab(e.target.dataset.t);
+$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) showTab(UI4 && MAIN[S.sub[t]] === t && (MAIN[S.tab] || S.tab) !== t ? S.sub[t] : t); };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (b) showTab(b.dataset.go); });
 showTab(S.tab);
 arr = initArrange({ S, save, $, toast });
