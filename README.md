@@ -212,3 +212,4 @@ Solo ve Şarkı sekmesindeki "🎛 Performans modu" düğmesi: sol el = akor 1-4
 - v70: Solo ve Şarkı: kamera görüntüsü piyano gibi bölündü; el sarı çizginin altındayken gamın notaları, üstündeyken aradaki diyez/bemoller çalar (açma kapama ve çizgi yüksekliği ayarı var, nota şeridi de böyle). Notalar ekranın görünen kısmına sığar. Şarkı açılır kutusu kaldırıldı, seçili şarkı liste başlığında yazar.
 - v71: Favoriler listesi kalktı; yıldız artık şarkıyı "Seçtiklerim"e koyar. Seçilenler var olan ya da yeni bir listeye taşınır veya kopyalanır; listeler arasında da aynı şekilde aktarılır.
 - v72: Tüm şarkı listeleri aynı görünümde; şarkının altında hangi listelerde olduğu yazar. Seçilenler listeye aktarılınca da seçili kalır, "Seçilenleri temizle" ile boşaltılır. İçe/dışa aktarma düğmeleri belirginleşti.
+- v73: "Girişte boş metronom" ayarı yeniden çalışıyor (şarkı sayısı yazısıyla aynı kimliği paylaşıyordu).

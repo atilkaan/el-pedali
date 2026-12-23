@@ -84,7 +84,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   // all songs (or the active list) with a star each
   function songRows(q, none) {
     q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
-    $('chCount').textContent = `(${items.length})`;
+    $('chNum').textContent = `(${items.length})`;
     return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => songRow(esc, { k: fold(s.title), title: (n ? i + '. ' : '') + s.title, artist: artistOf(s), attr: `data-id="${s.id}"`, cur: s === song })).join('') || sets.emptyHtml(lib.length, q, esc, none);
   }
   function listFill() {
