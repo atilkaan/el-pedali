@@ -395,5 +395,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, putAuto, dropA
     if (e.key === 'Escape' && stage) { if (catching) catchOff(); else open(false); e.stopImmediatePropagation(); return; } if (e.code !== 'Space') return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (sync >= 0) tap(); else toggle();
   }, true);
-  return { pause };
+  // for the video recorder: the song's sound, straight from the player
+  let tapD = null; const recTap = () => { graph(); ac.resume?.(); if (!tapD) { tapD = ac.createMediaStreamDestination(); dry.connect(tapD); wet.connect(tapD); } return tapD.stream; };
+  return { pause, tap: recTap, get now() { return playing ? { title: all().get(sel)?.title || '', yt: src === 'yt' } : null; } };
 }

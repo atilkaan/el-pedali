@@ -115,5 +115,7 @@ export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   new MutationObserver(sync).observe($('t-orig'), { attributes: true, attributeFilter: ['class'] }); sync();
   addEventListener('elpedali-panic', pause); addEventListener('elpedali-arrange', () => { if (!local) pause(); }); for (const n of ['elpedali-lists', 'elpedali-files']) addEventListener(n, () => { if (shown) list(); }); addEventListener('elpedali-lib', () => { if (shown) list(); });
   addEventListener('keydown', e => { if (S.tab !== 'orig' || e.code !== 'Space' || e.target.matches?.('input,select,textarea')) return; e.preventDefault(); e.stopImmediatePropagation(); document.activeElement?.blur?.(); if (!e.repeat) toggle(); }, true);
-  return { pause, songs, ids: idsOf };
+  // for the video recorder: the sound of the own file, straight from the player
+  let oc = null, od = null; const tap = () => { if (!oc) { oc = new (window.AudioContext || window.webkitAudioContext)(); const s = oc.createMediaElementSource(au); od = oc.createMediaStreamDestination(); s.connect(oc.destination); s.connect(od); } oc.resume?.(); return od.stream; };
+  return { pause, tap, songs, ids: idsOf, get now() { return playing ? { title: songs().find(s => s.k === sel)?.title || '', yt: !local } : null; } };
 }

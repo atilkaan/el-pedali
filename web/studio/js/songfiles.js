@@ -15,6 +15,7 @@ export const songFiles = {
 const shelf = (name, st) => { const r = box(name, st); return { get: k => r('readonly', s => s.get(k)), put: (k, v) => r('readwrite', s => s.put(v, k)), del: k => r('readwrite', s => s.delete(k)), async all() { const [k, v] = await Promise.all([r('readonly', s => s.getAllKeys()), r('readonly', s => s.getAll())]); return k.map((x, i) => [x, v[i]]); } }; };
 // with a big folder there is too much of these for localStorage: words found on the internet for songs outside the song list, chords found in recordings, chord sheets made from both
 export const songWords = shelf('elpedali-words', 'words'), songChords = shelf('elpedali-chords', 'chords'), songSheets = shelf('elpedali-sheets', 'sheets');
+export const takes = shelf('elpedali-takes', 'takes'); // recorded videos
 // finds the song a file name belongs to: "03 - Barış Manço - Gülpembe (Remaster).mp3" -> "gulpembe"
 export function matchSong(name, songs) {
   const t = name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[([].*?[)\]]/g, ' ').replace(/^\s*\d{1,3}(?=\s*[-._\s])\s*[-._]*/, ''), all = fold(t), parts = new Set([all, ...t.split(/\s*[-–—_|]\s+|\s+[-–—_|]\s*/).map(fold)]);

@@ -8,6 +8,7 @@ export const ACTIONS = [
   { id: 'pre1', scope: 'g', label: 'Preset 1', def: '1' }, { id: 'pre2', scope: 'g', label: 'Preset 2', def: '2' }, { id: 'pre3', scope: 'g', label: 'Preset 3', def: '3' },
   { id: 'loop', scope: 'g', label: 'Looper kayıt / oynat / overdub', def: 'none' },
   { id: 'stopall', scope: 'g', label: 'DURDUR (çalan her şeyi durdur)', def: 'none' },
+  { id: 'rec', scope: 'g', label: 'Video kaydını başlat / bitir', def: 'none' },
   { id: 'lplay', scope: 'looper', label: 'Döngüyü oynat/durdur', def: 'none' }, { id: 'lundo', scope: 'looper', label: 'Son katmanı sil', def: 'none' },
   { id: 'pstop', scope: 'pad', label: 'Tüm padleri durdur', def: 'none' },
   { id: 'dplay', scope: 'drums', label: 'Davul çal/durdur', def: 'none' },

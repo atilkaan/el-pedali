@@ -59,6 +59,12 @@ const GOALS = {
     [row(b('Giriş: Mikrofon / gitar')), 'Gitarını bağla', '<b>Ayarlar → Ses · MIDI</b>’de girişi seç, kulaklık tak. Uzun tutulan notalar en iyi konuşur.'],
     [`<div class="mr">${lips(17, 17, 'A')}${lips(9, 11, 'O')}${lips(24, 6, 'İ')}</div>`, 'Çal ve ağzını oynat', 'Ses çıkarmana gerek yok. Ağzını aç: A. Büz: O, U. Gülümse: E, İ. Kapatınca ses de kısılır.'],
   ], ['pedals', '#addPedal', '+ Pedal ekle']],
+  rec: ['🎬', 'Videonu çek ve paylaş', 'Gitarın, şarkın ve efektlerin tek videoda', [
+    [row(b('● Kayıt', 'rd')), 'Kayıt düğmesine dokun', 'Kameranın sağ üstünde. Karaoke ve sahne ekranında sol üstteki <b>Kayıt</b> da aynı işi yapar.'],
+    [row(b('▯ Dikey', 'or'), b('▭ Yatay')) + row(b('3 sn', 'or'), b('10 sn')), 'Biçimi ve süreyi seç', 'Reels için dikey. Geri sayım, gitarını eline almana zaman tanır.'],
+    [row(b('■ 0:42', 'rd')), 'Çal, sonra bitir', 'Aynı düğmeye bir daha dokun. Bitince bütün ses kapanır.'],
+    [row(b('Paylaş', 'ye')) + row(b('⬇ İndir')), 'Paylaş', 'Video <b>Kayıtlarım</b>’da da saklanır, sonra yine açabilirsin.'],
+  ], ['pedals', '#btnRec', 'Kayıt düğmesi']],
   list: ['📋', 'Program listesi hazırla', 'Her sahne için ayrı şarkı listesi', [
     [song('Şarkı 1', 1) + song('Şarkı 2', 1), 'Yıldızla', 'Şarkı listesinde çalacaklarının ☆ işaretine dokun.'],
     [row(b('★ 12 şarkı seçtin')) + row(b('Listeye aktar →', 'ye')), 'Listeye aktar', 'Üstte çıkan sarı çubukta <b>Listeye aktar</b>’a dokun, <b>＋ Yeni liste</b>yi seçip adını yaz.'],

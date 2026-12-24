@@ -6,6 +6,7 @@ import { Hands, loadLandmarker, SOURCES as HAND_SOURCES, KINDS, DEF_RANGES } fro
 import { Mouth, FACE_SOURCES } from './face.js';
 import { Midi } from './midi.js';
 import { Recorder } from './recorder.js';
+import { initTakes } from './takes.js';
 import { initPerform } from './perform.js';
 import { initHowto } from './howto.js';
 import { initGestures } from './gestures.js';
@@ -14,7 +15,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/takes.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -179,14 +180,15 @@ function footswitch() {
 // ---------- gestures ----------
 G = initGestures({ S, save, $, toast, onChange: () => { try { renderPresets(); } catch {} } });
 hands.onGesture = (lab, g) => {
-  if (S.gHand === 'off' || lab !== S.gHand || !running) return;
+  if (S.gHand === 'off' || lab !== S.gHand || !running || held) return;
   const a = G.actionFor(S.tab, g); if (!a) return;
   if (a.id === 'lplay') { $('lpPlay').click(); return; }
   if (a.id === 'lundo') { $('lpUndo').click(); return; }
   if (a.id === 'dplay') { $('drPlay').click(); return; }
   if (a.scope !== 'g') { perf?.onAction(a.id); return; }
   if (a.id === 'stopall') { perf?.panic(); return; }
-  if (a.id === 'foot') footswitch();
+  if (a.id === 'rec') takes.toggle();
+  else if (a.id === 'foot') footswitch();
   else if (a.id.startsWith('pre')) loadPreset(+a.id.slice(3) - 1);
   else if (a.id === 'loop') { eng.loopStep(); setTimeout(() => toast('Looper: ' + loopLabel(eng.loopState?.state)), 60); if (midi.out) { midi.last = {}; midi.cc(S.midi.ch, 81, 127); } }
 };
@@ -258,7 +260,7 @@ initHowto({ $ });
 // ---------- tuner ----------
 const STR = [['E', 2], ['A', 2], ['D', 3], ['G', 3], ['B', 3], ['E', 4]];
 $('strings').innerHTML = STR.map(([n, o]) => `<span data-s="${n}${o}">${n}${o}</span>`).join('');
-$('tnMute').onchange = e => eng.monitor && (eng.monitor.gain.value = e.target.checked ? 0 : S.monitor ? 1 : 0);
+$('tnMute').onchange = e => eng.setMonitor(!e.target.checked && S.monitor);
 let tunerT = 0;
 function tunerTick(now) {
   if (S.tab !== 'tuner' || !eng.ac || now - tunerT < 90) return; tunerT = now;
@@ -288,7 +290,7 @@ $('srcSel').onchange = async e => {
 };
 $('inGain').value = S.inGain; $('inGain').oninput = e => { S.inGain = +e.target.value; if (eng.inGain) eng.inGain.gain.value = S.inGain; save(); };
 $('master').value = S.master; $('master').oninput = e => { S.master = +e.target.value; if (eng.master) eng.master.gain.value = S.master; save(); };
-$('monitor').checked = S.monitor; $('monitor').onchange = e => { S.monitor = e.target.checked; if (eng.monitor) eng.monitor.gain.value = S.monitor ? 1 : 0; save(); };
+$('monitor').checked = S.monitor; $('monitor').onchange = e => { S.monitor = e.target.checked; eng.setMonitor(S.monitor); save(); };
 $('latMode').value = S.latMode; $('latMode').onchange = e => { S.latMode = e.target.value; save(); toast('Sayfayı yenileyince geçerli'); };
 function showLat() { const l = eng.latencyMs(); $('stLat').textContent = l == null ? '— ms' : `~${l} ms`; }
 
@@ -320,9 +322,12 @@ const video = $('video'), cvs = $('overlay'), ctx = cvs.getContext('2d');
 let stream = null, lmk = null, running = false;
 const mirrored = () => S.facing === 'user';
 for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored()); // also right when no camera opens
+// recording takes a sharper picture; otherwise a small one keeps the hand tracking fast
+let sharp = false; const camSize = hd => ({ width: { ideal: hd ? 1280 : 640 }, height: { ideal: hd ? 720 : 480 } });
+const camHd = async on => { if (sharp === on) return; sharp = on; try { await stream?.getVideoTracks()[0]?.applyConstraints(camSize(on)); } catch {} };
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, ...camSize(sharp) }, audio: false });
   video.srcObject = stream; await video.play();
   for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored());
 }
@@ -330,13 +335,23 @@ $('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environme
 
 let wake = null;
 const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (running || looping)) { keepAwake(); eng.ac?.resume(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (running || looping)) { keepAwake(); if (!held) eng.ac?.resume(); } });
+
+// All sound of the studio off, microphone included, while there is a reason for it: a finished video is watched or shared, or the phone shows another app.
+// An open microphone and running effects behind another app is what made the speakers ring and crackle.
+const why = new Set(); let held = false, holdQ = Promise.resolve();
+const hold = (k, on) => { on ? why.add(k) : why.delete(k); return holdQ = holdQ.then(async () => {
+  const h = why.size > 0; if (h === held || !eng.ac) return; held = h;
+  if (h) { eng.muteNode.gain.setTargetAtTime(0, eng.ac.currentTime, 0.01); await new Promise(r => setTimeout(r, 70)); await eng.setSource('off'); await eng.ac.suspend(); }
+  else { await eng.ac.resume(); eng.setMute(eng.muted); if (running && S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { toast('Ses girişi açılamadı'); } }
+}).catch(() => {}); };
+if (matchMedia('(pointer: coarse)').matches) document.addEventListener('visibilitychange', () => hold('away', document.hidden));
 
 // The sound engine opens on its own when a play button is touched before "Başlat" (kamera ve ses): no camera, no microphone, no dead button
 let sound = null, soundOn = false, looping = false; const runLoop = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
 eng.wake = () => sound ??= (async () => {
   await eng.start(S.latMode);
-  eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
+  eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.setMonitor(S.monitor); eng.loopGain.gain.value = S.loopVol;
   eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
   eng.build(S.chain); applyOn(); await perf.startAudio(); soundOn = true; runLoop(); showLat();
 })().catch(e => { sound = null; throw e; });
@@ -345,7 +360,7 @@ document.addEventListener('click', e => {
   const b = !soundOn && e.target.closest?.(PLAYS); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); if (waiting) return; waiting = true;
   eng.wake().then(() => { waiting = false; b.isConnected && b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, () => { waiting = false; toast('Ses açılamadı'); });
 }, true);
-$('btnStart').onclick = async () => {
+const begin = async () => {
   $('btnStart').disabled = true;
   try {
     $('loadInfo').textContent = 'Ses başlatılıyor…';
@@ -361,6 +376,7 @@ $('btnStart').onclick = async () => {
     $('loadInfo').textContent = 'Başlatılamadı: ' + (e.message || e) + '. Kamera iznini ver ve sayfayı yenile.';
   }
 };
+$('btnStart').onclick = begin;
 
 // ---------- drawing ----------
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
@@ -409,32 +425,16 @@ function drawRecOverlay(c, W, H, P) {
 }
 
 // ---------- recorder ----------
-$('btnRec').onclick = async () => {
-  if (!running) return toast('Önce kamerayı başlat');
-  if (!rec.on) {
-    try { rec.start(eng.recDest.stream); } catch (e) { return toast('Kayıt desteklenmiyor'); }
-    $('btnRec').classList.add('on'); $('recbar').classList.add('show'); return;
-  }
-  const blob = await rec.stop(); $('btnRec').classList.remove('on'); $('recbar').classList.remove('show');
-  if (!blob) return;
-  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', name = `el-pedali-${new Date().toLocaleString('sv').replace(/[: ]/g, '-')}.${ext}`;
-  const url = URL.createObjectURL(blob);
-  $('recVideo').src = url; $('recDl').href = url; $('recDl').download = name;
-  $('recInfo').textContent = `${(blob.size / 1e6).toFixed(1)} MB · ${ext.toUpperCase()} · 720×1280` + (ext === 'webm' ? ' · Instagram için MP4 gerekirse CapCut ile dönüştür.' : ' · Reels için hazır.');
-  $('recShare').onclick = async () => {
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'El Pedalı' }); } catch {} }
-    else toast('Paylaşım yok, İndir’i kullan');
-  };
-  $('recDlg').showModal();
-};
-$('recClose').onclick = () => $('recDlg').close();
+const takes = initTakes({ S, save, $, esc, toast, rec, eng, hold, ready: () => running, begin, hd: camHd, quiet: () => perf.panic(), playing: () => perf.now,
+  tap: () => { const off = []; for (const st of perf.taps()) try { off.push(eng.recTap(st)); } catch {} return () => off.forEach(f => f()); },
+  mic: async on => { const v = on ? 'mic:' + (S.device || '') : 'off'; $('srcSel').value = [...$('srcSel').options].some(o => o.value === v) ? v : 'mic:'; await $('srcSel').onchange({ target: $('srcSel') }); } });
 
 // ---------- main loop ----------
 let mouthOn = false, handMs = 0, mouthMs = 0, turn = 0;
 const needMouth = () => S.chain.some(c => c.on && !S.bypass && isMouth(c.expr.src)) || (!!midi.out && S.midi.map.some(m => isMouth(m.src)));
 let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0, idleT = 0;
 function loop(now) {
+  if (held) { requestAnimationFrame(loop); return; } // nothing to track or draw behind a finished video
   if (video.readyState >= 2 && video.currentTime !== lastT) {
     lastT = video.currentTime;
     mouthOn = needMouth(); if (mouthOn && !mouth.state) mouth.load().then(() => toast('👄 Ağzın hazır'), () => toast('Ağız takibi yüklenemedi, internete bağlanıp yeniden dene'));
@@ -464,7 +464,7 @@ function loop(now) {
   if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
   perf?.frame(now);
   tunerTick(now);
-  if (rec.on) { rec.frame(video, mirrored(), drawRecOverlay); const s = Math.floor(rec.seconds); $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  if (rec.on) { rec.frame(now, video, mirrored(), takes.text ? drawRecOverlay : null); takes.tick(); }
   if (now - latT > 2000) { latT = now; showLat(); }
   requestAnimationFrame(loop);
 }

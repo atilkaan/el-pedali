@@ -22,7 +22,9 @@ export class Engine {
     this.fxOut.connect(this.monitor).connect(this.master);
     this.muteNode = ac.createGain(); this.muteNode.gain.value = this.muted ? 0 : 1;
     this.master.connect(this.limiter).connect(this.muteNode).connect(ac.destination);
-    this.recDest = ac.createMediaStreamDestination(); this.limiter.connect(this.recDest);
+    this.recDest = ac.createMediaStreamDestination(); // what goes into a video: the mix, the instrument when it is kept off the speaker, songs played outside this engine (recTap)
+    this.recMix = ac.createDynamicsCompressor(); for (const k of ['threshold', 'ratio', 'attack', 'release']) this.recMix[k].value = this.limiter[k].value; this.recMix.connect(this.recDest); this.limiter.connect(this.recMix);
+    this.recFx = ac.createGain(); this.recFx.gain.value = 0; this.fxOut.connect(this.recFx).connect(this.recMix); this.recAn = ac.createAnalyser(); this.recAn.fftSize = 1024; this.recMix.connect(this.recAn);
     this.looper = new AudioWorkletNode(ac, 'looper', { numberOfOutputs: 1, outputChannelCount: [1] });
     this.loopGain = ac.createGain(); this.fxOut.connect(this.looper); this.looper.connect(this.loopGain).connect(this.master);
     this.looper.port.onmessage = e => { this.loopState = e.data; this.onLoop?.(e.data); };
@@ -33,6 +35,10 @@ export class Engine {
 
   // Global speaker mute (recorder tap stays before it). Works before start() too.
   setMute(m) { this.muted = !!m; if (this.muteNode) this.muteNode.gain.setTargetAtTime(this.muted ? 0 : 1, this.ac.currentTime, 0.008); }
+
+  setMonitor(on) { if (!this.monitor) return; this.monitor.gain.value = on ? 1 : 0; this.recFx.gain.value = on ? 0 : 1; }
+  recTap(stream) { const n = this.ac.createMediaStreamSource(stream); n.connect(this.recMix); return () => n.disconnect(); }
+  recLevel() { if (!this.recAn) return 0; const b = this.recBuf ||= new Float32Array(1024); this.recAn.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; return Math.sqrt(s / b.length); }
 
   latencyMs() {
     if (!this.ac) return null;
