@@ -55,7 +55,7 @@ export const PEDALS = {
   // Talk box: the guitar goes through the resonances of a mouth. open = how far the jaw is open (first formant), lips = round (o, u) to spread (e, i) (second formant).
   // Closing the mouth closes the sound too. src / pair: what the camera moves on its own when this pedal is added.
   talk: {
-    name: 'Talk Box', color: '#ff7eb6', expr: 'open', src: 'M.open', pair: ['M.wide', 'lips'],
+    name: 'Talk Box', color: '#b8e62e', expr: 'open', src: 'M.open', pair: ['M.wide', 'lips'],
     params: { open: { l: 'Ağız (kapalı ↔ açık)', min: 0, max: 1, def: 0.7 }, lips: { l: 'Dudak (o ↔ i)', min: 0, max: 1, def: 0.45 }, growl: { l: 'Dolgunluk', min: 0, max: 1, def: 0.5 }, mix: { l: 'Karışım', min: 0, max: 1, def: 1 } },
     make(ac) {
       const i = ac.createGain(), o = ac.createGain(), pre = ac.createGain(), ws = ac.createWaveShaper(), env = ac.createGain();

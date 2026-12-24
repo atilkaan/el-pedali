@@ -220,7 +220,7 @@
         <div class="iorow kradd"><button id="krAdd" class="io in"><b>🎵 Mp3 / MIDI yükle</b><small>birkaç dosya seçebilirsin</small></button><button id="krDir" class="io out"><b>📁 Klasörümü ekle</b><small>MD arşivindeki bütün şarkılar</small></button></div><input type="file" id="krFile" hidden><input type="file" id="krDirIn" webkitdirectory multiple hidden>
         <div id="krScan" hidden><button class="xbtn" id="krScanX" aria-label="Kapat">✕</button><p id="krScanT" role="status"></p><div id="krScanL"></div><button id="krScanOk" class="big2"></button></div>
         <div class="fillbox" hidden></div>
-        <div class="orinfo"><h3 id="krTitle">Şarkı seç</h3><p id="krArtist"></p>
+        <div class="orinfo"><div class="orhead"><div><h3 id="krTitle">Şarkı seç</h3><p id="krArtist"></p></div><button class="pnl" id="krYtB" aria-controls="krYtBox" aria-expanded="false" aria-label="YouTube ayarlarını aç / kapat" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 8.5v7"/></svg></button></div>
           <div class="krsrc" id="krSrc" role="group" aria-label="Müzik kaynağı"><button data-src="mp3">🎵 Mp3</button><button data-src="mid">🎹 MIDI</button><button data-src="yt">▶ YouTube</button></div>
           <p id="krState" role="status"></p>
           <button id="krFind" hidden>🌐 Sözleri internetten bul</button><p id="krNet" role="status" hidden></p><div id="krRes" hidden></div>
@@ -386,7 +386,7 @@
 </div>
 <div id="krStage" role="dialog" aria-label="Karaoke ekranı" tabindex="-1" hidden>
   <div class="krtop"><div><b id="krSTitle"></b><span id="krSArt"></span></div><button id="krChB" aria-label="Akorları göster / gizle" title="Akorları göster / gizle">🎸<span> Akor</span></button><button id="krSm" aria-label="Yazıyı küçült">A−</button><button id="krLg" aria-label="Yazıyı büyüt">A+</button><button class="xbtn" id="krX" aria-label="Kapat">✕</button></div>
-  <div id="krMain"><div id="krDock" hidden><div id="krLogo"><img src="icon.svg" alt="" width="96" height="96"><b>KARAOKE</b></div><div id="krVid" hidden><div id="krPlayer"></div></div></div>
+  <div id="krMain"><div id="krDock" hidden><div id="krLogo"><img src="icon.svg" alt="" width="96" height="96"><b>KARAOKE</b></div><div id="krVid" hidden><div id="krPlayer"></div></div><button class="pnl" id="krPnl" aria-controls="krVid" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M7 8.5v7"/></svg><span></span></button></div>
   <div id="krBig"><p id="krPrev"></p><div><div id="krHint" role="status"></div><div id="krPre"></div></div><p class="krc"><span id="krCur"></span></p><p id="krNext"></p><p id="krNext2"></p></div>
   <div id="krCatch" hidden><h3>Şu an söylenen satıra dokun, sözler oraya atlar</h3><div id="krCatL"></div></div>
   <div id="krEd" hidden>

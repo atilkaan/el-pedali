@@ -83,6 +83,7 @@ showTab(S.tab);
 arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
 new IntersectionObserver(([e]) => document.body.classList.toggle('stuck', !e.isIntersecting), { rootMargin: '-66px 0px 0px 0px' }).observe($('stage')); // the camera is scrolled away
+$('tabs').parentNode.addEventListener('scroll', e => document.body.classList.toggle('pscr', e.target.scrollTop > 6), { passive: true }); // wide screens: the panel scrolls by itself
 
 // ---------- pedal chain UI ----------
 $('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
@@ -402,7 +403,7 @@ function drawStage() {
   const P = p => [ox + p.x * vw * sc, oy + p.y * vh * sc];
   if (takes.on) { // recording: what stays outside the video is darker, star dust behind the hands
     const [W, H] = SHAPES[takes.shape], k = Math.max(W / vw, H / vh), fw = W / k * sc, fh = H / k * sc, l = Math.max(0, (w - fw) / 2), t = Math.max(0, (h - fh) / 2);
-    ctx.fillStyle = '#000a'; if (l > 1) { ctx.fillRect(0, 0, l, h); ctx.fillRect(w - l, 0, l, h); } if (t > 1) { ctx.fillRect(0, 0, w, t); ctx.fillRect(0, h - t, w, t); }
+    ctx.fillStyle = '#0006'; if (l > 1) { ctx.fillRect(0, 0, l, h); ctx.fillRect(w - l, 0, l, h); } if (t > 1) { ctx.fillRect(0, 0, w, t); ctx.fillRect(0, h - t, w, t); } if (l > 1 || t > 1) { ctx.strokeStyle = '#fffa'; ctx.lineWidth = dpr; ctx.strokeRect(l, t, w - 2 * l, h - 2 * t); }
     if (takes.dust) dust.draw(ctx, P, Math.min(w, h), performance.now());
   }
   drawHands(ctx, P, dpr, mirrored()); if (mouthOn) mouth.draw(ctx, P, dpr, mirrored());

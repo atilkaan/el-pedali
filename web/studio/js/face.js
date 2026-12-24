@@ -32,8 +32,8 @@ export class Mouth {
   // the lips and the vowel they make, over the camera picture
   draw(c, P, s, flip) {
     const lm = this.lm; if (!lm) return; c.save(); c.lineJoin = 'round';
-    for (const [ix, col, lw] of [[OUT, '#ff7eb6', 3], [IN, '#fff', 2]]) { c.beginPath(); ix.forEach((i, k) => { const [x, y] = P(lm[i]); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.lineWidth = lw * s; c.strokeStyle = col; c.stroke(); }
-    const [x, y] = P(lm[291]), [x2] = P(lm[61]), v = this.vowel(); if (v !== '·') { c.translate(Math.max(x, x2) + (flip ? 0 : 1) * 20 * s, y); if (flip) c.scale(-1, 1); c.font = `900 ${44 * s}px "Big Shoulders Display",Impact,sans-serif`; c.textAlign = flip ? 'right' : 'left'; c.textBaseline = 'middle'; c.lineWidth = 6 * s; c.strokeStyle = '#000b'; c.strokeText(v, 0, 0); c.fillStyle = '#ff7eb6'; c.fillText(v, 0, 0); }
+    for (const [ix, col, lw] of [[OUT, '#b8e62e', 3], [IN, '#fff', 2]]) { c.beginPath(); ix.forEach((i, k) => { const [x, y] = P(lm[i]); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.lineWidth = lw * s; c.strokeStyle = col; c.stroke(); }
+    const [x, y] = P(lm[291]), [x2] = P(lm[61]), v = this.vowel(); if (v !== '·') { c.translate(Math.max(x, x2) + (flip ? 0 : 1) * 20 * s, y); if (flip) c.scale(-1, 1); c.font = `900 ${44 * s}px "Big Shoulders Display",Impact,sans-serif`; c.textAlign = flip ? 'right' : 'left'; c.textBaseline = 'middle'; c.lineWidth = 6 * s; c.strokeStyle = '#000b'; c.strokeText(v, 0, 0); c.fillStyle = '#b8e62e'; c.fillText(v, 0, 0); }
     c.restore();
   }
 }
