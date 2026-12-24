@@ -82,8 +82,14 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-go
 showTab(S.tab);
 arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
-new IntersectionObserver(([e]) => document.body.classList.toggle('stuck', !e.isIntersecting), { rootMargin: '-66px 0px 0px 0px' }).observe($('stage')); // the camera is scrolled away
-$('tabs').parentNode.addEventListener('scroll', e => document.body.classList.toggle('pscr', e.target.scrollTop > 6), { passive: true }); // wide screens: the panel scrolls by itself
+// while recording nothing hides the camera, not even a bar behind the top buttons: the page is cut off below the tabs instead
+const cut = () => {
+  const on = document.body.classList.contains('recon'), t = $('tabs'), y = t.getBoundingClientRect().bottom;
+  for (const e of t.parentNode.children) if (e !== t) { const d = on && e.offsetParent ? Math.ceil(y - e.getBoundingClientRect().top) : 0, c = d > 0 ? `inset(${d}px -40px -40px)` : ''; if (e.style.clipPath !== c) e.style.clipPath = c; }
+  document.body.classList.toggle('scr', on && scrollY > 24);
+};
+addEventListener('scroll', cut, { passive: true, capture: true }); addEventListener('resize', cut);
+{ const o = new MutationObserver(cut), f = { attributes: true, attributeFilter: ['class', 'hidden'] }; o.observe(document.body, f); for (const e of $('tabs').parentNode.children) o.observe(e, f); }
 
 // ---------- pedal chain UI ----------
 $('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
