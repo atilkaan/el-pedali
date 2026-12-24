@@ -1,12 +1,13 @@
 // Everything around a recording: the Kayıt window, count-in, the finished video, share / save, and "Kayıtlarım" (kept only in this browser, IndexedDB).
 import { takes as shelf } from './songfiles.js';
 import { fold } from './setlists.js';
+import { SHAPES } from './recorder.js';
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : n >= 1e7 ? Math.round(n / 1e6) + ' MB' : (n / 1e6).toFixed(1).replace('.', ',') + ' MB';
 const day = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, hold, quiet, tap, playing, mic }) {
-  S.rec = { shape: 'dik', count: 3, text: true, ...S.rec };
+  S.rec = { shape: 'dik', count: 3, text: true, dust: true, ...S.rec };
   const dlg = $('recDlg'), vid = $('recVideo'); let cur = null, url = '', count = 0, busy = false, untap = null, song = null, items = [], retry = false;
   const say = (t = '') => { $('recMsg').textContent = t; $('recMsg').hidden = !t; };
   // ---------- the window: menu or one video ----------
@@ -17,7 +18,7 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   }
   function paint() {
     for (const [id, k] of [['recShape', 'shape'], ['recCount', 'count']]) for (const b of $(id).children) { const on = b.dataset.v === String(S.rec[k]); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }
-    $('recText').checked = S.rec.text; $('recMic').checked = S.src !== 'off'; $('recMicN').hidden = S.src === 'off'; $('recGoS').textContent = (ready() ? '' : 'Kamera açılır. ') + (S.rec.count ? `${S.rec.count} saniye sayar, sonra başlar` : 'Hemen başlar');
+    $('recText').checked = S.rec.text; $('recDust').checked = S.rec.dust; $('recMic').checked = S.src !== 'off'; $('recMicN').hidden = S.src === 'off'; $('recGoS').textContent = (ready() ? '' : 'Kamera açılır. ') + (S.rec.count ? `${S.rec.count} saniye sayar, sonra başlar` : 'Hemen başlar');
   }
   async function list() {
     try { items = (await shelf.all()).sort((a, b) => b[0] - a[0]); } catch { items = []; }
@@ -48,14 +49,15 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   $('recNew').onclick = () => go(); $('recGo').onclick = () => go();
   const pick = (id, k, num) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rec[k] = num ? +b.dataset.v : b.dataset.v; save(); paint(); }; };
   pick('recShape', 'shape'); pick('recCount', 'count', true);
-  $('recText').onchange = e => { S.rec.text = e.target.checked; save(); };
+  $('recText').onchange = e => { S.rec.text = e.target.checked; save(); }; $('recDust').onchange = e => { S.rec.dust = e.target.checked; save(); };
   $('recMic').onchange = async e => { await mic(e.target.checked); paint(); };
   // shows that sound arrives
   let lvT = 0; function level() { clearInterval(lvT); lvT = setInterval(() => { if (!dlg.open || $('recMenu').hidden) return clearInterval(lvT); $('recLv').style.width = Math.min(100, Math.sqrt(eng.recLevel?.() || 0) * 130) + '%'; }, 80); }
 
   // ---------- recording ----------
   const label = t => { $('btnRec').dataset.l = t; $('recPill').querySelector('b').textContent = t; };
-  function marks() { const on = rec.on || count > 0; $('btnRec').classList.toggle('on', on); $('recPill').classList.toggle('on', on); $('stage').classList.toggle('recording', rec.on); $('btnRec').setAttribute('aria-label', on ? 'Kaydı bitir' : 'Kayıt'); $('recCnt').hidden = !count; if (!on) label('Kayıt'); place(); }
+  let was = false; // body.recon: the camera fills the whole screen behind everything else
+  function marks() { const on = rec.on || count > 0; $('btnRec').classList.toggle('on', on); $('recPill').classList.toggle('on', on); $('stage').classList.toggle('recording', rec.on); document.body.classList.toggle('recon', on); if (on !== was) { was = on; requestAnimationFrame(place); } $('btnRec').setAttribute('aria-label', on ? 'Kaydı bitir' : 'Kayıt'); $('recCnt').hidden = !count; if (!on) label('Kayıt'); place(); }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function go() {
     if (busy || rec.on) return; busy = true; const id = ++go.n, off = () => go.n !== id;
@@ -87,10 +89,10 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   // ---------- the small button: on the full-screen pages, and while recording when the camera is scrolled away ----------
   function place() {
     const p = $('recPill'), full = !$('krStage').hidden ? $('krStage') : !$('liveStage').hidden ? $('liveStage') : null, home = full || document.body; if (p.parentNode !== home) home.appendChild(p);
-    p.classList.toggle('rcfull', !!full); p.hidden = full ? false : !((rec.on || count) && $('stage').getBoundingClientRect().bottom < 70);
+    p.classList.toggle('rcfull', !!full); p.hidden = full ? false : !((rec.on || count) && $('btnRec').getBoundingClientRect().bottom < 40);
   }
   for (const id of ['krStage', 'liveStage']) new MutationObserver(place).observe($(id), { attributes: true, attributeFilter: ['hidden'] }); addEventListener('scroll', () => { if (rec.on || count) place(); }, { passive: true }); place();
   let shown = -1;
-  return { go, stop, toggle: () => rec.on || count ? stop() : go(), get open() { return dlg.open; }, get text() { return S.rec.text; },
+  return { go, stop, toggle: () => rec.on || count ? stop() : go(), get open() { return dlg.open; }, get text() { return S.rec.text; }, get dust() { return S.rec.dust; }, get shape() { return S.rec.shape in SHAPES ? S.rec.shape : 'dik'; }, get on() { return rec.on || count > 0; },
     tick() { const s = Math.floor(rec.seconds); if (s !== shown) { shown = s; label(mmss(s)); const p = playing(); if (p) song = { title: song?.title || p.title, yt: song?.yt || p.yt }; } } };
 }

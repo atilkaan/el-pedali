@@ -473,7 +473,6 @@ dialog.how{width:min(760px,94vw)}.howh{gap:10px;z-index:1;padding-bottom:8px}.ho
 @media (orientation:portrait) and (max-width:700px){.krtop b{font-size:24px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 /* Kayıt */
 .round.rec.on{background:var(--red);border-color:#fff}.round.rec.on span{background:#fff}.round.rec.on::after{font-size:13px;font-weight:800;background:var(--red);padding:2px 5px;border-radius:6px;translate:-50% 2px;text-shadow:none}
-.stage.recording::after{content:'';position:absolute;inset:0;border:4px solid var(--red);pointer-events:none;z-index:4}
 #recDlg{width:min(94vw,480px);max-height:96dvh;overflow:auto;overscroll-behavior:contain}#recDlg [hidden]{display:none!important}#recDlg .rech{align-items:center;gap:10px;top:-14px;background:var(--panel);z-index:2;padding:8px 0;margin:0}#recDlg h3{flex:1;font-size:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #recGo{width:100%;min-height:76px;display:flex;align-items:center;justify-content:center;gap:16px;background:var(--red);border-color:#ff8f8f;color:#fff;border-radius:16px;text-align:left}#recGo i{width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #fff5}#recGo span{display:grid}#recGo b{font-size:20px;font-weight:800}#recGo small{font-size:13px;font-weight:500}
 .rcset{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin:14px 0 6px;font-size:15px}.rcset>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.rcset button{padding:6px 4px}
@@ -487,3 +486,22 @@ dialog.how{width:min(760px,94vw)}.howh{gap:10px;z-index:1;padding-bottom:8px}.ho
 #recPill.rcfull{left:max(12px,env(safe-area-inset-left));bottom:auto;top:max(3px,env(safe-area-inset-top));transform:none;min-height:30px;padding:0 12px;gap:7px;font-size:14px;border-width:1.5px}#recPill.rcfull i{width:11px;height:11px}#recPill.rcfull::before{content:'';position:absolute;inset:-6px -14px -10px}
 #recCnt{position:fixed;inset:0;z-index:99;display:grid;place-items:center;pointer-events:none;background:#0005}#recCnt[hidden]{display:none}#recCnt b{font:900 min(46vh,320px)/1 'Big Shoulders Display',Impact,sans-serif;color:#fff;text-shadow:0 0 40px #000,0 4px 0 var(--red)}
 .krtop>div{position:relative;top:11px}@media (max-width:700px){.krtop>div{top:9px}.sttitle{position:relative;top:7px}}
+/* the buttons and boxes over the camera keep their place and size, whatever is written in them */
+.mute{border-radius:5px}.mutebar .mute{width:104px;padding:0;text-align:center}.mutebar .mute:active,.topbtns .round:active,#recPill:active{scale:none}
+.topbtns{position:absolute;right:0;top:0}.topbtns .round{flex:none}.round.rec.on::after{min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.top>div:first-child{flex:1}.chips{flex-wrap:nowrap;max-width:calc(100% - 92px)}.chip{border-radius:3px;font-variant-numeric:tabular-nums}#stFps,#stLat{flex:none;width:56px;padding:2px 0;text-align:center}#stLat{width:66px}#stHands{order:3;flex:0 1 118px;overflow:hidden;text-overflow:ellipsis}#stHands.mo{flex-basis:210px}
+@media (orientation:landscape) and (max-height:500px){.top h1{display:none}}
+#recPill.rcfull{width:86px;justify-content:center;border-radius:5px;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.mutebar .mute{width:72px}}@media (max-width:350px){.mutebar .mute{width:60px;font-size:13px}}
+/* recording: the camera fills the screen behind everything, the pages turn to glass */
+body.recon{background:transparent}body.recon .stage{background:transparent}body.recon .stage :is(#video,#overlay){position:fixed;z-index:-1;width:100vw;height:100dvh}
+body.recon::after{content:'';position:fixed;inset:0;border:3px solid var(--red);pointer-events:none;z-index:98}
+body.recon .panel{--card:#1b1714a6;--btn:#3b342dd9;background:#14121066;border-color:transparent;text-shadow:0 1px 3px #000}body.recon .panel :is(.go,.sel,.on,.pick>summary,.pickb,.big,.io){text-shadow:none}
+body.recon .tabs{background:#141210c7;margin:0 -12px;padding-left:12px;padding-right:12px}body.recon .panel :is(.chart,.songs,.small){background-color:#0d0b0a8c}body.recon .panel .small{background:none;color:#ddd3c9}
+body.recon :is(#krStage,#liveStage,.stbody){background:#0b070566}body.recon #krStage{text-shadow:0 2px 6px #000,0 0 18px #000}body.recon #krStage :is(button,#krLogo,#krCur u){text-shadow:none}body.recon :is(.krtop,.sttitle) b{text-shadow:0 1px 3px #000}body.recon #krBig{background:linear-gradient(transparent,#0009 28%,#0009 72%,transparent)}body.recon #krLogo{background:#0b0705a6}
+body.recon #liveStage :is(.chwrap,.chart){background:transparent;border-color:#fff2}body.recon #liveStage :is(.stbar,#stFlow){background:#0a0a0a99}body.recon #liveStage .chrow.g .gl{background-color:#0b0b0b8c}body.recon #liveStage .chrow.g.on .gl{background-color:#1d1500b3}body.recon #liveStage .chart{text-shadow:0 2px 5px #000}body.recon #liveStage .gl b.now{text-shadow:none}
+/* a full screen page is open: nothing but the camera behind it */
+body.recon:has(#krStage:not([hidden]),#liveStage:not([hidden])) :is(.panel,.stage>:not(#video,#overlay,#toast,dialog)){visibility:hidden}body.recon:has(#krStage:not([hidden]),#liveStage:not([hidden])) .stage::after{content:none!important}
+body.recon :is(#stList,#setDlg){background:#0a0a0ab8}
+/* phone, upright: the top row stays while the page moves */
+@media (max-width:999px) and (orientation:portrait){body.recon .mutebar{position:fixed}body.recon .topbtns{position:fixed;right:10px;top:10px;z-index:5}body.recon .tabs{top:64px}body.recon.stuck .tabs{background:#141210f2}body.recon.stuck .stage::after{content:'';position:fixed;inset:0 0 auto;height:65px;background:#141210f2;z-index:4}}

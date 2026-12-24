@@ -5,7 +5,8 @@ import { detect } from './tuner.js';
 import { Hands, loadLandmarker, SOURCES as HAND_SOURCES, KINDS, DEF_RANGES } from './hand.js';
 import { Mouth, FACE_SOURCES } from './face.js';
 import { Midi } from './midi.js';
-import { Recorder } from './recorder.js';
+import { Recorder, SHAPES } from './recorder.js';
+import { Dust } from './dust.js';
 import { initTakes } from './takes.js';
 import { initPerform } from './perform.js';
 import { initHowto } from './howto.js';
@@ -15,7 +16,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/takes.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/dust.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/takes.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -56,7 +57,7 @@ S.chain = S.chain.filter(c => PEDALS[c.type]);
 if (S.src === 'test') S.src = 'off'; // the demo guitar never starts on its own
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elpedali-studio', JSON.stringify(S)); } catch {} }, 300); };
 
-const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder();
+const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder(), dust = new Dust();
 hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; hands.swap = S.swap;
 const mouth = new Mouth(), SOURCES = { ...HAND_SOURCES, ...FACE_SOURCES }, isMouth = k => k[0] === 'M', valOf = k => isMouth(k) ? mouth.val[k] : hands.val[k];
 const live = {}; // id -> current 0..1 expression value
@@ -81,6 +82,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-go
 showTab(S.tab);
 arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
+new IntersectionObserver(([e]) => document.body.classList.toggle('stuck', !e.isIntersecting), { rootMargin: '-66px 0px 0px 0px' }).observe($('stage')); // the camera is scrolled away
 
 // ---------- pedal chain UI ----------
 $('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
@@ -398,9 +400,16 @@ function drawStage() {
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480, sc = Math.max(w / vw, h / vh), ox = (w - vw * sc) / 2, oy = (h - vh * sc) / 2;
   ctx.clearRect(0, 0, w, h);
   const P = p => [ox + p.x * vw * sc, oy + p.y * vh * sc];
-  drawHands(ctx, P, dpr, mirrored()); if (mouthOn) mouth.draw(ctx, P, dpr, mirrored()); perf?.draw(ctx, P, w, h, dpr, mirrored());
+  if (takes.on) { // recording: what stays outside the video is darker, star dust behind the hands
+    const [W, H] = SHAPES[takes.shape], k = Math.max(W / vw, H / vh), fw = W / k * sc, fh = H / k * sc, l = Math.max(0, (w - fw) / 2), t = Math.max(0, (h - fh) / 2);
+    ctx.fillStyle = '#000a'; if (l > 1) { ctx.fillRect(0, 0, l, h); ctx.fillRect(w - l, 0, l, h); } if (t > 1) { ctx.fillRect(0, 0, w, t); ctx.fillRect(0, h - t, w, t); }
+    if (takes.dust) dust.draw(ctx, P, Math.min(w, h), performance.now());
+  }
+  drawHands(ctx, P, dpr, mirrored()); if (mouthOn) mouth.draw(ctx, P, dpr, mirrored());
+  if (!takes.on || ($('krStage').hidden && $('liveStage').hidden)) perf?.draw(ctx, P, w, h, dpr, mirrored()); // seen through a full screen page the note lines would mix with the chords
 }
 function drawRecOverlay(c, W, H, P) {
+  if (takes.dust) dust.draw(c, P, Math.min(W, H), performance.now()); if (!takes.text) return;
   drawHands(c, P, 2); if (mouthOn) mouth.draw(c, P, 2);
   c.fillStyle = '#ff6b1a'; c.font = '900 64px "Big Shoulders Display",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
   // pedal chips
@@ -442,9 +451,10 @@ function loop(now) {
     const both = mouthOn && mouth.det, share = both && handMs + mouthMs > 34, t0 = performance.now(); turn ^= 1;
     if (!share || turn) { let res = {}; try { res = lmk.detectForVideo(video, now); } catch {} hands.update(res, mirrored(), now); handMs += (performance.now() - t0 - handMs) * 0.1; }
     if (both && (!share || !turn)) { const t1 = performance.now(); mouth.detect(video, now); mouthMs += (performance.now() - t1 - mouthMs) * 0.1; }
+    if (takes.on && takes.dust) dust.emit(hands.lms, performance.now(), (video.videoWidth || 4) / (video.videoHeight || 3)); else if (dust.p.length) dust.clear();
     drawStage();
     const n = hands.lms.length;
-    $('stHands').innerHTML = (n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok') + (!mouthOn ? '' : mouth.state === 'load' ? ' · Ağız: yükleniyor…' : mouth.state !== 'ok' ? ' · Ağız: yok' : mouth.seen ? ` · Ağız: <b>${mouth.vowel()}</b>` : ' · Ağız: görünmüyor');
+    $('stHands').classList.toggle('mo', mouthOn); $('stHands').innerHTML = (n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok') + (!mouthOn ? '' : mouth.state === 'load' ? ' · Ağız: yükleniyor…' : mouth.state !== 'ok' ? ' · Ağız: yok' : mouth.seen ? ` · Ağız: <b>${mouth.vowel()}</b>` : ' · Ağız: görünmüyor');
     frames++;
     if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps'; frames = 0; fpsT = now; }
   } else if (video.readyState < 2 && now - idleT > 60) { idleT = now; drawStage(); } // no camera frames: still draw the overlays (keyboard, pads, solo lines)
@@ -464,10 +474,10 @@ function loop(now) {
   if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
   perf?.frame(now);
   tunerTick(now);
-  if (rec.on) { rec.frame(now, video, mirrored(), takes.text ? drawRecOverlay : null); takes.tick(); }
+  if (rec.on) { rec.frame(now, video, mirrored(), drawRecOverlay); takes.tick(); }
   if (now - latT > 2000) { latT = now; showLat(); }
   requestAnimationFrame(loop);
 }
 
 navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-window.__dbg = { eng, hands, S, get perf() { return perf; } };
+window.__dbg = { dust, eng, hands, S, get perf() { return perf; } };
