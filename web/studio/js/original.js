@@ -31,10 +31,11 @@ export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   const shownSongs = () => sets.apply(songs(), s => s.k);
   function list() {
     const q = fold($('orSearch').value), all = shownSongs().filter(s => !q || fold(s.title + ' ' + s.artist).includes(q));
+    $('orCount').textContent = shownSongs().length + ' şarkı';
     $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return songRow(esc, { k: s.k, title: s.title, artist: (songFiles.has(s.k) ? '🎵 ' : '') + (ok ? s.artist : 'link ekle'), attr: `data-k="${esc(s.k)}"`, lead: `<i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i>`, cur: on, cls: 'orrow' }); }).join('') || sets.emptyHtml(songs().length, q, esc, '');
   }
   function head() {
-    const s = songs().find(x => x.k === sel); $('orTitle').textContent = s ? s.title : 'Şarkı seç';
+    const s = songs().find(x => x.k === sel); $('orTitle').textContent = s ? s.title : 'Şarkı seç'; $('orNowT').innerHTML = s ? esc(s.title) + (s.artist ? ` <span>${esc(s.artist)}</span>` : '') : 'Şarkı seçilmedi';
     $('orArtist').textContent = !s ? '' : songFiles.has(sel) ? (s.artist ? s.artist + ' · ' : '') + 'kendi dosyan' : own[sel] ? 'Kendi linkin' : s.artist; $('orLink').value = '';
     $('orLink').placeholder = idsOf(sel).length ? 'Başka bir kayıt için YouTube linki yapıştır' : 'YouTube linkini yapıştır'; $('orSave').textContent = idsOf(sel).length ? 'Linki değiştir' : 'Linki kaydet';
     const f = songFiles.has(sel); $('orFile').textContent = f ? '🎵 Dosyayı değiştir' : "🎵 Kendi mp3'ünü yükle"; $('orFileDel').hidden = !f; $('orPnl').hidden = f;
@@ -98,7 +99,7 @@ export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   const step = d => { const l = shownSongs().filter(s => has(s.k)), i = l.findIndex(s => s.k === sel); if (l.length) { const k = l[i < 0 ? 0 : (i + d + l.length) % l.length].k; picked(k); choose(k, true); } };
   setInterval(() => { if (!playing) return; if (local) time(au.currentTime, dur()); else if (ready) time(player.getCurrentTime?.() || 0, dur()); }, 400);
 
-  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; picked(b.dataset.k); if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && canResume()) resume(); else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
+  $('orList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; $('orListBox').open = false; if ($('orSearch').value) { $('orSearch').value = ''; list(); } picked(b.dataset.k); if (b.dataset.k === sel && playing) pause(); else if (b.dataset.k === sel && canResume()) resume(); else choose(b.dataset.k, true); $('orCard').scrollIntoView({ block: 'nearest' }); };
   $('orPnl').onclick = () => { const was = playing; panel(!isOpen()); if (was) toast('Pencere kapandı, kayıt durdu'); };
   $('orPlay').onclick = toggle; $('orPrev').onclick = () => step(-1); $('orNext').onclick = () => step(1);
   $('orSearch').oninput = list;

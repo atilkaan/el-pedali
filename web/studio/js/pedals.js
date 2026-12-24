@@ -19,6 +19,14 @@ function impulse(ac, seconds, decay) {
 }
 const driveCurve = (() => { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 3) / Math.tanh(3); } return c; })();
 
+// mouth shape -> the four resonances of a voice (Hz)
+export function formants(open, lips) {
+  const lo = 700 + 350 * open, hi = 2300 - 800 * open;
+  return [270 * Math.pow(780 / 270, open), lo * Math.pow(hi / lo, lips), 2400 + 450 * lips, 3500];
+}
+export const VOWELS = { A: [1, 0.45], E: [0.5, 0.85], İ: [0.15, 1], O: [0.5, 0.1], U: [0.12, 0] };
+export const vowel = (open, lips) => open < 0.06 ? '·' : Object.entries(VOWELS).map(([n, [a, b]]) => [Math.hypot((open - a) * 1.1, lips - b), n]).sort((x, y) => x[0] - y[0])[0][1];
+
 export const PEDALS = {
   wah: {
     name: 'Wah', color: '#ff6b1a', expr: 'pos',
@@ -42,6 +50,20 @@ export const PEDALS = {
       let pos = 0, iv = 12, sem = ps.parameters.get('semitones');
       const upd = () => sem.setValueAtTime(pos * iv, ac.currentTime);
       return { i, o, set(k, v) { if (k === 'pos') { pos = v; upd(); } if (k === 'interval') { iv = +v; upd(); } if (k === 'mix') wd.mix(v); } };
+    },
+  },
+  // Talk box: the guitar goes through the resonances of a mouth. open = how far the jaw is open (first formant), lips = round (o, u) to spread (e, i) (second formant).
+  // Closing the mouth closes the sound too. src / pair: what the camera moves on its own when this pedal is added.
+  talk: {
+    name: 'Talk Box', color: '#ff7eb6', expr: 'open', src: 'M.open', pair: ['M.wide', 'lips'],
+    params: { open: { l: 'Ağız (kapalı ↔ açık)', min: 0, max: 1, def: 0.7 }, lips: { l: 'Dudak (o ↔ i)', min: 0, max: 1, def: 0.45 }, growl: { l: 'Dolgunluk', min: 0, max: 1, def: 0.5 }, mix: { l: 'Karışım', min: 0, max: 1, def: 1 } },
+    make(ac) {
+      const i = ac.createGain(), o = ac.createGain(), pre = ac.createGain(), ws = ac.createWaveShaper(), env = ac.createGain();
+      ws.curve = driveCurve; ws.oversample = '4x'; const post = ac.createGain(); i.connect(pre).connect(ws);
+      const form = [[5, 1.5], [9, 1.7], [9, 0.9], [8, 0.5]].map(([q, lv]) => { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = q; g.gain.value = lv; ws.connect(f).connect(g).connect(env); return f; });
+      env.connect(post); const wd = wetDry(ac, i, post, o), G = (p, v) => p.setTargetAtTime(v, ac.currentTime, 0.022); let op = 0.7, li = 0.45;
+      const upd = () => { const f = formants(op, li); form.forEach((x, k) => G(x.frequency, f[k])); G(env.gain, 0.05 + 0.95 * Math.min(1, op / 0.22)); };
+      return { i, o, set(k, v) { if (k === 'open') { op = v; upd(); } if (k === 'lips') { li = v; upd(); } if (k === 'growl') { G(pre.gain, 1 + v * v * 30); G(post.gain, 1.5 / (1 + v * 3.4)); } if (k === 'mix') wd.mix(v); } };
     },
   },
   drive: {

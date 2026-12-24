@@ -5,7 +5,7 @@ const TABS = {
     g: [['presets', 'Presetler', ['presets']], ['chain', 'Pedal zinciri', ['add', 'chain']]] },
   chart: { p: [['list', '#chListBox'], ['key', '.keyrow', 1], ['sheet', '#chEdBar', 1], ['strip', '#chStrip', 1], ['set', '#chSet', 1]],
     g: [['song', 'Şarkı', ['list', 'key']], ['sheet', 'Akorlar ve sözler', ['sheet']], ['chords', 'Akor düğmeleri ve şekiller', ['strip']], ['set', 'Ayarlar', ['set']]] },
-  orig: { p: [['player', '#orCard'], ['list', '#orSearch']], g: [['player', 'Çalar', ['player']], ['list', 'Şarkılar', ['list']]] },
+  orig: { p: [['list', '#orListBox'], ['player', '#orCard']], g: [['player', 'Orijinal kayıt', ['list', 'player']]] },
   kara: { p: [['player', '#krCard'], ['list', '#krListBox'], ['words', '#krWords']], g: [['player', 'Karaoke', ['list', 'player']], ['words', 'Sözler ve zamanlama', ['words']]] },
   solo: { p: [['prog', '#soProg'], ['strip', '#soStrip'], ['sound', '#soSound'], ['perf', '#perfModeS'], ['auto', '#soPad'], ['set', '.chp:has(#soKey)'], ['arp', '#soArp']],
     g: [['chords', 'Akorlar', ['prog', 'auto']], ['strip', 'Nota şeridi', ['strip']], ['sound', 'Ses ve gam', ['sound']], ['hand', '✋ İki elle çalma', ['perf']], ['adv', 'Gelişmiş', ['set', 'arp']]] },

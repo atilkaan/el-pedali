@@ -2,7 +2,8 @@ import { PEDALS, scale, unscale } from './pedals.js';
 import { Engine } from './audio.js';
 import { PATTERNS } from './drums.js';
 import { detect } from './tuner.js';
-import { Hands, loadLandmarker, SOURCES, KINDS, DEF_RANGES } from './hand.js';
+import { Hands, loadLandmarker, SOURCES as HAND_SOURCES, KINDS, DEF_RANGES } from './hand.js';
+import { Mouth, FACE_SOURCES } from './face.js';
 import { Midi } from './midi.js';
 import { Recorder } from './recorder.js';
 import { initPerform } from './perform.js';
@@ -13,7 +14,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/solo.js', 'js/songpage.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -56,6 +57,7 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { 
 
 const eng = new Engine(), hands = new Hands(), midi = new Midi(), rec = new Recorder();
 hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; hands.swap = S.swap;
+const mouth = new Mouth(), SOURCES = { ...HAND_SOURCES, ...FACE_SOURCES }, isMouth = k => k[0] === 'M', valOf = k => isMouth(k) ? mouth.val[k] : hands.val[k];
 const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
 let perf = null, arr = null;
@@ -80,9 +82,12 @@ arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
 
 // ---------- pedal chain UI ----------
-$('addPedal').innerHTML += Object.entries(PEDALS).map(([k, d]) => `<option value="${k}">${d.name}</option>`).join('');
-$('addPedal').onchange = e => { if (!e.target.value) return; S.chain.push(pedal(e.target.value, true)); e.target.value = ''; chainChanged(); };
-const srcOpts = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>El yok (sabit)</option>` + Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
+$('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
+$('addPedal').onchange = e => {
+  const t = e.target.value; if (!t) return; e.target.value = ''; const src = PEDALS[t].src, at = src ? S.chain.findIndex(c => c.type === 'delay' || c.type === 'reverb') : -1; // the talk box speaks before the echoes
+  S.chain.splice(at < 0 ? S.chain.length : at, 0, pedal(t, true, {}, src)); chainChanged(); if (src) { S.bypass = false; applyOn(); toast(running ? 'Aç: A · büz: O, U · gülümse: E, İ' : '👄 Şimdi kamerayı başlat, ağzını görsün'); }
+};
+const srcOpts = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>Yok (sabit)</option>` + Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
 function paramCtl(c, k, p) {
   const v = c.params[k];
   if (p.opts) return `<label>${p.l}<select data-k="${k}">${p.opts.map(([o, n]) => `<option value="${o}"${o === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
@@ -98,7 +103,7 @@ function renderChain() {
         <button data-a="up" aria-label="Yukarı" title="Öne al">↑</button><button data-a="down" aria-label="Aşağı" title="Sona al">↓</button><button data-a="del" aria-label="Sil" title="Pedalı sil">✕</button>
         <button class="sw ${c.on ? 'on' : ''}" data-a="on">${c.on ? 'AÇIK' : 'KAPALI'}</button></div>
       <div class="ps">${Object.entries(d.params).map(([k, p]) => paramCtl(c, k, p)).join('')}</div>
-      <div class="ex">✋ <select data-e="src" aria-label="El kontrolü">${srcOpts(c.expr.src)}</select>
+      <div class="ex"><i>${isMouth(c.expr.src) ? '👄' : '✋'}</i> <select data-e="src" aria-label="El ya da ağız kontrolü">${srcOpts(c.expr.src)}</select>
         → <select data-e="param" aria-label="Kontrol edilen ayar">${numeric.map(([k, p]) => `<option value="${k}"${k === c.expr.param ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
         <label class="check"><input type="checkbox" data-e="inv"${c.expr.inv ? ' checked' : ''}> ters</label></div>
     </div>`;
@@ -122,7 +127,7 @@ $('chain').addEventListener('input', e => {
     c.params[el.dataset.k] = v; eng.setParam(i, el.dataset.k, v);
     const out = card.querySelector(`[data-out="${el.dataset.k}"]`); if (out) out.textContent = fmt(p, v);
   }
-  if (el.dataset.e === 'src') { c.expr.src = el.value; renderGauges(); }
+  if (el.dataset.e === 'src') { c.expr.src = el.value; card.querySelector('.ex i').textContent = isMouth(el.value) ? '👄' : '✋'; renderGauges(); }
   if (el.dataset.e === 'param') { eng.setParam(i, c.expr.param, c.params[c.expr.param]); c.expr.param = el.value; }
   if (el.dataset.e === 'inv') c.expr.inv = el.checked;
   save();
@@ -377,10 +382,10 @@ function drawStage() {
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480, sc = Math.max(w / vw, h / vh), ox = (w - vw * sc) / 2, oy = (h - vh * sc) / 2;
   ctx.clearRect(0, 0, w, h);
   const P = p => [ox + p.x * vw * sc, oy + p.y * vh * sc];
-  drawHands(ctx, P, dpr, mirrored()); perf?.draw(ctx, P, w, h, dpr, mirrored());
+  drawHands(ctx, P, dpr, mirrored()); if (mouthOn) mouth.draw(ctx, P, dpr, mirrored()); perf?.draw(ctx, P, w, h, dpr, mirrored());
 }
 function drawRecOverlay(c, W, H, P) {
-  drawHands(c, P, 2);
+  drawHands(c, P, 2); if (mouthOn) mouth.draw(c, P, 2);
   c.fillStyle = '#ff6b1a'; c.font = '900 64px "Big Shoulders Display",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
   // pedal chips
   let x = 36, y = H - 60; c.font = '700 26px "IBM Plex Sans",sans-serif';
@@ -426,33 +431,36 @@ $('btnRec').onclick = async () => {
 $('recClose').onclick = () => $('recDlg').close();
 
 // ---------- main loop ----------
+let mouthOn = false, handMs = 0, mouthMs = 0, turn = 0;
+const needMouth = () => S.chain.some(c => c.on && !S.bypass && isMouth(c.expr.src)) || (!!midi.out && S.midi.map.some(m => isMouth(m.src)));
 let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0, idleT = 0;
 function loop(now) {
   if (video.readyState >= 2 && video.currentTime !== lastT) {
     lastT = video.currentTime;
-    let res = {}; try { res = lmk.detectForVideo(video, now); } catch {}
-    hands.update(res, mirrored(), now);
+    mouthOn = needMouth(); if (mouthOn && !mouth.state) mouth.load().then(() => toast('👄 Ağzın hazır'), () => toast('Ağız takibi yüklenemedi, internete bağlanıp yeniden dene'));
+    // both models on every picture when there is time for it, else they take turns
+    const both = mouthOn && mouth.det, share = both && handMs + mouthMs > 34, t0 = performance.now(); turn ^= 1;
+    if (!share || turn) { let res = {}; try { res = lmk.detectForVideo(video, now); } catch {} hands.update(res, mirrored(), now); handMs += (performance.now() - t0 - handMs) * 0.1; }
+    if (both && (!share || !turn)) { const t1 = performance.now(); mouth.detect(video, now); mouthMs += (performance.now() - t1 - mouthMs) * 0.1; }
     drawStage();
     const n = hands.lms.length;
-    $('stHands').innerHTML = n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok';
+    $('stHands').innerHTML = (n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok') + (!mouthOn ? '' : mouth.state === 'load' ? ' · Ağız: yükleniyor…' : mouth.state !== 'ok' ? ' · Ağız: yok' : mouth.seen ? ` · Ağız: <b>${mouth.vowel()}</b>` : ' · Ağız: görünmüyor');
     frames++;
     if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps'; frames = 0; fpsT = now; }
   } else if (video.readyState < 2 && now - idleT > 60) { idleT = now; drawStage(); } // no camera frames: still draw the overlays (keyboard, pads, solo lines)
   // expressions → pedals
   S.chain.forEach((c, i) => {
-    if (c.expr.src === 'none') return;
-    let v = hands.val[c.expr.src]; if (v == null) return;
-    if (c.expr.inv) v = 1 - v;
-    if (live[c.id] !== undefined && Math.abs(live[c.id] - v) < 0.001) return;
-    live[c.id] = v;
-    const p = PEDALS[c.type].params[c.expr.param]; if (!p || p.opts) return;
-    const val = scale(p, v); eng.setParam(i, c.expr.param, val);
-    const card = $('chain').children[i];
-    const inp = card?.querySelector(`input[data-k="${c.expr.param}"]`); if (inp) inp.value = v;
-    const out = card?.querySelector(`[data-out="${c.expr.param}"]`); if (out) out.textContent = fmt(p, val);
+    if (c.expr.src === 'none') return; const def = PEDALS[c.type], card = $('chain').children[i];
+    const move = (id, k, v) => {
+      if (live[id] !== undefined && Math.abs(live[id] - v) < 0.001) return false; live[id] = v;
+      const p = def.params[k]; if (!p || p.opts) return false; const val = scale(p, v); eng.setParam(i, k, val);
+      const inp = card?.querySelector(`input[data-k="${k}"]`); if (inp) inp.value = v; const out = card?.querySelector(`[data-out="${k}"]`); if (out) out.textContent = fmt(p, val); return true;
+    };
+    if (def.pair && c.expr.src === def.src && c.expr.param === def.expr) { const w = valOf(def.pair[0]); if (w != null) move(c.id + ':2', def.pair[1], w); } // the talk box takes the lips along
+    let v = valOf(c.expr.src); if (v == null) return; if (c.expr.inv) v = 1 - v; if (!move(c.id, c.expr.param, v)) return;
     const gg = document.querySelector(`[data-g="${c.id}"]`); if (gg) { gg.querySelector('i').style.height = v * 100 + '%'; gg.querySelector('b').textContent = Math.round(v * 127); }
   });
-  if (midi.out) for (const m of S.midi.map) { const v = hands.val[m.src]; if (v != null) midi.cc(S.midi.ch, m.cc, v * 127); }
+  if (midi.out) for (const m of S.midi.map) { const v = valOf(m.src); if (v != null) midi.cc(S.midi.ch, m.cc, v * 127); }
   if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
   perf?.frame(now);
   tunerTick(now);
