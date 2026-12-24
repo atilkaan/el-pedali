@@ -9,11 +9,13 @@ import { PATTERNS } from './drums.js';
 import { sets, songRow, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
 import { karaData } from './karaoke.js';
+import { songSheets } from './songfiles.js';
 
 const LIB = 'elpedali-songs';
 const ARTIST = new Map(ORIGINALS.map(([t, a]) => [fold(t), a])), artistOf = s => s.artist || ARTIST.get(fold(s.title)) || '';
 const fix = s => { if (s?.artist === 'Ferdi Tayfur' && fold(s.title) === 'bana sor') s.artist = 'Erol Evgin'; return s; }; // wrong name in an earlier song file
-const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(fix); } catch { return []; } };
+// auto: made by the app from the user's recording; its text is kept in songSheets, not in localStorage, until the user edits it
+const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(s => { if (s?.auto) s.text = s.key || 'C'; return fix(s); }); } catch { return []; } };
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
@@ -21,7 +23,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   addEventListener('elpedali-lists', () => { renderLib(); if (!$('stList').hidden) stListFill(); });
   // a list was chosen: open its first song, unless something is playing or the open song is in the list
   addEventListener('elpedali-list-picked', () => { const l = sets.apply(lib, s => fold(s.title)); if (S.tab === 'chart' && !stageOn && !playing && !editing && l.length && !l.includes(song)) open(l[0].id); });
-  const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib)); } catch { toast('Kaydedilemedi'); } const n = lib.map(s => s.title).join('|'); if (n !== libSig) { libSig = n; dispatchEvent(new Event('elpedali-lib')); } };
+  const persist = () => { try { localStorage.setItem(LIB, JSON.stringify(lib.map(s => s.auto ? { ...s, text: undefined } : s))); } catch { toast('Kaydedilemedi'); } const n = lib.map(s => s.title).join('|'); if (n !== libSig) { libSig = n; dispatchEvent(new Event('elpedali-lib')); } };
   let libSig = lib.map(s => s.title).join('|');
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
   const eff = sym => song.sub?.[sym] || sym;                                    // chord actually played (variant applied)
@@ -106,6 +108,14 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     const s = { id: 's' + Date.now().toString(36), title: title || 'Adsız', artist: artist || '', text, key, shift: 0, capo: 0, flats: 'auto', bpm: 100, pattern: 'rock' };
     lib.push(s); persist(); return s;
   }
+  const mine = () => { if (song.auto) { delete song.auto; songSheets.del(song.id).catch(() => {}); } }; // edited by the user: never made anew
+  // chord sheets the app made: [{ title, artist, text, key, bpm }]. A song the user wrote or edited is left alone
+  async function putAuto(a) {
+    await filled; const by = new Map(lib.map(s => [fold(s.title), s])); let again = false;
+    for (const [i, x] of a.entries()) { let s = by.get(fold(x.title)); if (s && !s.auto) continue; if (!s) { s = { id: 'a' + Date.now().toString(36) + i.toString(36), title: x.title, artist: x.artist || '', text: '', key: x.key, shift: 0, capo: 0, flats: 'auto', bpm: x.bpm, pattern: 'rock', auto: 1 }; lib.push(s); by.set(fold(x.title), s); } if (s.text === x.text) continue; s.text = x.text; s.key = x.key; await songSheets.put(s.id, x.text); again ||= s === song; }
+    persist(); if (again && !playing && !editing) open(song.id); else renderLib(); if (!$('stList').hidden) stListFill();
+  }
+  function dropAuto(k) { const s = lib.find(x => x.auto && fold(x.title) === k); if (!s) return; songSheets.del(s.id).catch(() => {}); lib = lib.filter(x => x !== s); persist(); if (s === song) { play(false); open(lib[0]?.id); } else renderLib(); }
   function open(id) {
     song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); if (song && ready) onOpen?.(fold(song.title)); renderLib(); listSee();
     $('t-chart').classList.toggle('nosong', !song); if (!song) { $('chListBox').open = $('chAddBox').open = true; return; }
@@ -402,7 +412,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
-        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}) });
+        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);
@@ -426,7 +436,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   function commit(push = true) {
     const keep = scrollers();
     if (push) { undoStack.push(song.text); if (undoStack.length > 40) undoStack.shift(); }
-    parsed.rows.forEach(r => r.chords.sort((a, b) => a.col - b.col)); song.text = srcText(); persist();
+    parsed.rows.forEach(r => r.chords.sort((a, b) => a.col - b.col)); song.text = srcText(); mine(); persist();
     parsed = parseChart(song.text); renderBody(); renderControls(); sendSolo(); highlight(true); edShow();
     keep.forEach(([el, t]) => { el.scrollTop = t; }); requestAnimationFrame(() => keep.forEach(([el, t]) => { el.scrollTop = t; }));
   }
@@ -464,7 +474,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   }
   $('chEdit').title = 'Akora çift dokunarak da düzenlemeye girebilirsin';
   $('chEdit').onclick = () => { if (!song) return; editing = !editing; edSel = null; if (editing) play(false); renderBody(); edShow(); };
-  $('chEdUndo').onclick = () => { if (!undoStack.length) return; song.text = undoStack.pop(); persist(); parsed = parseChart(song.text); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
+  $('chEdUndo').onclick = () => { if (!undoStack.length) return; song.text = undoStack.pop(); mine(); persist(); parsed = parseChart(song.text); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
   $('chEdDel').onclick = () => { if (!edSel) return; parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); };
   function renameSel(anchor) {
     if (!edSel) return; const cr = edSel.r, ck = edSel.k, rc = (anchor || $('chBody').querySelector('b.edsel'))?.getBoundingClientRect(); if (!rc) return;
@@ -590,8 +600,10 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     const s = addSong($('chTitle').value.trim(), $('chArtist').value.trim(), $('chText').value, $('chKeyIn').value.trim()); if (!s) return;
     $('chText').value = $('chTitle').value = $('chArtist').value = $('chKeyIn').value = ''; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);
   };
-  $('chDel').onclick = () => { if (!song || !confirm(`“${song.title}” silinsin mi?`)) return; lib = lib.filter(s => s.id !== song.id); persist(); play(false); open(lib[0]?.id); };
+  $('chDel').onclick = () => { if (!song || !confirm(`“${song.title}” silinsin mi?`)) return; lib = lib.filter(s => s.id !== song.id); if (song.auto) { songSheets.del(song.id).catch(() => {}); dispatchEvent(new CustomEvent('elpedali-gone', { detail: fold(song.title) })); } persist(); play(false); open(lib[0]?.id); };
 
+  // the texts of the songs the app made come a moment later; one whose text is lost is made again
+  const filled = lib.some(s => s.auto) ? songSheets.all().then(a => { const m = new Map(a); lib = lib.filter(s => !s.auto || m.has(s.id)); for (const s of lib) if (s.auto) s.text = m.get(s.id); if (song?.auto) open(song.id); else renderLib(); }).catch(() => {}) : Promise.resolve();
   $('chBm').href = bookmarklet();
   const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-go=chart]')?.click(), 0); }
   renderLib(); { const k = !fromHash && S.songKey, s = k && lib.find(x => fold(x.title) === k); open(s?.id || S.chart.id || lib[0]?.id); if (song && (fromHash || !S.songKey)) onOpen?.(fold(song.title)); ready = true; } if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
@@ -606,6 +618,6 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
     panic() { play(false); comp?.stop(); },
     start() { if (!song) return false; if (!playing) { play(true); toast('▶ Başladı'); } return true; },
     openKey(k) { const s = lib.find(x => fold(x.title) === k); if (s && s !== song && !playing && !editing) open(s.id); },
-    get lib() { return lib; }, get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, open, setShift,
+    get lib() { return lib; }, get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, putAuto, dropAuto, open, setShift,
   };
 }
