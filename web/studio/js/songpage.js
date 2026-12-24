@@ -83,12 +83,12 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
 
   // ---------- library ----------
   function renderLib() {
-$('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf(song) : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } listFill();
+$('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } listFill();
   }
   // all songs (or the active list) with a star each
   function songRows(q, none) {
     q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
-    $('chNum').textContent = `(${items.length})`;
+    $('chNum').textContent = items.length + ' şarkı';
     return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => songRow(esc, { k: fold(s.title), title: (n ? i + '. ' : '') + s.title, artist: artistOf(s), attr: `data-id="${s.id}"`, cur: s === song })).join('') || sets.emptyHtml(lib.length, q, esc, none);
   }
   function listFill() {
@@ -99,7 +99,9 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   const listPanel = on => { $('chListBox').open = on; };
   $('chListBox').ontoggle = () => { if ($('chListBox').open) listSee(); };
   $('chSearch').oninput = () => { listFill(); $('chList').scrollTop = 0; };
-  $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; if (b.dataset.id !== song?.id) open(b.dataset.id); listPanel(false); };
+  $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; $('chSearch').value = ''; if (b.dataset.id !== song?.id) open(b.dataset.id); else listFill(); listPanel(false); $('chListBox').scrollIntoView({ block: 'nearest' }); };
+  // opened by hand: the search box and the songs come to the top of the screen
+  for (const d of document.querySelectorAll('.pick')) d.firstElementChild.addEventListener('click', () => { if (!d.open) setTimeout(() => d.scrollIntoView({ block: 'start' }), 30); });
   new MutationObserver(() => { if ($('t-chart').classList.contains('sel')) listSee(); }).observe($('t-chart'), { attributes: true, attributeFilter: ['class'] });
   function addSong(title, artist, text, keyIn) {
     if (/<pre[\s>]/i.test(text)) { const d = new DOMParser().parseFromString(text, 'text/html'); text = (d.querySelector('pre.chords,pre') || d.body).innerText || d.body.textContent; }
@@ -373,7 +375,7 @@ $('chNow').textContent = song ? song.title + (artistOf(song) ? ' · ' + artistOf
   }
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
-    $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 ? ' (orijinal)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
+    $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 && innerWidth > 800 ? ' (orj.)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
     $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };

@@ -95,7 +95,7 @@ function renderChain() {
     const d = PEDALS[c.type], numeric = Object.entries(d.params).filter(([, p]) => !p.opts);
     return `<div class="pd ${c.on ? '' : 'off'}" style="--c:${d.color}" data-i="${i}">
       <div class="hd"><span class="nm">${d.name}</span>
-        <button data-a="up" aria-label="Yukarı">↑</button><button data-a="down" aria-label="Aşağı">↓</button><button data-a="del" aria-label="Sil">✕</button>
+        <button data-a="up" aria-label="Yukarı" title="Öne al">↑</button><button data-a="down" aria-label="Aşağı" title="Sona al">↓</button><button data-a="del" aria-label="Sil" title="Pedalı sil">✕</button>
         <button class="sw ${c.on ? 'on' : ''}" data-a="on">${c.on ? 'AÇIK' : 'KAPALI'}</button></div>
       <div class="ps">${Object.entries(d.params).map(([k, p]) => paramCtl(c, k, p)).join('')}</div>
       <div class="ex">✋ <select data-e="src" aria-label="El kontrolü">${srcOpts(c.expr.src)}</select>
@@ -128,10 +128,13 @@ $('chain').addEventListener('input', e => {
   save();
 });
 function chainChanged() { eng.build(S.chain); applyOn(); renderChain(); save(); }
-function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); $('btnBypass').textContent = S.bypass ? 'BYPASS (hepsi kapalı)' : 'Tümü açık'; $('btnBypass').classList.toggle('warn', S.bypass); renderBoard(); renderGauges(); }
+function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); renderBoard(); renderGauges(); }
 $('btnBypass').onclick = () => { S.bypass = !S.bypass; applyOn(); save(); };
 
-function renderBoard() { $('board').innerHTML = S.chain.map(c => `<span class="${c.on && !S.bypass ? 'on' : ''}" style="--c:${PEDALS[c.type].color}">${PEDALS[c.type].name}</span>`).join(''); }
+function renderBoard() { $('btnBypass').textContent = S.bypass ? '✕ Efektler kapalı' : '✓ Efektler açık'; $('btnBypass').classList.toggle('warn', S.bypass); $('btnBypass').classList.toggle('on', !S.bypass);
+  $('board').innerHTML = S.chain.map((c, i) => `<button data-i="${i}" class="${c.on && !S.bypass ? 'on' : ''}" aria-pressed="${c.on && !S.bypass}" title="Dokun: aç / kapat" style="--c:${PEDALS[c.type].color}">${PEDALS[c.type].name}</button>`).join(''); }
+// the pedals over the camera picture are switches too: reachable from every screen
+$('board').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (S.bypass) { S.bypass = false; toast('Efektler açık'); } else { const c = S.chain[+b.dataset.i]; c.on = !c.on; } applyOn(); renderChain(); save(); };
 function renderGauges() {
   $('gauges').innerHTML = S.chain.filter(c => c.on && !S.bypass && c.expr.src !== 'none').slice(0, 4).map(c => `<div class="gauge" style="--c:${PEDALS[c.type].color}" data-g="${c.id}"><b>0</b><div class="tube"><i></i></div>${PEDALS[c.type].name}</div>`).join('');
 }
@@ -322,22 +325,32 @@ $('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environme
 
 let wake = null;
 const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) { keepAwake(); eng.ac?.resume(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (running || looping)) { keepAwake(); eng.ac?.resume(); } });
 
+// The sound engine opens on its own when a play button is touched before "Başlat" (kamera ve ses): no camera, no microphone, no dead button
+let sound = null, soundOn = false, looping = false; const runLoop = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
+eng.wake = () => sound ??= (async () => {
+  await eng.start(S.latMode);
+  eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
+  eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
+  eng.build(S.chain); applyOn(); await perf.startAudio(); soundOn = true; runLoop(); showLat();
+})().catch(e => { sound = null; throw e; });
+const PLAYS = '#chPlay,#stPlay,#drPlay,#lpStep,#lpPlay,#soChords button,#chStrip button,#cdSvg,#tcSvg,.pad,.bkRef,.bkTest'; let waiting = false;
+document.addEventListener('click', e => {
+  const b = !soundOn && e.target.closest?.(PLAYS); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); if (waiting) return; waiting = true;
+  eng.wake().then(() => { waiting = false; b.isConnected && b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, () => { waiting = false; toast('Ses açılamadı'); });
+}, true);
 $('btnStart').onclick = async () => {
   $('btnStart').disabled = true;
   try {
     $('loadInfo').textContent = 'Ses başlatılıyor…';
-    await eng.start(S.latMode);
-    eng.inGain.gain.value = S.inGain; eng.master.gain.value = S.master; eng.monitor.gain.value = S.monitor ? 1 : 0; eng.loopGain.gain.value = S.loopVol;
-    eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
-    eng.build(S.chain); applyOn(); await perf.startAudio();
+    await eng.wake();
     if (S.src !== 'off') try { await eng.setSource(S.src, S.device); } catch { S.src = 'off'; toast('Ses girişi açılamadı'); }
     $('loadInfo').textContent = 'Kamera açılıyor…';
     let camOk = true; try { await openCam(); } catch (e) { camOk = false; toast('Kamera açılamadı (' + (e.name || e.message) + '): el takibi olmadan devam ediyor'); }
     if (camOk) { try { lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t); } catch (e) { toast('El takip modeli yüklenemedi: el takibi kapalı, ses ve şarkı çalışır'); } }
     $('startScr').style.display = 'none'; document.body.classList.add('running'); running = true; keepAwake(); listInputs(); showLat();
-    requestAnimationFrame(loop);
+    runLoop();
   } catch (e) {
     $('btnStart').disabled = false;
     $('loadInfo').textContent = 'Başlatılamadı: ' + (e.message || e) + '. Kamera iznini ver ve sayfayı yenile.';
@@ -392,7 +405,7 @@ function drawRecOverlay(c, W, H, P) {
 
 // ---------- recorder ----------
 $('btnRec').onclick = async () => {
-  if (!running) return toast('Önce Başlat');
+  if (!running) return toast('Önce kamerayı başlat');
   if (!rec.on) {
     try { rec.start(eng.recDest.stream); } catch (e) { return toast('Kayıt desteklenmiyor'); }
     $('btnRec').classList.add('on'); $('recbar').classList.add('show'); return;

@@ -107,7 +107,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, putAuto, dropA
   const other = s => s === 'mp3' ? 'yt' : s === 'yt' ? 'mp3' : null;
   function list() {
     const q = fold($('krSearch').value), f = s => has(s.k, 'mp3') || has(s.k, 'mid'), a = [...all().values()].filter(s => !q || fold(s.title + ' ' + s.artist).includes(q)).sort((x, y) => f(y) - f(x) || x.title.localeCompare(y.title, 'tr'));
-    $('krCount').textContent = `${all().size} şarkı · ${sel ? 'seçili: ' + (all().get(sel)?.title || '') : 'şarkı seç'}`;
+    $('krCount').textContent = all().size + ' şarkı'; $('krNowT').textContent = all().get(sel)?.title || 'Şarkı seçilmedi';
     $('krList').innerHTML = a.map(s => { const o = srcOf(s.k), h = has(s.k, o), m = num(marksOf(s.k, o)); return songRow(esc, { ...s, attr: `data-k="${esc(s.k)}"`, lead: `<i>${!h ? '＋' : o === 'mp3' ? '🎵' : o === 'mid' ? '🎹' : '▶'}</i>`, cur: s.k === sel, artist: !h ? 'kaynak ekle' : (m ? '✓ ' : '') + s.artist }); }).join('') || '<p class="small">Aramana uyan şarkı yok.</p>';
   }
   // timed lines that match the lines shown give them their times
@@ -382,7 +382,7 @@ export function initKaraoke({ S, save, $, esc, toast, songs, lib, putAuto, dropA
   $('krText').onchange = () => { if (!sel) return; const v = $('krText').value, r = parseLrc(v); if (r) setTimed(sel, r, src); else setText(sel, v); calc(); head(); list(); resheet(); toast('Sözler kaydedildi'); };
   let pickI = -1; $('krLines').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; pickI = +b.dataset.i; for (const x of $('krLines').children) x.classList.toggle('pick', x === b); $('krFrom').hidden = false; $('krFrom').textContent = `👆 Eşlemeyi ${pickI + 1}. satırdan düzelt`; if (has(sel, src) && (url || src === 'yt')) { seek(times[pickI]); start(); } };
   $('krFrom').onclick = () => { if (pickI >= 0 && pickI < lines.length && has(sel, src)) startSync(pickI); };
-  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; $('krListBox').open = false; picked(b.dataset.k); choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
+  $('krList').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; pickI = -1; $('krFrom').hidden = true; $('krListBox').open = false; $('krSearch').value = ''; picked(b.dataset.k); choose(b.dataset.k); $('krCard').scrollIntoView({ block: 'nearest' }); }; $('krSearch').oninput = list;
   let on = false; function vis() { const v = $('t-kara').classList.contains('sel'); if (v === on) return; on = v; if (!v) { pause(); resheet(); return; } const k = S.songKey; if (k && k !== sel && all().has(k)) choose(k); else { calc(); head(); list(); } }
   new MutationObserver(vis).observe($('t-kara'), { attributes: true, attributeFilter: ['class'] }); Promise.all([songFiles.init(), songChords.all().then(a => { for (const [k, r] of a) if (Array.isArray(r?.tl)) REC.set(k, r); }).catch(() => {}), songWords.all().then(a => { for (const [k, w] of a) if (K[k]?.net && K[k].text == null) Object.assign(K[k], w); }).catch(() => {})]).then(() => { on = false; vis(); fill.ready(); }); addEventListener('resize', () => { if (stage) { shown = -2; paint(); } });
   addEventListener('elpedali-panic', pause); for (const n of ['elpedali-lib', 'elpedali-lists']) addEventListener(n, () => { if (on) list(); });

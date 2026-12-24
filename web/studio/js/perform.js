@@ -234,10 +234,7 @@ export function initPerform(ctx) {
     if (e.code === 'Space') { // global start / stop (accompaniment, song, drums, loop, arp)
       e.preventDefault(); document.activeElement?.blur?.(); if (e.repeat) return;
       const ls = eng.loopState?.state, busy = songPage.playing || eng.drums?.running || songPage.comp?.running || arp?.running || ls === 'play' || ls === 'dub' || ls === 'rec';
-      if (busy) panic();
-      else if (S.tab === 'drums') $('drPlay').click();
-      else if (S.tab === 'looper') $('lpPlay').click();
-      else if (!songPage.start()) $('drPlay').click();
+      if (busy) panic(); else eng.wake().then(() => { if (S.tab === 'drums') $('drPlay').click(); else if (S.tab === 'looper') $('lpPlay').click(); else if (!songPage.start()) $('drPlay').click(); }).catch(() => toast('Ses açılamadı'));
       return;
     }
     if (e.repeat) return; const k = e.key.toLowerCase();
