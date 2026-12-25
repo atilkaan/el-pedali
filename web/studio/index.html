@@ -402,7 +402,7 @@
 </div>
 <div id="liveStage" hidden>
   <div class="stbar">
-    <div class="sttitle"><b id="stTitle"></b><small id="stMeta"></small></div>
+    <div class="sttitle"><div class="stt"><b id="stTitle"></b><button id="slBtn" class="add" aria-controls="stSolo">🎼 Solo ekle</button></div><small id="stMeta"></small></div>
     <button class="xbtn" id="stClose" aria-label="Sahne ekranını kapat">✕</button>
     <div class="stctl"><button class="go" id="stPlay">▶ Başlat</button><button id="stRew" aria-label="Başa sar" title="Başa sar">⏮</button><button id="stSong" class="songb" aria-label="Şarkı seç, listeyi aç">📖 Şarkılar</button><button id="stChordBtn" aria-label="Akor akışı: sıradaki akoru önceden göster">🎸 Akor</button>
       <span class="stgap"></span><span class="sttr"><em>Ton</em><button id="stDown" aria-label="Yarım ton aşağı">−</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">+</button></span><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="stsz"><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button></span></div>
@@ -412,6 +412,27 @@
     <div class="sfc"><em>Şimdi</em><div id="sfNow"></div></div>
     <div class="sfc nx"><em>Sıradaki <span id="sfCount"></span></em><div id="sfNext"></div><i><u id="sfBar"></u></i></div>
     <div class="sfc th"><em>Sonra</em><div id="sfThen"></div></div>
+  </div>
+  <div id="stSolo" hidden>
+    <div class="slbar"><button class="go" id="slPlay" aria-label="Soloyu dinle">▶ <span>Dinle</span></button><button id="slPrev" aria-label="Önceki ölçüler">‹</button><span id="slPos" role="status"></span><button id="slNext" aria-label="Sonraki ölçüler">›</button><button id="slNeck" aria-label="Gitar sapını göster ya da gizle" title="Gitar sapı"><svg viewBox="0 0 26 18" width="26" height="18" aria-hidden="true"><path d="M1 3h24M1 9h24M1 15h24M7 1v16M14 1v16M20 1v16" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="10.5" cy="9" r="3" fill="currentColor"/></svg></button><button id="slEdit" aria-label="Soloyu düzenle" title="Düzenle">✏️</button><button class="xbtn" id="slX" aria-label="Solo şeridini kapat">✕</button></div>
+    <div class="slrow"><div id="slTab"><div></div><i id="slCur" hidden></i></div><div id="slFret"></div></div>
+  </div>
+  <div id="soloDlg" role="dialog" aria-modal="true" aria-labelledby="sdTitle" hidden>
+    <div class="sdin">
+      <div class="sdh"><div><h2 id="sdTitle">Solo ekle</h2><small id="sdSong"></small></div><button class="xbtn" id="sdX" aria-label="Kapat">✕</button></div>
+      <div id="sdFind"></div>
+      <p id="sdTip"></p>
+      <textarea id="sdText" rows="7" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Solo tabı"></textarea>
+      <b class="sdl">Dokunarak yaz: tele ve perdeye bas, nota sıraya eklenir</b>
+      <div id="sdNeck"></div>
+      <div class="sdk"><button id="sdRest">Boşluk</button><button id="sdBar">│ Ölçü</button><button id="sdSame">Aynı anda</button><button id="sdUndo">↶ Geri al</button></div>
+      <label class="sdo">Nerede çalınıyor<select id="sdRow"></select></label>
+      <label class="sdo">Tab hangi tonda<select id="sdKey"></select></label>
+      <div id="sdPrev" hidden></div>
+      <div class="sdp" id="sdPg" hidden><button id="sdPgA" aria-label="Önceki ölçüler">‹</button><span id="sdPgT"></span><button id="sdPgB" aria-label="Sonraki ölçüler">›</button></div>
+      <small id="sdMsg" role="status"></small>
+      <div class="sda"><button class="go" id="sdPlay">▶ <span>Dinle</span></button><button class="mainb" id="sdSave">Kaydet</button><button id="sdDel" hidden>Sil</button></div>
+    </div>
   </div>
   <div id="stList" hidden>
     <div class="slh"><h2>Şarkılar</h2><button class="xbtn" id="stListX" aria-label="Kapat">✕</button></div>
