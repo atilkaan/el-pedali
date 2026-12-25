@@ -39,8 +39,8 @@ const GOALS = {
     [song('Şarkı 1', 0) + song('Şarkı 2', 0, 'cur'), 'Şarkını seç', 'Açık yeşil <b>Şarkı seç</b> kutusuna dokun, şarkıyı bul. Yoksa listenin altındaki <b>＋ Şarkı ekle</b>’ye akor sayfasının linkini yapıştır.'],
     [row(b('−'), b('Am', 'ye'), b('+')) + row(b('Kapo 2 ▾')), 'Tonunu ayarla', '− ve + ile sesine uydur. Kapo takıyorsan perdesini seç, akor şekilleri ona göre yazılır.'],
     [row(b('▶ Başlat', 'gr')), 'Başlat', 'Davul ve akorlar çalar, sayfa kendiliğinden kayar. Durdurmak için <b>DURDUR</b> ya da klavyede <b>Boşluk</b>.'],
-    [row(b('🎭 Sahne ekranı', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran, uzaktan okunacak büyüklükte görünür.'],
-    [row(b('🎼 Solo ekle', 'ye'), b('▶ Dinle', 'gr')), 'Solonu hatırla', 'Sahne ekranında şarkı adının yanındaki <b>Solo ekle</b>’ye bas, solonun tabını yapıştır ya da gitara dokunarak yaz. Sonra <b>🎼 Solo</b> onu altta açar, bir daha basınca kapatır. Şarkının tonu ya da kapo değişince tab da değişir.'],
+    [row(b('🎭 Sahne ekranı', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran görünür. <b>🎷 Caz</b> şarkıyı tek dokunuşla süslü caz akorlarına çevirir, bir daha dokununca aslına döner.'],
+    [row(b('🎼 Solo ekle', 'ye'), b('▶ Dinle', 'gr')), 'Solonu hatırla', 'Sahne ekranında şarkı adının yanındaki <b>Solo ekle</b>’ye bas, solonun tabını yapıştır ya da gitara dokunarak yaz. Notaya dokun: seçilir. Sürükle: kayar. Çift dokun: silinir. Kaydedince <b>🎼 Solo</b> onu altta açar, kapatır.'],
   ], ['chart', '#chListBox', 'Akorlar ekranını aç']],
   kara: ['🎤', 'Karaoke yap', 'Müzik çalar, sözler satır satır akar', [
     [song('Şarkı 1', 0, 'cur') + song('Şarkı 2', 0), 'Şarkını seç', '<b>Karaoke şarkıları</b>na dokun, şarkıyı seç.'],

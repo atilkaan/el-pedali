@@ -14,7 +14,8 @@ export function voicing(ch, bass = true) {
 
 // rhythm patterns: one char per 8th note.  D = down strum, U = up strum (top strings), B = bass, 1 = bass note, 2-5 = chord tones, - = rest (previous sound rings)
 export const PATS = { folk: 'D-DU-UDU', rock: 'DDDDDDDD', pop: 'D--U-UD-', reggae: '-U-U-U-U', arp: '12343432' };
-const patOf = cfg => cfg.style === 'custom' ? (cfg.pat || 'D-DU-UDU') : PATS[cfg.style] || null;
+const STAB = [0, 3, 10, 14];   // jazz: where the short chords fall in two bars (8ths)
+const patOf = cfg => cfg.jazz ? 'jazz' : cfg.style === 'custom' ? (cfg.pat || 'D-DU-UDU') : PATS[cfg.style] || null;
 
 export class Comp {
   constructor(ac, dest) {
@@ -54,6 +55,7 @@ export class Comp {
   }
   // one 8th-note step of a rhythm pattern
   pattern(pat, k, t, u, ch) {
+    if (this.cfg.jazz) return this.jazz(k, t, u, ch);
     const tok = pat[k % pat.length]; if (tok === '-') return;
     let gap = 1; for (let j = 1; j <= pat.length; j++) { if (pat[(k + j) % pat.length] !== '-') break; gap++; }
     const v = this.vc(ch.chord), ring = Math.max(0.12, u * gap * 0.95), up = v.up, strum = 0.012;
@@ -64,10 +66,22 @@ export class Comp {
     else if (tok === 'B') { this.releaseAll(t); if (v.bass != null) this.held.push(this.note(v.bass, t, ring * 2, 0.9, 0.55)); }
     else if (/[1-5]/.test(tok)) { const n = +tok; const m = n === 1 ? (v.bass ?? up[0]) : up[(n - 2) % up.length]; this.held.push(this.note(m, t, u * 4, 0.7, n === 1 ? 0.6 : 1)); }
   }
+  // jazz: a bass that walks in quarters towards the next chord, short chords between, the offbeats late (swing)
+  jazz(k, t, u, ch) {
+    const c = ch.chord, dt = t - this.ac.currentTime, v = this.vc(c); if (k % 8 === 0) this.held = this.held.slice(-12);
+    if (k % 2 === 0 && this.cfg.bass && v.bass != null) {
+      const nx = this.getChord(dt + 2 * u), fresh = ch.key !== this.walkKey, low = pc => 40 + ((pc - 4) % 12 + 12) % 12, root = c.bass ?? c.root; this.walkN = fresh ? 0 : (this.walkN || 0) + 1; this.walkKey = ch.key;
+      const go = nx && nx.key !== ch.key ? low(nx.chord.bass ?? nx.chord.root) : null, tone = i => low(c.root + (c.iv[i % c.iv.length] % 12));
+      const m = !this.walkN ? low(root) : go != null ? go + (go > (this.walkM ?? 45) ? -1 : 1) : [low(root), tone(1), tone(2), tone(3)][this.walkN % 4]; this.walkM = m; this.held.push(this.note(m, t, u * 1.85, 0.9, 0.62));
+    }
+    if (STAB.includes(k % 16)) { const at = t + (k % 2 ? u / 3 : 0); v.up.forEach((m, i) => this.held.push(this.note(m, at + i * 0.006, u * (k % 4 ? 0.9 : 1.6), 0.72, 1))); }
+  }
   // chord/texture samples play one voice (the chord root); single-note samples play every chord tone
   vc(chord) {
     const v = voicing(chord, this.cfg.bass), sn = this.cfg.sound?.startsWith('u:') ? bank.sounds.find(x => 'u:' + x.id === this.cfg.sound) : null;
     if (sn?.mode === 'root') return { up: [v.up[0]], bass: null };
+    // jazz voicing: no root (the bass has it), all tones inside one octave, so the hand hardly moves from chord to chord
+    if (this.cfg.jazz && chord.iv.length > 3) v.up = chord.iv.map(x => x % 12).filter(x => x && !(x === 7 && chord.iv.length > 4)).map(x => 54 + ((chord.root + x - 54) % 12 + 12) % 12).sort((a, b) => a - b);
     return v;
   }
   hold(ch, t, dur = null) {

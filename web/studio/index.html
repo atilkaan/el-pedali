@@ -404,7 +404,7 @@
   <div class="stbar">
     <div class="sttitle"><div class="stt"><b id="stTitle"></b><button id="slBtn" class="add" aria-controls="stSolo">🎼 Solo ekle</button></div><small id="stMeta"></small></div>
     <button class="xbtn" id="stClose" aria-label="Sahne ekranını kapat">✕</button>
-    <div class="stctl"><button class="go" id="stPlay">▶ Başlat</button><button id="stRew" aria-label="Başa sar" title="Başa sar">⏮</button><button id="stSong" class="songb" aria-label="Şarkı seç, listeyi aç">📖 Şarkılar</button><button id="stChordBtn" aria-label="Akor akışı: sıradaki akoru önceden göster">🎸 Akor</button>
+    <div class="stctl"><button class="go" id="stPlay">▶ Başlat</button><button id="stRew" aria-label="Başa sar" title="Başa sar">⏮</button><button id="stSong" class="songb" aria-label="Şarkı seç, listeyi aç"><i class="ic">📖 </i>Şarkılar</button><button id="stChordBtn" aria-label="Akor akışı: sıradaki akoru önceden göster"><i class="ic">🎸 </i>Akor</button><button id="stJazz" aria-pressed="false" aria-label="Akorları caz akorlarına çevir" title="Akorları caz akorlarına çevir"><i class="ic">🎷 </i>Caz</button>
       <span class="stgap"></span><span class="sttr"><em>Ton</em><button id="stDown" aria-label="Yarım ton aşağı">−</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">+</button></span><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="stsz"><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button></span></div>
   </div>
   <div class="stbody" id="stBody"></div>
@@ -422,16 +422,16 @@
       <div class="sdh"><div><h2 id="sdTitle">Solo ekle</h2><small id="sdSong"></small></div><button class="xbtn" id="sdX" aria-label="Kapat">✕</button></div>
       <div id="sdFind"></div>
       <p id="sdTip"></p>
-      <textarea id="sdText" rows="7" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Solo tabı"></textarea>
-      <b class="sdl">Dokunarak yaz: tele ve perdeye bas, nota sıraya eklenir</b>
-      <div id="sdNeck"></div>
-      <div class="sdk"><button id="sdRest">Boşluk</button><button id="sdBar">│ Ölçü</button><button id="sdSame">Aynı anda</button><button id="sdUndo">↶ Geri al</button></div>
+      <div class="sdtx"><textarea id="sdText" rows="7" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Solo tabı"></textarea><i id="sdMark" hidden></i></div>
+      <small id="sdMsg" role="status"></small>
+      <div class="sdp" id="sdPg" hidden><button id="sdPgA" aria-label="Önceki ölçüler">‹</button><span id="sdPgT"></span><button id="sdPgB" aria-label="Sonraki ölçüler">›</button></div>
+      <div id="sdPrev" hidden></div>
+      <p class="sdl" id="sdHint"><span><b>Boş yere dokun</b> ekle</span> <span><b>Notaya dokun</b> seç</span> <span><b>Sürükle</b> kaydır</span> <span><b>Çift dokun</b> sil</span></p>
+      <div id="sdNeck"><div class="nkw"><div class="nks"></div><div class="nkh"></div></div></div>
+      <div class="sdk"><button id="sdCut" class="cut">⌫ Sil</button><button id="sdBack" aria-label="Önceki nota">‹ Nota</button><button id="sdNext" aria-label="Sonraki nota">Nota ›</button><button id="sdAgain">Tekrarla</button><button id="sdRest">Boşluk</button><button id="sdBar">│ Ölçü</button><button id="sdSame">Aynı anda</button><button id="sdUndo">↶ Geri al</button></div>
       <label class="sdo">Nerede çalınıyor<select id="sdRow"></select></label>
       <label class="sdo">Tab hangi tonda<select id="sdKey"></select></label>
-      <div id="sdPrev" hidden></div>
-      <div class="sdp" id="sdPg" hidden><button id="sdPgA" aria-label="Önceki ölçüler">‹</button><span id="sdPgT"></span><button id="sdPgB" aria-label="Sonraki ölçüler">›</button></div>
-      <small id="sdMsg" role="status"></small>
-      <div class="sda"><button class="go" id="sdPlay">▶ <span>Dinle</span></button><button class="mainb" id="sdSave">Kaydet</button><button id="sdDel" hidden>Sil</button></div>
+      <div class="sda"><button class="go" id="sdPlay">▶ <span>Dinle</span></button><button class="mainb" id="sdSave">Kaydet</button><button id="sdDel" hidden>Soloyu sil</button></div>
     </div>
   </div>
   <div id="stList" hidden>
