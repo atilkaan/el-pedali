@@ -39,8 +39,8 @@ const GOALS = {
     [song('Şarkı 1', 0) + song('Şarkı 2', 0, 'cur'), 'Şarkını seç', 'Açık yeşil <b>Şarkı seç</b> kutusuna dokun, şarkıyı bul. Yoksa listenin altındaki <b>＋ Şarkı ekle</b>’ye akor sayfasının linkini yapıştır.'],
     [row(b('−'), b('Am', 'ye'), b('+')) + row(b('Kapo 2 ▾')), 'Tonunu ayarla', '− ve + ile sesine uydur. Kapo takıyorsan perdesini seç, akor şekilleri ona göre yazılır.'],
     [row(b('▶ Başlat', 'gr')), 'Başlat', 'Davul ve akorlar çalar, sayfa kendiliğinden kayar. Durdurmak için <b>DURDUR</b> ya da klavyede <b>Boşluk</b>.'],
-    [row(b('🎭 Sahne ekranı', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran görünür. <b>🎷 Caz</b> şarkıyı tek dokunuşla süslü caz akorlarına çevirir, bir daha dokununca aslına döner.'],
-    [row(b('🎼 Solo ekle', 'ye'), b('▶ Dinle', 'gr')), 'Solonu hatırla', 'Sahne ekranında şarkı adının yanındaki <b>Solo ekle</b>’ye bas, solonun tabını yapıştır ya da gitara dokunarak yaz. Notaya dokun: seçilir. Sürükle: kayar. Çift dokun: silinir. Kaydedince <b>🎼 Solo</b> onu altta açar, kapatır.'],
+    [row(b('🎭 SAHNE EKRANI', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran görünür. <b>🎷 Caz</b> şarkıyı tek dokunuşla süslü caz akorlarına çevirir, bir daha dokununca aslına döner.'],
+    [row(b('🎼 Solo ekle', 'ye'), b('▶ Dinle', 'gr')), 'Solonu hatırla', 'Sahne ekranında şarkı adının yanındaki <b>Solo ekle</b>’ye bas, solonun tabını yapıştır: notalar gitar sapına da gelir. Ya da sapa dokunarak yaz. Notaya dokun: seçilir. Sürükle: kayar. Çift dokun: silinir. Kaydedince <b>🎼 Solo</b> onu altta açar, kapatır.'],
   ], ['chart', '#chListBox', 'Akorlar ekranını aç']],
   kara: ['🎤', 'Karaoke yap', 'Müzik çalar, sözler satır satır akar', [
     [song('Şarkı 1', 0, 'cur') + song('Şarkı 2', 0), 'Şarkını seç', '<b>Karaoke şarkıları</b>na dokun, şarkıyı seç.'],
@@ -61,7 +61,7 @@ const GOALS = {
     [`<div class="mr">${lips(17, 17, 'A')}${lips(9, 11, 'O')}${lips(24, 6, 'İ')}</div>`, 'Çal ve ağzını oynat', 'Ses çıkarmana gerek yok. Ağzını aç: A. Büz: O, U. Gülümse: E, İ. Kapatınca ses de kısılır.'],
   ], ['pedals', '#addPedal', '+ Pedal ekle']],
   rec: ['🎬', 'Videonu çek ve paylaş', 'Gitarın, şarkın ve efektlerin tek videoda', [
-    [row(b('● Kayıt', 'rd')), 'Kayıt düğmesine dokun', 'Kameranın sağ üstünde. Karaoke ve sahne ekranında sol üstteki <b>Kayıt</b> da aynı işi yapar.'],
+    [row(b('● Kayıt', 'rd')), 'Kayıt düğmesine dokun', 'Kameranın sağ üstünde. Karaoke ekranında sol üstteki <b>Kayıt</b> da aynı işi yapar. Sahne ekranını çekeceksen önce kaydı başlat, sonra sahne ekranını aç.'],
     [row(b('▯ Dikey', 'or'), b('▭ Yatay')) + row(b('3 sn', 'or'), b('10 sn')), 'Biçimi ve süreyi seç', 'Reels için dikey. Geri sayım, gitarını eline almana zaman tanır.'],
     [row(b('■ 0:42', 'rd')), 'Çal, sonra bitir', 'Aynı düğmeye bir daha dokun. Bitince bütün ses kapanır.'],
     [row(b('Paylaş', 'ye')) + row(b('⬇ İndir')), 'Paylaş', 'Video <b>Kayıtlarım</b>’da da saklanır, sonra yine açabilirsin.'],
@@ -91,7 +91,7 @@ const SCREENS = {
   hands: ['Eller', () => li([['Hareket seç', 'Bir işlevin yanındaki düğmeye dokun, hangi el hareketinin yapacağını seç.'], ['⚠', 'Aynı ekranda iki işe aynı hareket verilirse çıkar, birini değiştirince kalkar.'], ['Kalibre et', '3 saniye boyunca elini uçtan uca gezdir. Değer uçlara ulaşmıyorsa yap.'], ['Yumuşatma', 'Değer titriyorsa artır.'], ['El algılanmıyorsa', 'Işığı artır, avucun kameraya baksın, 40–70 cm uzakta dur, hareketi yarım saniye tut.']]) + `<div class="hgrid">${pose('fist', 'Yumruk', 'Efekt aç / kapat')}${pose('1', '1 parmak', 'Preset 1, Solo’da 1. akor')}${pose('2', '2 parmak', 'Preset 2, Solo’da 2. akor')}${pose('3', '3 parmak', 'Preset 3, Solo’da 3. akor')}${pose('4', '4 parmak', 'Solo’da 4. akor')}${pose('palm', 'Açık el', 'Boş, istersen bir iş ver')}</div>`],
   io: ['Ses · MIDI', () => li([['Giriş', 'Ses kartı (iRig HD, Focusrite…) takılınca listede çıkar. Telefonun mikrofonundan daha temiz ve daha az gecikmeli.'], ['Kulaklık tak', 'Hoparlörde ses mikrofona geri döner ve öter.'], ['Gecikme modu', 'Çıtırtı duyarsan <b>Dengeli</b>’yi seç.'], ['MIDI', 'Pedalboard’ı USB ile bağla. Yumruk CC 80, presetler Program Change 1–3, looper CC 81 gönderir.'], ['Kendi sesin', 'Tek notalı ya da pad bir ses yükle, akorların <b>Ses</b> listesinde 📁 ile çıkar. Dosya adında nota yazıyorsa (WarmPad_C3) kök notası bilinir.']])],
 };
-const TIPS = `<div class="htips"><p>${b('Yeşil', 'gr')} çalar, ${b('Şarkı seç', 'so')} açık yeşil kutuda şarkını seçersin, ${b('sarı', 'ye')} bir ekran açar, ${b('turuncu', 'or')} şu an seçili olandır. Sağında ok olan satırlar dokununca açılır.</p><p><b>DURDUR</b> ya da <b>Esc</b> çalan her şeyi durdurur, <b>MUTE</b> sesi keser.</p><p>Elin algılanmıyorsa ışığı artır, avucun kameraya baksın, 40–70 cm uzakta dur.</p></div>`;
+const TIPS = `<div class="htips"><p>${b('Yeşil', 'gr')} çalar, ${b('Şarkı seç', 'so')} açık yeşil kutuda şarkını seçersin, ${b('sarı', 'ye')} bir ekran açar, ${b('turuncu', 'or')} şu an seçili olandır. Sağında ok olan satırlar dokununca açılır.</p><p><b>DURDUR</b> ya da <b>Esc</b> çalan her şeyi durdurur, <b>MUTE</b> sesi keser. Yanındaki <b>AÇ / KAPAT</b> yalnız kamerayı açıp kapatır, ses sürer.</p><p>Elin algılanmıyorsa ışığı artır, avucun kameraya baksın, 40–70 cm uzakta dur.</p></div>`;
 
 export function initHowto({ $ }) {
   const dlg = $('howDlg'), body = $('howBody'), ttl = dlg.querySelector('h2');

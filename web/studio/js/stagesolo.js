@@ -40,7 +40,7 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
   }
   const headOf = () => demo ? (eng.ac.currentTime - demo.t0) / barSec() : -1;
   function pump() {   // called for every picture: notes are handed to the sound card a little ahead
-    if (!demo) return; const h = headOf(), sec = barSec(); if (h >= demo.bars.length) { const w = demo.where; stop(); if (w === 'dlg') paintPreview(); else pg = 0; return; }
+    if (!demo) return; const h = headOf(), sec = barSec(); if (h >= demo.bars.length) { const w = demo.where; stop(); if (w === 'dlg') paint2(); else pg = 0; return; }
     for (; demo.i < demo.list.length && (demo.list[demo.i].at - h) * sec < 0.25; demo.i++) {
       const x = demo.list[demo.i]; if (x.f < 0) continue; const nx = demo.list.slice(demo.i + 1).find(y => y.s === x.s) || { at: x.at + 0.5 }, any = demo.list.slice(demo.i + 1).find(y => y.at > x.at), end = Math.min(nx.at, any ? any.at + 0.06 : 99);
       const s = pluck(OPEN[x.s] + x.f + demo.capo, Math.max(eng.ac.currentTime, demo.t0 + x.at * sec), Math.min(1.1, (end - x.at) * sec), { soft: x.t === 'h' || x.t === 'p', bent: !!x.b }); if (s) demo.src.push(s);
@@ -106,8 +106,8 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     const m = isMinor(s.key) ? 'm' : '', at = pc(sol?.k || s.key); $('sdKey').innerHTML = KEY_ROOTS.map((_, i) => { const n = transposeSym('C' + m, i, api.flats()); return `<option value="${n}"${i === at ? ' selected' : ''}>${n}${i === pc(s.key) ? ' (orijinal)' : i === ((pc(s.key) + s.shift) % 12 + 12) % 12 ? ' (şu anki)' : ''}</option>`; }).join('');
     const hit = PAGE.get(fold(s.title)), q = 'https://www.google.com/search?q=' + encodeURIComponent(`${s.title} ${api.artist()} gitar solo tab`), site = hit && (/songsterr/.test(hit.u) ? 'Songsterr' : 'Ultimate Guitar');
     $('sdFind').innerHTML = (hit ? `<a class="btn hit" target="_blank" rel="noopener" href="${esc(hit.u)}">🌐 ${hit.full ? 'Tam tab' : 'Solo tabı'}: ${site} ↗</a>` : '') + `<a class="btn" target="_blank" rel="noopener" href="${esc(q)}">${hit ? 'Başka ara' : '🌐 İnternette ara'} ↗</a>`;
-    $('sdTip').textContent = hit?.full ? 'Bu sayfada şarkının tamamı var, solosu içinde olabilir. Kopyala, kutuya yapıştır ya da alttaki gitara dokunarak yaz.' : 'Bulduğun tabı kopyala, kutuya yapıştır ya da alttaki gitara dokunarak yaz.';
-    was = JSON.stringify(draft()); dp = 0; $('soloDlg').hidden = false; $('soloDlg').scrollTop = 0; reread(); paint2({ turn: false }); const f = prev.bars.flatMap(b => b.n.map(x => x.f)).filter(x => x > 0), mid = f.length ? (Math.min(...f) + Math.max(...f)) / 2 : 7; fret.scrollLeft = neckGeo(0, 22, NW).mid(Math.round(mid)) - fret.clientWidth / 2;
+    $('sdTip').textContent = hit?.full ? 'Bu sayfada şarkının tamamı var, solosu içinde olabilir. Kopyala, kutuya yapıştır: notalar gitar sapına da gelir.' : 'Bulduğun tabı kutuya yapıştır: notalar alttaki gitar sapına da gelir. Ya da sapa dokunarak kendin yaz.';
+    was = JSON.stringify(draft()); dp = 0; $('soloDlg').hidden = false; $('soloDlg').scrollTop = 0; reread(); cur = E.curOf(prev.t.notes[0]); paint2({ turn: false }); const f = prev.bars.flatMap(b => b.n.map(x => x.f)).filter(x => x > 0), mid = f.length ? (Math.min(...f) + Math.max(...f)) / 2 : 7; fret.scrollLeft = neckGeo(0, 22, NW).mid(Math.round(mid)) - fret.clientWidth / 2;
   }
   const close = () => { if (JSON.stringify(draft()) !== was && area.value.trim() && !close.sure) { close.sure = true; setTimeout(() => { close.sure = false; }, 4000); toast('Kaydedilmedi. Kapatmak için ✕’e bir daha bas'); return; } close.sure = false; dialog(false); };
   const PIC = () => ({ w: $('sdPrev').clientWidth || $('soloDlg').clientWidth - 26, gap: 17, fs: 15 });
@@ -119,13 +119,13 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     $('sdMsg').textContent = prev.notes ? `${prev.bars.length} ölçü, ${prev.notes} nota.${prev.bad ? ' Altı telli olmayan satırlar atlandı.' : ''}${n ? ` Sahnede şarkının tonuna göre ${Math.abs(n)} perde ${n > 0 ? 'yukarı' : 'aşağı'} kayar.` : ''}` : area.value.trim() && !prev.bars.length ? 'Tab bulunamadı. Altı satır olmalı: e|--- B|--- G|--- D|--- A|--- E|---' : ''; $('sdMsg').classList.toggle('no', !prev.bars.length && !!area.value.trim());
     $('sdPlay').disabled = $('sdSave').disabled = !prev.notes; $('sdCut').disabled = $('sdBack').disabled = $('sdNext').disabled = !prev.notes && !cur; $('sdAgain').disabled = !note; $('sdUndo').disabled = !undo.length;
   }
-  // the neck: the notes of this bar; the chosen one is bright and can be dragged
-  function paintNeck(grip = true) {
-    NW = Math.max(fret.clientWidth, 1080); const N = prev.t.notes, at = E.placeOf(prev.t, cur), k = at ? at.k : N.at(-1)?.k ?? 0, all = stepsOf(N.filter(x => x.k >= k && x.k <= k + 1).map(x => ({ ...x, at: x.k + x.p }))), end = all.findIndex(x => x.at >= k + 1), part = all.slice(0, end < 0 ? undefined : end + 1);
-    const i = cur?.kind === 'note' ? part.findIndex(x => x.n.some(q => E.same(q, cur))) : -1, o = i < 0 ? { marks: [...new Map(N.filter(x => x.k === k && x.f >= 0).map(x => [x.s + ':' + x.f, { s: x.s, f: x.f, k: 'dim' }])).values()], links: [] } : order(part, i, 'dim');
-    if (i >= 0) for (const m of o.marks) if (m.k === 'now' && m.s !== cur.s) m.k = 'soon'; wood.innerHTML = neck({ lo: 0, hi: 22, w: NW, h: NH, ...o, id: 'nd', tap: true }); fret.firstElementChild.style.width = NW + 'px'; if (!grip) return;
+  // the neck: all notes of the bars in the picture; the chosen one (or the sounding one, head) is bright, arrows show what comes next
+  function paintNeck(grip = true, head = -1) {
+    NW = Math.max(fret.clientWidth, 1080); const [k, bars] = prev.pages[dp] || [0, 1], N = prev.t.notes, here = x => x.k >= k && x.k < k + bars, all = stepsOf(N.filter(x => x.k >= k).map(x => ({ ...x, at: x.k + x.p }))), end = all.findIndex(x => x.at >= k + bars), part = all.slice(0, end < 0 ? undefined : end + 1), at = head < 0 ? null : lastAt(prev.bars, head);
+    const i = head >= 0 ? (at ? part.findIndex(x => Math.abs(x.at - at.k - at.p) < 1e-6) : -1) : cur?.kind === 'note' ? part.findIndex(x => x.n.some(q => E.same(q, cur))) : -1, o = i < 0 ? { marks: [...new Map(N.filter(x => here(x) && x.f >= 0).map(x => [x.s + ':' + x.f, { s: x.s, f: x.f, k: 'dim' }])).values()], links: [] } : order(part, i, 'dim');
+    if (i >= 0 && head < 0) for (const m of o.marks) if (m.k === 'now' && m.s !== cur.s) m.k = 'soon'; wood.innerHTML = neck({ lo: 0, hi: 22, w: NW, h: NH, ...o, id: 'nd', tap: true }); fret.firstElementChild.style.width = NW + 'px'; if (head >= 0) grips.innerHTML = ''; if (!grip) return;
     // one handle for every place; a place used several times belongs to the note nearest to the chosen one
-    const g = neckGeo(0, 22, NW), { pad, gap } = neckRows(NH), me = cur ? cur.x + cur.y * 1e4 : 1e9; hands = o.marks.map(m => ({ m, n: N.filter(x => x.s === m.s && x.f === m.f && x.k >= k && x.k <= k + 1).sort((a, b) => (E.same(b, cur) - E.same(a, cur)) || Math.abs(a.x + a.y * 1e4 - me) - Math.abs(b.x + b.y * 1e4 - me))[0] })).filter(h => h.n);
+    const g = neckGeo(0, 22, NW), { pad, gap } = neckRows(NH), me = cur ? cur.x + cur.y * 1e4 : 1e9; hands = o.marks.map(m => ({ m, n: N.filter(x => x.s === m.s && x.f === m.f && x.k >= k && x.k <= k + bars).sort((a, b) => (E.same(b, cur) - E.same(a, cur)) || Math.abs(a.x + a.y * 1e4 - me) - Math.abs(b.x + b.y * 1e4 - me))[0] })).filter(h => h.n);
     grips.innerHTML = hands.map(({ m, n }, j) => { const on = E.same(n, cur), w = on ? 52 : 38, h = gap + 2; return `<button class="nh${on ? ' me' : ''}" data-i="${j}" aria-label="${'eBGDAE'[m.s]} teli ${m.f}. perde${on ? ', seçili' : ''}" style="left:${(g.mid(m.f) + aside(o.marks, m) * 14 - w / 2).toFixed(1)}px;top:${(pad + m.s * gap - h / 2).toFixed(1)}px;width:${w}px;height:${h.toFixed(1)}px"></button>`; }).join('');
   }
   // the chosen number is also marked in the text box
@@ -135,7 +135,7 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     const q = prev.t.sys[n.y], x = cell.l + (q.pre[n.s] + n.x) * cell.w - area.scrollLeft, y = cell.t + q.l[n.s] * cell.h - area.scrollTop; i.hidden = x < 4 || y < 2 || x + cell.w * n.z > area.clientWidth || y + cell.h > area.clientHeight; i.style.cssText = `left:${x - 2}px;top:${y}px;width:${cell.w * n.z + 4}px;height:${cell.h}px`;
   }
   function seeText() { const n = E.noteAt(prev.t, cur); if (n && cell && document.activeElement !== area) { const q = prev.t.sys[n.y], x = (q.pre[n.s] + n.x) * cell.w, y = q.l[0] * cell.h; if (x < area.scrollLeft + 20 || x > area.scrollLeft + area.clientWidth - 50) area.scrollLeft = Math.max(0, x - area.clientWidth / 2); if (y < area.scrollTop || y + cell.h * 6 > area.scrollTop + area.clientHeight) area.scrollTop = Math.max(0, y - 6); } }
-  function seeNeck() { const n = E.noteAt(prev.t, cur); if (!n || n.f < 0) return; const x = neckGeo(0, 22, NW).mid(n.f); if (x < fret.scrollLeft + 40 || x > fret.scrollLeft + fret.clientWidth - 40) fret.scrollLeft = x - fret.clientWidth / 2; }
+  function seeNeck(n = E.noteAt(prev.t, cur)) { if (!n || n.f < 0) return; const x = neckGeo(0, 22, NW).mid(n.f); if (x < fret.scrollLeft + 40 || x > fret.scrollLeft + fret.clientWidth - 40) fret.scrollLeft = x - fret.clientWidth / 2; }
   // everything after a change or another choice
   function paint2({ grip = true, turn = true, text = true } = {}) { const at = E.placeOf(prev.t, cur); if (turn) { if (at) dp = Math.max(0, prev.pages.findIndex(([a, c]) => at.k >= a && at.k < a + c)); else if (!cur && text) dp = 999; } paintPreview(); paintNeck(grip); paintMark(); if (text) { seeText(); paintMark(); } if (grip) seeNeck(); }
   const sound = n => { if (n && n.f >= 0 && eng.ac?.state === 'running') pluck(OPEN[n.s] + n.f, eng.ac.currentTime + 0.01, 0.7); };
@@ -176,19 +176,25 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
   $('sdSame').onclick = () => { together(!same); if (same) toast('Şimdi dokunacağın nota, seçili notayla birlikte çalar'); };
   const back = () => { const u = undo.pop(); if (!u) return; if (demo) stop(); area.value = lastText = u.t; cur = u.c; tapped = null; still(() => { reread(); paint2(); }); }; $('sdUndo').onclick = back;
   $('sdRow').onchange = $('sdKey').onchange = () => { reread(); paintPreview(); };
-  const flip = d => { if (demo) stop(); dp += d; paintPreview(); }; $('sdPgA').onclick = () => flip(-1); $('sdPgB').onclick = () => flip(1);
+  const flip = d => { if (demo) stop(); dp = Math.max(0, Math.min(prev.pages.length - 1, dp + d)); const [a, c] = prev.pages[dp]; cur = E.curOf(prev.t.notes.find(n => n.k >= a && n.k < a + c)); tapped = null; paint2({ turn: false }); }; $('sdPgA').onclick = () => flip(-1); $('sdPgB').onclick = () => flip(1);
   // ----- in the text box: only the numbers go, the lines and their columns stay -----
   const follow = () => { if (area.selectionStart !== area.selectionEnd || $('soloDlg').hidden) return; const c = E.fromCaret(area.value, area.selectionStart); if (c === undefined && !cur) return; cur = c ?? null; paint2({ text: false }); };
   const wrote = (v, caret) => { if (v !== lastText) keep(lastText); area.value = lastText = v; area.setSelectionRange(caret, caret); clearTimeout(area.t); area.t = setTimeout(() => { reread(); follow(); paint2({ text: false }); }, 160); };
+  // a pasted tab goes onto the neck at once: its first note is chosen, the arrows show the order; on a phone the keyboard makes room
+  let pasteAt = 0;
+  function pasted() {
+    clearTimeout(area.t); const c = clean(area.value); if (c !== lastText) keep(lastText); area.value = lastText = c; tapped = null; reread(); const T = prev.t, n = T.notes.find(x => E.caretOf(T, x) >= pasteAt) || T.notes[0]; cur = E.curOf(n); if (!n) { paint2({ text: false }); return; }
+    const i = E.caretOf(T, n); area.setSelectionRange(i, i); if (matchMedia('(pointer: coarse)').matches) area.blur(); area.scrollTop = area.scrollLeft = 0; paint2(); fret.scrollLeft = neckGeo(0, 22, NW).mid(Math.max(0, n.f)) - fret.clientWidth / 2; const see = () => { if (!$('soloDlg').hidden) fret.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; const w = [setTimeout(see, 60), setTimeout(see, 450)]; $('soloDlg').addEventListener('pointerdown', () => w.forEach(clearTimeout), { once: true, capture: true }); // twice: the phone's keyboard may still be closing. Never under a finger
+  }
   area.addEventListener('beforeinput', e => {
-    const t = e.inputType, v = area.value, a = area.selectionStart, b = area.selectionEnd; due = null; if (demo) stop(); if (t === 'historyUndo') { e.preventDefault(); back(); return; } if (e.isComposing || /Composition/.test(t)) return;
+    const t = e.inputType, v = area.value, a = area.selectionStart, b = area.selectionEnd; due = null; pasteAt = a; if (demo) stop(); if (t === 'historyUndo') { e.preventDefault(); back(); return; } if (e.isComposing || /Composition/.test(t)) return;
     const r = /^delete/.test(t) ? E.eraseText(v, a, b, /Forward/.test(t) ? 1 : -1) : /^insert(Text|FromPaste|ReplacementText)$/.test(t) ? E.typeText(v, a, b, e.data ?? e.dataTransfer?.getData('text/plain') ?? '') : null; if (!r) return; if (e.cancelable) { e.preventDefault(); wrote(r.v, r.a); } else due = r;
   });
   area.addEventListener('input', e => {
     let v = area.value, r = due; due = null; const at = area.selectionStart;
     // some phone keyboards change the box first and ask later: work out what was typed and do it properly
     if (!r && Math.abs(v.length - lastText.length) <= 4 && (e.isComposing || /Composition|^delete/.test(e.inputType || ''))) { let i = 0, j = 0; const m = Math.min(v.length, lastText.length); while (i < m && v[i] === lastText[i]) i++; while (j < m - i && v.at(-1 - j) === lastText.at(-1 - j)) j++; const gone = lastText.slice(i, lastText.length - j), came = v.slice(i, v.length - j); if (!/\n/.test(gone + came) && gone.length + came.length <= 4) r = came ? E.typeText(lastText, at - came.length, at - came.length + gone.length, came) : gone ? E.eraseText(lastText, at + gone.length, at + gone.length, -1) : null; }
-    if (r) { wrote(r.v, r.a); return; } const c = clean(v); if (c !== v && !e.isComposing) wrote(c, c.length); else { if (v !== lastText) keep(lastText); lastText = v; clearTimeout(area.t); area.t = setTimeout(() => { cur = null; reread(); follow(); paint2({ text: false }); if (/Paste/.test(e.inputType || '') && !cur) { dp = 0; paintPreview(); } }, 160); }
+    if (r) { wrote(r.v, r.a); return; } if (/Paste|Drop/.test(e.inputType || '')) { pasted(); return; } const c = clean(v); if (c !== v && !e.isComposing) wrote(c, c.length); else { if (v !== lastText) keep(lastText); lastText = v; clearTimeout(area.t); area.t = setTimeout(() => { cur = null; reread(); follow(); paint2({ text: false }); }, 160); }
   });
   for (const t of ['click', 'keyup']) area.addEventListener(t, follow); area.addEventListener('scroll', () => { if (prev) paintMark(); });
   // ----- keyboard, when the text box is not in use: numbers change the fret -----
@@ -198,7 +204,7 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     else if (/^\d$/.test(k) && n) { const now = performance.now(), two = typed && now - typed.t < 900 && E.same(typed.c, cur) ? +(typed.d + k) : 99, f = two <= 22 ? two : +k; apply(E.move(area.value, cur, n.s, f)); typed = { t: now, d: k, c: cur }; sound({ s: n.s, f }); }
     else return; e.preventDefault();
   }
-  $('sdPlay').onclick = () => { reread(); if (!demo) $('sdPrev').scrollIntoView({ block: 'center', behavior: 'smooth' }); listen('dlg', prev.bars, prev.pages[dp]?.[0] || 0, 0); }; $('sdX').onclick = close;
+  $('sdPlay').onclick = () => { if (demo) { stop(); paint2(); return; } last = ''; reread(); $('sdPrev').scrollIntoView({ block: 'center', behavior: 'smooth' }); listen('dlg', prev.bars, prev.pages[dp]?.[0] || 0, 0); }; $('sdX').onclick = close;
   $('sdSave').onclick = () => { reread(); if (!prev.notes) return; song().solo = draft(); api.save(); dialog(false); show(true); toast('Solo kaydedildi'); };
   $('sdDel').onclick = () => { if (!close.del) { close.del = true; $('sdDel').textContent = 'Emin misin?'; setTimeout(() => { close.del = false; $('sdDel').textContent = 'Soloyu sil'; }, 3500); return; } close.del = false; delete song().solo; api.save(); dialog(false); show(false); toast('Solo silindi'); };
   addEventListener('keydown', e => { if ($('soloDlg').hidden) return; if (e.key === 'Escape') { close(); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.target === area && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { back(); e.preventDefault(); } else if (!e.target.closest?.('textarea,select')) { keys(e); e.stopImmediatePropagation(); } }, true);
@@ -210,7 +216,7 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     // every picture while the stage is open
     frame() {
       if (demo?.where === 'strip' && api.playing()) stop(); pump(); if (!this.busy) { if (open) paint(); glow(); return; } if (!demo) return;
-      const h = Math.max(0, headOf()), i = prev.pages.findIndex(([a, c]) => h >= a && h < a + c), at = lastAt(prev.bars, h), k = i + '|' + (at ? at.k + at.p : ''); if (i >= 0 && k !== last) { last = k; dp = i; paintPreview(h); }
+      const h = Math.max(0, headOf()), i = prev.pages.findIndex(([a, c]) => h >= a && h < a + c), at = lastAt(prev.bars, h), k = i + '|' + (at ? at.k + at.p : ''); if (i >= 0 && k !== last) { last = k; dp = i; paintPreview(h); paintNeck(false, h); if (at) seeNeck(prev.bars[at.k].n.find(x => x.p === at.p)); }
     },
     song() { stop(); $('soloDlg').hidden = true; show(false); },   // another song, or the stage opens or closes: the strip waits for the user
     refresh() { button(); layout(); },                              // another key or capo

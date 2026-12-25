@@ -95,7 +95,7 @@ addEventListener('scroll', cut, { passive: true, capture: true }); addEventListe
 $('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
 $('addPedal').onchange = e => {
   const t = e.target.value; if (!t) return; e.target.value = ''; const src = PEDALS[t].src, at = src ? S.chain.findIndex(c => c.type === 'delay' || c.type === 'reverb') : -1; // the talk box speaks before the echoes
-  S.chain.splice(at < 0 ? S.chain.length : at, 0, pedal(t, true, {}, src)); chainChanged(); if (src) { S.bypass = false; applyOn(); toast(running ? 'Aç: A · büz: O, U · gülümse: E, İ' : '👄 Şimdi kamerayı başlat, ağzını görsün'); }
+  S.chain.splice(at < 0 ? S.chain.length : at, 0, pedal(t, true, {}, src)); chainChanged(); if (src) { S.bypass = false; applyOn(); toast(camOn ? 'Aç: A · büz: O, U · gülümse: E, İ' : '👄 Şimdi kamerayı aç, ağzını görsün'); }
 };
 const srcOpts = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>Yok (sabit)</option>` + Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
 function paramCtl(c, k, p) {
@@ -335,12 +335,31 @@ for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored()); // als
 let sharp = false; const camSize = hd => ({ width: { ideal: hd ? 1280 : 640 }, height: { ideal: hd ? 720 : 480 } });
 const camHd = async on => { if (sharp === on) return; sharp = on; try { await stream?.getVideoTracks()[0]?.applyConstraints(camSize(on)); } catch {} };
 async function openCam() {
-  stream?.getTracks().forEach(t => t.stop());
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, ...camSize(sharp) }, audio: false });
   video.srcObject = stream; await video.play();
   for (const el of [video, cvs]) el.classList.toggle('mirror', mirrored());
+  const s = stream; s.getVideoTracks()[0].onended = () => { if (stream === s) closeCam(); }; camShow(true); // taken by another app or unplugged
 }
-$('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; save(); if (running) try { await openCam(); } catch { toast('Kamera değiştirilemedi'); } };
+// the camera button: closing the camera leaves the sound alone; the hands and the mouth let go of everything they were holding
+let camOn = false, camBusy = false;
+function camShow(on) {
+  camOn = on; const b = $('btnCam'), t = on ? 'Kamerayı kapat' : 'Kamerayı aç'; b.classList.toggle('off', !on); b.querySelector('b').textContent = on ? 'KAPAT' : 'AÇ'; b.title = t; b.setAttribute('aria-label', t); $('btnFlip').disabled = !on; $('camOff').hidden = on || !running;
+}
+function closeCam() {
+  const s = stream; stream = null; s?.getTracks().forEach(t => t.stop()); video.srcObject = null; hands.update({}, mirrored(), performance.now()); mouth.lm = null; mouth.seen = false; if (mouth.val['M.open'] != null) mouth.val['M.open'] = 0; dust.clear(); camShow(false);
+  $('stHands').textContent = 'Kamera kapalı'; $('stFps').textContent = '— fps';
+}
+async function reopenCam() {
+  if (camBusy) return; camBusy = true; $('btnCam').disabled = true;
+  try { await openCam(); lmk ??= await loadLandmarker(() => {}); } catch (e) { if (stream) toast('El takip modeli yüklenemedi: el takibi kapalı'); else { camShow(false); toast('Kamera açılamadı (' + (e.name || e.message) + ')'); } }
+  camBusy = false; $('btnCam').disabled = false;
+}
+$('btnCam').onclick = async () => {
+  if (!running) { if (!$('btnStart').disabled) await begin(); return; } if (!camOn) return reopenCam();
+  if (takes.on) { toast('Kayıt sürüyor. Önce kaydı bitir'); return; } closeCam();
+};
+$('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; save(); if (camOn) try { await openCam(); } catch { closeCam(); toast('Kamera değiştirilemedi'); } };
 
 let wake = null;
 const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
@@ -378,7 +397,7 @@ const begin = async () => {
     $('loadInfo').textContent = 'Kamera açılıyor…';
     let camOk = true; try { await openCam(); } catch (e) { camOk = false; toast('Kamera açılamadı (' + (e.name || e.message) + '): el takibi olmadan devam ediyor'); }
     if (camOk) { try { lmk ??= await loadLandmarker(t => $('loadInfo').textContent = t); } catch (e) { toast('El takip modeli yüklenemedi: el takibi kapalı, ses ve şarkı çalışır'); } }
-    $('startScr').style.display = 'none'; document.body.classList.add('running'); running = true; keepAwake(); listInputs(); showLat();
+    $('startScr').style.display = 'none'; document.body.classList.add('running'); running = true; camShow(camOk); keepAwake(); listInputs(); showLat();
     runLoop();
   } catch (e) {
     $('btnStart').disabled = false;
@@ -441,7 +460,7 @@ function drawRecOverlay(c, W, H, P) {
 }
 
 // ---------- recorder ----------
-const takes = initTakes({ S, save, $, esc, toast, rec, eng, hold, ready: () => running, begin, hd: camHd, quiet: () => perf.panic(), playing: () => perf.now,
+const takes = initTakes({ S, save, $, esc, toast, rec, eng, hold, ready: () => running && (camOn || !lmk), begin: () => running ? reopenCam() : begin(), hd: camHd, quiet: () => perf.panic(), playing: () => perf.now,
   tap: () => { const off = []; for (const st of perf.taps()) try { off.push(eng.recTap(st)); } catch {} return () => off.forEach(f => f()); },
   mic: async on => { const v = on ? 'mic:' + (S.device || '') : 'off'; $('srcSel').value = [...$('srcSel').options].some(o => o.value === v) ? v : 'mic:'; await $('srcSel').onchange({ target: $('srcSel') }); } });
 
@@ -464,7 +483,7 @@ function loop(now) {
     $('stHands').classList.toggle('mo', mouthOn); $('stHands').innerHTML = (n ? `Eller: <b>${hands.lms.map(h => h.lab === 'R' ? 'sağ' : 'sol').join(' + ')}</b>` : 'Eller: yok') + (!mouthOn ? '' : mouth.state === 'load' ? ' · Ağız: yükleniyor…' : mouth.state !== 'ok' ? ' · Ağız: yok' : mouth.seen ? ` · Ağız: <b>${mouth.vowel()}</b>` : ' · Ağız: görünmüyor');
     frames++;
     if (now - fpsT > 1000) { $('stFps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' fps'; frames = 0; fpsT = now; }
-  } else if (video.readyState < 2 && now - idleT > 60) { idleT = now; drawStage(); } // no camera frames: still draw the overlays (keyboard, pads, solo lines)
+  } else if (video.readyState < 2 && now - idleT > 60) { idleT = now; hands.update({}, mirrored(), now); drawStage(); } // no camera frames: still draw the overlays (keyboard, pads, solo lines)
   // expressions → pedals
   S.chain.forEach((c, i) => {
     if (c.expr.src === 'none') return; const def = PEDALS[c.type], card = $('chain').children[i];

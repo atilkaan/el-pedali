@@ -107,3 +107,5 @@ export function fromCaret(text, i) {
   const s = t.sys[y].l.indexOf(line), x = before.at(-1).length - t.sys[y].pre[s]; if (x < 0) return undefined; const n = t.notes.find(q => q.y === y && q.s === s && x >= q.x && x <= q.x + q.z); if (n) return curOf(n);
   if (x >= t.sys[y].W) return y === t.sys.length - 1 ? null : undefined; return t.six(y).some(l => l[x] === '|') ? undefined : { y, x, s, kind: 'hole' };
 }
+// where a note stands in the text
+export const caretOf = (t, n) => { const q = t.sys[n.y]; return t.L.slice(0, q.l[n.s]).reduce((a, l) => a + l.length + 1, 0) + q.pre[n.s] + n.x; };

@@ -89,7 +89,7 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   // ---------- the small button: on the full-screen pages, and while recording when the camera is scrolled away ----------
   function place() {
     const p = $('recPill'), full = !$('krStage').hidden ? $('krStage') : !$('liveStage').hidden ? $('liveStage') : null, home = full || document.body; if (p.parentNode !== home) home.appendChild(p);
-    p.classList.toggle('rcfull', !!full); p.hidden = full ? false : !((rec.on || count) && $('btnRec').getBoundingClientRect().bottom < 40);
+    p.classList.toggle('rcfull', !!full); const on = rec.on || count > 0; p.hidden = full === $('krStage') ? false : full ? !on : !(on && $('btnRec').getBoundingClientRect().bottom < 40); // the stage screen shows it only while a recording runs, to end it
   }
   for (const id of ['krStage', 'liveStage']) new MutationObserver(place).observe($(id), { attributes: true, attributeFilter: ['hidden'] }); addEventListener('scroll', () => { if (rec.on || count) place(); }, { passive: true }); place();
   let shown = -1;

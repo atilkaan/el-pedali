@@ -15,7 +15,8 @@
   <section class="stage" id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
-    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button></div>
+    <p class="camoff" id="camOff" hidden>Kamera kapalı<small>Ses ve şarkılar çalışmaya devam eder</small></p>
+    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="mute camb off" id="btnCam" aria-label="Kamerayı aç" title="Kamerayı aç"><svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><path d="M2 4h14v12H2zM16 9l8-4v10l-8-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path class="cx" d="M3 19 21 1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>AÇ</b></button></div>
     <div class="top">
       <div>
         <h1>El Pedalı</h1>
@@ -88,7 +89,7 @@
       </details>
       <div class="fillbox" hidden></div>
         <div class="keyrow"><div class="kt"><span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><select id="chKeySel" aria-label="Ton seç"></select><button id="chPlus" aria-label="Yarım ses yukarı">+</button></div><label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label></div>
-        <div class="playrow"><button class="big2 go" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar" title="Başa sar">⏮</button><button class="big2" id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster">🎭 Sahne ekranı</button></div>
+        <div class="playrow"><button class="big2 go" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar" title="Başa sar">⏮</button><button class="big2" id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster">🎭 SAHNE EKRANI</button></div>
         <p class="small" id="chShape"></p>
         <div class="edbar" id="chEdBar" hidden>
           <div class="row"><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button></div>
