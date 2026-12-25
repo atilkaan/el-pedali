@@ -148,6 +148,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   function open(id) {
     song = lib.find(s => s.id === id) || lib[0] || null; S.chart.id = song?.id || ''; save(); if (song && ready) onOpen?.(fold(song.title)); renderLib(); listSee();
     $('t-chart').classList.toggle('nosong', !song); if (!song) { $('chListBox').open = $('chAddBox').open = true; return; }
+    undoStack.length = 0; edSel = null; $('stUndo').hidden = true; // undo belongs to the song it was made in
     parsed = parseChart(song.text); rowPos = 0; curRow = -1; playing = false; syncPlayBtn();
     renderBody(); renderControls(); applyTempo(); sendSolo();
   }
@@ -229,7 +230,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   const qf = f => { const st = snapStep(); return st ? stepIdx(f) * st / rowBeats() : f; };
   const rowLen = r => {
     const cs = cells[r] || [], st = snapStep(), has = !!(parsed.rows[r].lyric || '').trim();
-    return Math.max(1, ...cs.map(c => c.col + c.len), (parsed.rows[r].lyric || '').length, has ? 0 : Math.max(32, st ? Math.ceil(2 * rowBeats() / st) : 0));
+    return Math.max(1, parsed.rows[r].w || 0, ...cs.map(c => c.col + c.len), (parsed.rows[r].lyric || '').length, has ? 0 : Math.max(32, st ? Math.ceil(2 * rowBeats() / st) : 0));
   };
   // start of chord j in row r as a fraction of the row (quantized when snap is on)
   const fracOf = (r, j, L) => { const c = (cells[r] || [])[j]; if (!c) return 0; return qf((snapStep() ? parsed.rows[r].chords[j].col : c.col) / (L || rowLen(r))); };
@@ -440,7 +441,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('stJazz').onclick = () => { if (song.jazz) delete song.jazz; else song.jazz = 1; persist(); jazzApply(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(song.jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
-    if (!stageOn) return; soloUi.song(); stageOn = false; if (song?.jazz) jazzApply(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
+    if (!stageOn) return; undoHide(); soloUi.song(); stageOn = false; if (song?.jazz) jazzApply(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
     pinSym = null; $('stList').hidden = true; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     renderBody(); highlight(true);
   }
@@ -499,15 +500,15 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // ---------- editor: move / add / rename / delete chords over the lyrics ----------
   const srcText = () => {
     const out = [];
-    parsed.rows.forEach(r => {
+    parsed.rows.forEach((r, i) => {
       if (r.gap && out.length) out.push('');
       if (r.section) out.push(r.section === 'N' ? 'N' : `[${r.section}]`);
-      if (r.chords.length) { let l = ''; [...r.chords].sort((a, b) => a.col - b.col).forEach(c => { l += ' '.repeat(Math.max(l.length ? 1 : 0, c.col - l.length)) + c.sym; }); out.push(l); }
-      if (r.lyric) out.push(r.lyric);
+      if (r.chords.length) { let l = ''; [...r.chords].sort((a, b) => a.col - b.col).forEach(c => { l += ' '.repeat(Math.max(l.length ? 1 : 0, c.col - l.length)) + c.sym; }); const n = (r.lyric || '').length; if (r.w > Math.max(l.length, n) && (n || l.length < 20 || r.w > 32)) l = l.padEnd(r.w) + '¦'; out.push(l); }
+      const nx = parsed.rows[i + 1]; if (r.lyric) out.push(r.lyric); else if (r.chords.length ? nx && !nx.chords.length && !nx.gap && !nx.section && (nx.lyric || nx.keep) : r.keep) out.push('¦');
     });
     return out.join('\n');
   };
-  const scrollers = () => { const out = []; for (let el = $('chBody'); el; el = el.parentElement) if (el.scrollTop > 0) out.push([el, el.scrollTop]); return out; };
+  const scrollers = () => { const out = []; for (let el = $('chBody'); el; el = el.parentElement) if (el.scrollTop > 0 || el === $('chBody')) out.push([el, el.scrollTop]); return out; };
   function commit(push = true) {
     const keep = scrollers();
     if (push) { undoStack.push(song.text); if (undoStack.length > 40) undoStack.shift(); }
@@ -564,26 +565,53 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   };
   // drag a chord to reposition it (any row); Delete / Backspace removes it; ← → nudge one column
   let drag = null, dragEnd = 0, suppress = false;
+  // On the stage a chord is dragged without any edit mode: pull it sideways (up / down with a finger still scrolls), a tap stays a tap.
   $('chBody').addEventListener('pointerdown', e => {
-    if (!editing) return; const b = e.target.closest('b'); if (!b) return;
+    const b = e.target.closest('b'); if (!b) return;
+    if (stageOn && !editing) { if (!e.button && !drag?.on) drag = { b, r: +b.dataset.r, k: +b.dataset.k, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, stage: true }; return; }
+    if (!editing) return;
     const r = +b.dataset.r, k = +b.dataset.k, was = !!(edSel && edSel.r === r && edSel.k === k);
     if (!was) { $('chBody').querySelectorAll('b.edsel').forEach(x => x.classList.remove('edsel')); b.classList.add('edsel'); edSel = { r, k }; edShow(); suppress = true; }
     drag = { b, r, k, x: e.clientX, y: e.clientY, on: false }; b.setPointerCapture?.(e.pointerId);
   });
   $('chBody').addEventListener('pointermove', e => {
-    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.on && Math.hypot(dx, dy) > 5) { drag.on = true; drag.b.classList.add('dragging'); }
-    if (drag.on) drag.b.style.transform = `translate(${dx}px,${dy}px)`;
+    if (!drag || (drag.stage && e.pointerId !== drag.id)) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (drag.stage && (!drag.b.isConnected || (e.pointerType === 'mouse' && !e.buttons))) { drag = null; dropMark(null); return; }
+    if (!drag.on && Math.hypot(dx, dy) > 5 && (!drag.stage || e.pointerType === 'mouse' || Math.abs(dx) > Math.max(8, Math.abs(dy)))) { drag.on = true; drag.b.classList.add('dragging'); if (drag.stage) { $('stUndo').hidden = true; $('chBody').setPointerCapture?.(e.pointerId); } }
+    if (drag.on) { drag.b.style.transform = `translate(${dx}px,${dy}px)`; userScrollT = performance.now(); dropMark(dropAt(drag, e)); }
   });
-  const endDrag = e => {
-    if (!drag) return; const d = drag; drag = null; d.b.releasePointerCapture?.(e.pointerId);
-    if (!d.on) return; dragEnd = Date.now() + 300; suppress = true;
-    const left = d.b.getBoundingClientRect().left; d.b.style.transform = ''; d.b.classList.remove('dragging');
+  // where the chord would land: the row under the finger, and in it the beat its left edge points at
+  function dropAt(d, e) {
     d.b.style.pointerEvents = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); d.b.style.pointerEvents = '';
-    const row = under?.closest?.('.chrow') || d.b.closest('.chrow'); if (!row) return;
-    const R = parsed.rows[+row.dataset.r], col = colAt(row.querySelector('.gl'), left), [c] = parsed.rows[d.r].chords.splice(d.k, 1);
-    c.col = col; R.chords.push(c); edSel = null; commit();
-    const ri = +row.dataset.r, ki = parsed.rows[ri]?.chords.findIndex(x => x.col === col && x.sym === c.sym); if (ki >= 0) { edSel = { r: ri, k: ki }; renderBody(); edShow(); }
+    const home = d.b.closest('.gl'), row = under?.closest?.('.chrow') || home?.closest('.chrow'); if (!row) return null; const gl = row.querySelector('.gl'), q = home.getBoundingClientRect();
+    const r = +row.dataset.r, x = q.left + fracOf(d.r, d.k, rowLen(d.r)) * q.width + e.clientX - d.x, g = gl.getBoundingClientRect(), f = Math.max(0, Math.min(1, (x - g.left) / g.width));
+    return { gl, r, ...(landing(r, parsed.rows[d.r].chords[d.k], f) || { full: true }) };
+  }
+  // the column nearest to fraction f of row r where the chord gets a beat of its own and no other chord of the row moves
+  function landing(r, me, f) {
+    const L = rowLen(r), free = !snapStep(), eps = free ? 1.5 / L : 1e-6, rest = parsed.rows[r].chords.filter(c => c !== me).map(c => ({ c, col: c.col, sym: c.sym, at: fracOf(r, parsed.rows[r].chords.indexOf(c), L) })); let best = null;
+    for (let col = 0; col < L; col++) {
+      const all = [...rest, { col, sym: me.sym, me: true }].sort((a, b) => a.col - b.col); let len = 0;
+      const put = all.map(c => { const at = len + Math.max(len ? 1 : 0, c.col - len); len = at + c.sym.length; return { ...c, col: at }; }), lay = layoutChords(put, shown), L2 = Math.max(L, ...lay.map(c => c.col + c.len));
+      const at = put.map((c, i) => qf((free ? lay[i].col : c.col) / L2)), i = put.findIndex(c => c.me);
+      if (put.some((c, j) => j !== i && (Math.abs(at[j] - c.at) > eps || Math.abs(at[j] - at[i]) < eps))) continue;
+      const cost = Math.abs(at[i] - f) + Math.abs(put[i].col / L2 - f) * 0.01; if (!best || cost < best.cost) best = { cost, col, at: at[i] };
+    }
+    return best;
+  }
+  function dropMark(p) { let m = $('chBody').querySelector('.chdrop'); if (!p || p.full) { m?.remove(); return; } if (!m) { m = document.createElement('i'); m.className = 'chdrop'; } if (m.parentNode !== p.gl) p.gl.appendChild(m); m.style.left = p.at * 100 + '%'; }
+  let undoT = 0; const undoHide = () => { clearTimeout(undoT); $('stUndo').hidden = true; };
+  $('stUndo').onclick = () => { const t = $('chBody').scrollTop; undoHide(); $('chEdUndo').click(); highlight(true); $('chBody').scrollTop = t; cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
+  const endDrag = e => {
+    if (!drag || (drag.stage && e.pointerId !== drag.id)) return; const d = drag; drag = null; try { (d.stage ? $('chBody') : d.b).releasePointerCapture?.(e.pointerId); } catch {}
+    dropMark(null); if (!d.on) return; dragEnd = Date.now() + 300; suppress = !d.stage;
+    const p = d.b.isConnected && (!d.stage || e.type === 'pointerup') ? dropAt(d, e) : null; d.b.style.transform = ''; d.b.classList.remove('dragging'); if (!p) return; if (p.full) { toast('Bu satırda boş vuruş yok'); return; }
+    const ri = p.r, col = p.col, from = parsed.rows[d.r].chords; if (d.stage && ri === d.r && Math.abs(p.at - fracOf(d.r, d.k, rowLen(d.r))) < 1e-6) return;
+    const R = parsed.rows[ri]; for (const x of new Set([d.r, ri])) parsed.rows[x].w = rowLen(x); // the rows keep their measure, so every other chord stays on its beat
+    const [c] = from.splice(d.k, 1);
+    c.col = col; R.chords.push(c); if (!from.length && !parsed.rows[d.r].lyric) parsed.rows[d.r].keep = true; edSel = null; commit(); // an emptied row still takes its time
+    if (d.stage) { cdKey = ''; diagUpdate(pinSym || curSymNow(), true); flowKey = ''; $('stUndoT').textContent = shown(c.sym) + ' taşındı'; $('stUndo').hidden = false; clearTimeout(undoT); undoT = setTimeout(undoHide, 7000); return; }
+    const ki = parsed.rows[ri]?.chords.findIndex(x => x.col === col && x.sym === c.sym); if (ki >= 0) { edSel = { r: ri, k: ki }; renderBody(); edShow(); }
   };
   $('chBody').addEventListener('pointerup', endDrag); $('chBody').addEventListener('pointercancel', endDrag);
   // keyboard 1-9 on the Şarkı tab = the chord with that number (same as tapping its button)
@@ -629,7 +657,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   // ---------- events ----------
   $('chBody').onclick = e => {
-    if (editing) return editClick(e);
+    if (editing) return editClick(e); if (Date.now() < dragEnd) return; // the click that ends a drag
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
     if (b && stageOn) stageTap(b.dataset.sym);
     else if (b) tapChord(b.dataset.sym);
@@ -666,7 +694,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('chRew').onclick = () => { userScrollT = -1e9; seek(0); $('chBody').scrollTop = 0; };
   let scrubEnd = 0;
   const scrubTo = e => { const gl = e.target.closest?.('.gl') || scrub.gl; if (!gl) return; const rc = gl.getBoundingClientRect(); scrub.gl = gl; seek(+gl.dataset.r + Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width))); };
-  $('chBody').addEventListener('pointerdown', e => { if (editing) return; if (e.target === $('chBody')) userScrollT = performance.now(); const gl = e.target.closest('.gl'); if (gl) scrub = { x: e.clientX, gl, on: false }; });
+  $('chBody').addEventListener('pointerdown', e => { if (editing) return; if (e.target === $('chBody')) userScrollT = performance.now(); const gl = e.target.closest('.gl'); if (gl && !(stageOn && e.target.closest('b'))) scrub = { x: e.clientX, gl, on: false }; });
   $('chBody').addEventListener('pointermove', e => { if (!scrub || editing) return; if (!scrub.on && Math.abs(e.clientX - scrub.x) > 8) { scrub.on = true; $('chBody').setPointerCapture?.(e.pointerId); } if (scrub.on) scrubTo(e); });
   for (const ev of ['pointerup', 'pointercancel']) $('chBody').addEventListener(ev, () => { if (scrub?.on) scrubEnd = Date.now() + 250; scrub = null; });
   for (const ev of ['wheel', 'touchmove']) $('chBody').addEventListener(ev, () => { userScrollT = performance.now(); }, { passive: true });

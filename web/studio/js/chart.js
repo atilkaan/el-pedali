@@ -27,23 +27,24 @@ export function preferFlats(keySym) {
 // text → { rows:[{chords:[{col,sym}], lyric, section, gap}], seq:[sym…] }
 export function parseChart(text) {
   const rows = [], seq = []; let pending = null, gap = false, section = null;
-  const push = r => { r.gap = gap; r.section = section; gap = false; section = null; rows.push(r); };
+  const push = r => { if (r.chords.w) r.w = r.chords.w; r.gap = gap; r.section = section; gap = false; section = null; rows.push(r); };
   const flush = () => { if (pending) { push({ chords: pending, lyric: '' }); pending = null; } };
   for (const raw of text.replace(/\r/g, '').split('\n')) {
-    const line = raw.replace(/\s+$/, '');
+    let line = raw.replace(/\s+$/, ''), w = 0; if (/\s¦$/.test(line)) { w = line.length - 1; line = line.slice(0, -1).trimEnd(); } // ¦ = fixed width of the row, written when a chord was dragged
     if (!line.trim()) { flush(); gap = true; continue; }
+    if (line.trim() === '¦') { if (pending) flush(); else push({ chords: [], lyric: '', keep: true }); continue; } // alone: ends a row without words, or is a row that was emptied by dragging
     const toks = [...line.matchAll(/\S+/g)].map(m => ({ col: m.index, s: m[0] }));
     if (toks.length === 1 && /^n$/i.test(toks[0].s)) { flush(); section = 'N'; continue; }
     if (SECTION_RE.test(line.trim()) && !toks.every(t => isChord(t.s))) { flush(); section = line.trim().replace(/^[\[(]|[\])]$|:$/g, ''); continue; }
     const ch = toks.filter(t => isChord(t.s));
     if (ch.length && toks.every(t => isChord(t.s) || IGNORE_RE.test(t.s))) {
-      flush(); pending = ch.map(t => ({ col: t.col, sym: t.s })); pending.forEach(c => seq.push(c.sym)); continue;
+      flush(); pending = ch.map(t => ({ col: t.col, sym: t.s })); if (w) pending.w = w; pending.forEach(c => seq.push(c.sym)); continue;
     }
     push({ chords: pending || [], lyric: line }); pending = null;
   }
   flush();
   // a chord-only line typed compactly ("Am F C G") is spread evenly over the row instead of crowding its first beats
-  for (const r of rows) if (!r.lyric && r.chords.length > 1) { const end = Math.max(...r.chords.map(c => c.col + c.sym.length)); if (end < 20) r.chords.forEach((c, i) => { c.col = Math.round(i * 32 / r.chords.length); }); }
+  for (const r of rows) if (!r.lyric && !r.w && r.chords.length > 1) { const end = Math.max(...r.chords.map(c => c.col + c.sym.length)); if (end < 20) r.chords.forEach((c, i) => { c.col = Math.round(i * 32 / r.chords.length); }); }
   return { rows, seq };
 }
 // Best-fit key: how many chords are diatonic to each of the 24 keys, plus a bonus when the
