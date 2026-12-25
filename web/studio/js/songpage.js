@@ -355,7 +355,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     const box = $('chBody'), el = rowEls[i], nxt = rowEls[i + 1] || el, y = el.offsetTop + (nxt.offsetTop - el.offsetTop) * f, cur = $('chCur'), gl = el.querySelector('.gl');
     if (cur && gl) { cur.style.display = ''; cur.style.transform = `translate(${el.offsetLeft + gl.offsetLeft + f * gl.offsetWidth}px,${el.offsetTop}px)`; cur.style.height = el.offsetHeight + 'px'; } else if (cur) cur.style.display = 'none';
     const following = performance.now() - userScrollT > 6000;
-    if (S.tab === 'chart' && ((playing && following) || (force && !editing))) { const tgt = stageOn && box.clientHeight < el.offsetHeight * 1.9 ? el.offsetTop - 4 : y - box.clientHeight * 0.3;   /* a low screen: the playing row stays whole */ if (force && !playing) { if (!editing) box.scrollTop = tgt; } else box.scrollTop += (tgt - box.scrollTop) * 0.2; }
+    if (S.tab === 'chart' && ((playing && following) || (force && !editing))) { const tgt = stageOn && box.clientHeight < el.offsetHeight * 1.9 ? el.offsetTop - (S.chart.stFold ? 4 : Math.max(4, Math.min(30, box.clientHeight - el.offsetHeight - 4))) : y - box.clientHeight * 0.3;   /* a low screen: the playing row stays whole */ if (force && !playing) { if (!editing) box.scrollTop = tgt; } else box.scrollTop += (tgt - box.scrollTop) * 0.2; }
     $('chFollow').hidden = !(playing && !following);
   }
   let counting = false;
@@ -391,7 +391,9 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     $('stFlow').classList.toggle('soon', playing && up.length > 0 && beats <= 1);
   }
   function flowShow() {
-    const on = !!S.chart.stFlow && !soloUi.open; $('stFlow').hidden = !on; $('liveStage').classList.toggle('flow', on); $('stChordBtn').classList.toggle('on', on); flowKey = ''; if (on && stageOn) stageFrame();
+    const on = !!S.chart.stFlow && !soloUi.open; $('stFlow').hidden = !on; $('liveStage').classList.toggle('flow', on); $('stChordBtn').classList.toggle('on', on); flowKey = '';
+    const h = $('stFlowT'); h.setAttribute('aria-expanded', on); h.lastElementChild.textContent = on ? 'Gizle' : 'Akorlar'; h.setAttribute('aria-label', on ? 'Gizle: alttaki akor kutularını kapat' : 'Akorlar: alttaki akor kutularını göster');
+    if (on && stageOn) stageFrame();
   }
   // chord diagram for the stage: the chord you tapped on the sheet
   // tap a diagram = hear that exact shape (including the capo)
@@ -505,8 +507,10 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   document.addEventListener('fullscreenchange', () => { if (stageOn && !document.fullscreenElement && !soloUi.busy) stageClose(); });   // looking for a tab in another browser tab also ends fullscreen: the stage waits
   // the handle under the buttons: folds them away so only the words and chords stay (a thin strip keeps play, the song's name and the way back)
   const foldShow = () => { const on = !!S.chart.stFold, b = $('stFold'); $('liveStage').classList.toggle('fold', on); b.setAttribute('aria-expanded', !on); b.lastElementChild.textContent = on ? 'Düğmeler' : 'Gizle'; b.setAttribute('aria-label', on ? 'Düğmeler: üstteki düğmeleri göster' : 'Üstteki düğmeleri gizle'); };
-  $('stFold').onclick = () => { S.chart.stFold = !S.chart.stFold; save(); foldShow(); highlight(false); const bar = $('stBar'); bar.inert = true; setTimeout(() => { bar.inert = false; }, 350); /* a double tap must not press what appears under the finger */ };
+  $('stFold').onclick = () => { const row = rowEls[curRow], y = row?.offsetTop; S.chart.stFold = !S.chart.stFold; save(); foldShow(); if (row) $('chBody').scrollTop += row.offsetTop - y; highlight(false); const bar = $('stBar'); bar.inert = true; setTimeout(() => { bar.inert = false; }, 350); /* a double tap must not press what appears under the finger */ };
   foldShow();
+  // the same handle on the chord boxes below (one state with the "Akor" button above)
+  $('stFlowT').onclick = () => { $('stChordBtn').click(); highlight(false); for (const id of ['stBody', 'stFlow']) { $(id).inert = true; setTimeout(() => { $(id).inert = false; }, 350); } };
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };

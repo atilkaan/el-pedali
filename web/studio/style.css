@@ -563,9 +563,9 @@ body.recon #liveStage #stSolo{background:#0d0b0a3d;border-color:#ffffff40}body.r
 
 /* Sahne: üstteki düğmeleri akordeon gibi gizle / göster */
 .stbar{position:relative;z-index:3}
-#stFold{position:absolute;top:100%;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:center;gap:7px;width:104px;height:28px;min-height:0;padding:0;border:1px solid #ffd23f80;border-top:0;border-radius:0 0 12px 12px;background:#2b241d;color:#ffd23f;font-size:15px;font-weight:700;line-height:1}
-#stFold::after{content:'';position:absolute;inset:-6px -14px -12px}#stFold:active{scale:none;background:#5a4416}
-#stFold i{width:15px;height:15px;background:var(--arrow) center/contain no-repeat;rotate:180deg}
+#stFold,#stFlowT{position:absolute;top:100%;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:center;gap:7px;width:104px;height:28px;min-height:0;padding:0;border:1px solid #ffd23f80;border-top:0;border-radius:0 0 12px 12px;background:#2b241d;color:#ffd23f;font-size:15px;font-weight:700;line-height:1}
+#stFold::after,#stFlowT::after{content:'';position:absolute;inset:-6px -14px -12px}:is(#stFold,#stFlowT):active{scale:none;background:#5a4416}
+#stFold i,#stFlowT i{width:15px;height:15px;background:var(--arrow) center/contain no-repeat;rotate:180deg}
 #liveStage .chart{padding-top:32px}
 #liveStage.fold .stbar{display:flex;gap:10px;padding:3px 62px 3px 10px}
 #liveStage.fold :is(.stx,#slBtn,.stctl>:not(#stPlay)){display:none}
@@ -577,3 +577,8 @@ body #liveStage.fold .sttitle{order:1;flex:1;position:static;margin:0;padding:0;
 #liveStage.fold:has(#recPill:not([hidden])) .stbar{padding-left:108px}
 @media (max-width:700px){#liveStage.fold .stbar{gap:8px;padding:3px 62px 3px 6px}#liveStage.fold .sttitle small,#liveStage.fold #stFold span{display:none}#liveStage.fold #stFold{width:52px}#liveStage.fold .stt b{font-size:21px!important}#liveStage.fold .stctl #stPlay{min-width:100px}}
 @media (orientation:landscape) and (max-height:500px){#liveStage.fold .stbar{padding-right:8px}#liveStage.fold #stFold{margin-left:54px}}
+/* aynı kulp alttaki akor kutularında */
+.sfh{position:relative;z-index:3;flex:none;height:0}@media (max-width:700px){#liveStage #chFollow{bottom:42px}}#liveStage.solo .sfh{display:none}
+#stFlowT{top:auto;bottom:0;border-top:1px solid #ffd23f80;border-bottom:0;border-radius:12px 12px 0 0}#stFlowT::after{inset:-13px -14px -6px}#stFlowT[aria-expanded=true] i{rotate:none}
+#stFlowT[aria-expanded=false]{height:calc(28px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}#stFlowT[aria-expanded=false]::after{inset:-16px -14px 0}
+@media (max-height:500px) and (orientation:landscape){.sfh{position:absolute;right:0;top:58%}#liveStage.flow .sfh{right:150px}#stFlowT,#stFlowT[aria-expanded=false]{left:auto;right:0;bottom:auto;top:0;translate:0 -50%;width:18px;height:76px;padding:0;border:1px solid #ffd23f80;border-right:0;border-radius:10px 0 0 10px}#stFlowT span{display:none}#stFlowT[aria-expanded=true] i{rotate:-90deg}#stFlowT[aria-expanded=false] i{rotate:90deg}#stFlowT::after{inset:-4px -20px -4px -9px}#stFlowT[aria-expanded=false]::after{inset:-4px 0 -4px -26px}}
