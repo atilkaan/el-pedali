@@ -315,8 +315,9 @@ export function initPerform(ctx) {
     ring(name, brief, was = name) {
       const c = prog.find(x => x.name === name); soloApi.pick(name); if (!c || !synth) return;
       if (latched) { if (latched !== was && latched !== name) return; latched = name; synth.chordOn(c, 3, true); return; }
-      if (!brief) return; synth.chordOn(c, 3, true); const mine = synth.chord; clearTimeout(soloApi.t); soloApi.t = setTimeout(() => { if (synth.chord === mine && !latched) synth.chordOff(); }, 1300);
+      if (!brief) return; synth.chordOn(c, 3, true); const mine = synth.chord; clearTimeout(soloApi.t); soloApi.t = setTimeout(() => { if (synth.chord === mine && !latched) synth.chordOff(); }, brief === true ? 1300 : brief);
     },
+    hush() { if (latched) { latched = null; synth?.chordOff(); } },
     setChordVoice(fn) { if (synth) synth.chordVoice = fn; else pendingVoice = fn; },
     latched: () => latched,
     pick(name) { const i = prog.findIndex(c => c.name === name); if (i < 0 || i === S.solo.cur) return; S.solo.cur = i; rebuildNotes(); },

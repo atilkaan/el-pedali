@@ -383,7 +383,7 @@ eng.wake = () => sound ??= (async () => {
   eng.setTempo(S.bpm); eng.drums.onBeat = b => [...$('beats').children].forEach((el, i) => el.classList.toggle('on', i === b));
   eng.build(S.chain); applyOn(); await perf.startAudio(); soundOn = true; runLoop(); showLat();
 })().catch(e => { sound = null; throw e; });
-const PLAYS = '#chPlay,#stPlay,#slPlay,#sdPlay,#drPlay,#lpStep,#lpPlay,#soChords button,#chStrip button,#cdSvg,#tcSvg,#tcPrev,#tcNext,.pad,.bkRef,.bkTest'; let waiting = false;
+const PLAYS = '#chPlay,#stPlay,#slPlay,#sdPlay,#drPlay,#lpStep,#lpPlay,#soChords button,#chStrip button,#cdSvg,#tcSvg,#tcPrev,#tcNext,#cdPrev,#cdNext,#liveStage .gl b,.pad,.bkRef,.bkTest'; let waiting = false;
 document.addEventListener('click', e => {
   const b = !soundOn && e.target.closest?.(PLAYS); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); if (waiting) return; waiting = true;
   eng.wake().then(() => { waiting = false; b.isConnected && b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, () => { waiting = false; toast('Ses açılamadı'); });

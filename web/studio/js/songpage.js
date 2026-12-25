@@ -42,7 +42,18 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
     const list = sym ? shapes(shown(sym)) : []; if (!list.length) return; song.shp = { ...song.shp, [shKey(sym)]: list[(shapeIdx(sym) + d + list.length) % list.length].frets }; persist(); stripTabs(); flowKey = '';
     solo?.ring(soloName(sym), hear && !playing); paintStrip(); // a ringing button changes at once
   }
-  const stripTabs = () => $('chStrip').querySelectorAll('button').forEach(b => { const f = shapeOf(b.dataset.sym); b.querySelector('em').textContent = f ? tabShort(f) : ''; });
+  const tabOf = sym => { const f = shapeOf(sym); return f ? tabShort(f) : ''; };
+  function stripTabs() { $('chStrip').querySelectorAll('button').forEach(b => { b.querySelector('em').textContent = tabOf(b.dataset.sym); }); if (stageOn) { $('chBody').querySelectorAll('.bt').forEach(t => { t.textContent = tabOf(t.parentNode.dataset.sym); }); fitTabs(); } }
+  // stage: the shape under a chord name gets smaller when the next chord is close, and is left out when it could not be read any more; the lyric moves down when the button needs the room
+  function fitTabs() {
+    for (const gl of $('chBody').querySelectorAll('.gl')) {
+      const bs = [...gl.querySelectorAll('b')], ts = bs.map(b => b.querySelector('.bt')); gl.style.removeProperty('--dy'); ts.forEach((t, i) => { t.style.fontSize = bs[i].style.paddingInline = ''; t.hidden = true; }); if (!ts.some(t => t.textContent)) continue;
+      const room = bs.map((b, i) => Math.max(b.clientWidth, (i + 1 < bs.length ? bs[i + 1].offsetLeft - 3 : gl.clientWidth - 2) - b.offsetLeft - (b.offsetWidth - b.clientWidth)));
+      ts.forEach((t, i) => { if (!t.textContent) return; t.hidden = false; const cs = getComputedStyle(bs[i]), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), w = t.offsetWidth; if (w + pad <= room[i]) return;
+        const fs = parseFloat(getComputedStyle(t).fontSize) * Math.min(1, (room[i] - 2) / w); if (fs < 7.5) t.hidden = true; else { bs[i].style.paddingInline = '1px'; t.style.fontSize = fs + 'px'; } });
+      const ly = gl.querySelector('span'), low = Math.max(...bs.map(b => b.offsetTop + b.offsetHeight)), dy = ly ? low + 1 - ly.offsetTop : low + 4 - gl.clientHeight; if (dy > 0) gl.style.setProperty('--dy', Math.ceil(dy) + 'px');
+    }
+  }
 
   // ---------- link → chord sheet ----------
   // Direct fetch rarely works (no CORS header on the site). r.jina.ai can return the raw HTML with CORS enabled.
@@ -153,7 +164,8 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       });
     }
   }
-  addEventListener('resize', () => { if (song && parsed) { clearTimeout(fitChords.t); fitChords.t = setTimeout(renderBody, 150); } });
+  // the sheet got wider or narrower (phone turned, the chord flow opened beside it): fit the names again
+  let sheetW = 0; new ResizeObserver(() => { const w = $('chBody').offsetWidth; if (!w || w === sheetW) return; sheetW = w; if (song && parsed) { clearTimeout(fitChords.t); fitChords.t = setTimeout(() => { renderBody(); highlight(true); }, 80); } }).observe($('chBody'));
   function renderBody() {
     const keepTop = $('chBody').scrollTop, h = [], nums = numOf();
     cells = parsed.rows.map(r => layoutChords(r.chords, shown));
@@ -162,7 +174,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       const c = layoutChords(r.chords, shown);
       {
         const L = rowLen(i), bpl = S.chart.bpl, pc = x => (x / L * 100).toFixed(3) + '%', st = snapStep();
-        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}" style="left:${(fracOf(i, k, L) * 100).toFixed(3)}%">${esc(x.name)}</b>`).join('');
+        const chs = c.map((x, k) => `<b data-r="${i}" data-k="${k}" data-n="${nums.get(soloName(r.chords[k].sym)) || ''}" data-sym="${esc(r.chords[k].sym)}" class="${song.sub?.[r.chords[k].sym] ? 'var' : ''}${editing && edSel && edSel.r === i && edSel.k === k ? ' edsel' : ''}" style="left:${(fracOf(i, k, L) * 100).toFixed(3)}%">${esc(x.name)}${stageOn ? '<i class="bt" hidden></i>' : ''}</b>`).join('');
         const ws = [...(r.lyric || '').matchAll(/\S+/g)].map(m => `<span style="left:${pc(m.index)}">${esc(m[0])}</span>`).join('');
         let bars = ''; for (let j = 0; j < Math.ceil(bpl); j++) { const b0 = i * bpl + j; if (Number.isInteger(b0)) bars += `<em style="left:${(j / bpl * 100).toFixed(3)}%">${b0 + 1}</em>`; }
         h.push(`<div class="chrow g" data-r="${i}"><div class="gl" data-r="${i}" data-l="${L}" style="--beats:${bpl * 4};--bars:${bpl};--snapn:${st ? bpl * 4 / st : 0};font-size:min(${fontPx()}px,${(100 / (L * 0.62)).toFixed(3)}cqw)">${bars}${chs}${ws}</div></div>`);
@@ -175,8 +187,8 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
-    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}<em></em></button>`).join(''); stripTabs();
-    fitChords(); renderVar();
+    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}<em></em></button>`).join('');
+    fitChords(); stripTabs(); pinMark(); renderVar();
     $('chInfo').textContent = `${parsed.rows.length} satır · akorlar: ${u.join(' ')}`;
     curRow = -1; $('chBody').scrollTop = keepTop;
   }
@@ -374,9 +386,16 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   const tcStep = d => { stepShape(tcSym(), d, true); tcUpdate(true); };
   $('tcToggle').onclick = () => { S.chart.cdOn = !S.chart.cdOn; save(); tcKey = ''; tcUpdate(true); };
   $('tcPrev').onclick = () => tcStep(-1); $('tcNext').onclick = () => tcStep(1); $('tcFollow').onclick = () => { tcPin = null; tcKey = ''; tcUpdate(true); };
-  const cdStep = d => { const s = pinSym || curSymNow(); stepShape(s, d, false); diagUpdate(s, true); }; // on the stage nothing sounds by itself
+  const cdStep = d => { const s = pinSym || curSymNow(); stepShape(s, d, true); diagUpdate(s, true); };
   const curSymNow = () => { const l = locate(Math.min(rowEls.length - 0.001, rowPos)); return flat[flatIdx.get(l.row + ':' + Math.max(0, l.k)) ?? 0]; };
-  function pinChord(sym) { pinSym = sym; $('stChordPanel').hidden = false; cdKey = ''; diagUpdate(sym, true); }
+  function pinChord(sym) { pinSym = sym; $('stChordPanel').hidden = false; cdKey = ''; diagUpdate(sym, true); pinMark(); }
+  function pinMark() { if (stageOn) $('chBody').querySelectorAll('.gl b').forEach(b => b.classList.toggle('pin', !!pinSym && b.dataset.sym === pinSym)); }
+  // a chord button on the stage: its card opens and it is heard for a moment in the chosen shape. While the song plays nothing is added to the sound; with the hand-changed accompaniment ("Elle") it changes the chord
+  function stageTap(sym) {
+    pinChord(sym); const name = soloName(sym);
+    if (playing) { if (!S.chart.auto && comp?.running) { manualMute = false; manualSym = sym; solo?.pick(name); } return; }
+    solo?.hush(); solo?.ring(name, 2000);
+  }
   $('stChordBtn').onclick = () => { S.chart.stFlow = soloUi.open || !S.chart.stFlow; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
   // the solo of the song: a strip under the sheet, only while the user has it open
   const soloUi = initStageSolo({ S, save, $, esc, toast, eng, api: {
@@ -385,9 +404,9 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     changed: () => { flowShow(); const el = rowEls[curRow], box = $('chBody'); if (stageOn && el) { const y = el.offsetTop - box.scrollTop; if (y > 0 && y < innerHeight && y + el.offsetHeight > box.clientHeight) highlight(true); } },
     full: () => { if (stageOn && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); },
   } });
-  $('cdX').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; };
+  $('cdX').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); };
   $('cdPrev').onclick = () => cdStep(-1); $('cdNext').onclick = () => cdStep(1);
-  $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; S.chart.stFlow = true; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
+  $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); S.chart.stFlow = true; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
   async function stageOpen() {
     if (!song) { toast('Önce bir şarkı seç'); return; } if (editing) $('chEdit').click();
     stageOn = true; const w = document.querySelector('.chwrap'); stHome = document.createComment('chwrap'); w.before(stHome); $('stBody').appendChild(w);
@@ -596,11 +615,11 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('chBody').onclick = e => {
     if (editing) return editClick(e);
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
-    if (b && stageOn) pinChord(b.dataset.sym); // on the stage a tap picks the chord for the diagram
+    if (b && stageOn) stageTap(b.dataset.sym);
     else if (b) tapChord(b.dataset.sym);
     else if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
   };
-  $('chBody').addEventListener('dblclick', e => { if (editing) { const b = e.target.closest('b'); if (b && edSel) renameSel(b); return; } const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); editing = true; edSel = { r, k }; renderBody(); edShow(); });
+  $('chBody').addEventListener('dblclick', e => { if (stageOn) return; if (editing) { const b = e.target.closest('b'); if (b && edSel) renameSel(b); return; } const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); editing = true; edSel = { r, k }; renderBody(); edShow(); });
   $('chStrip').onclick = e => { const b = e.target.closest('button'); if (b) tapChord(b.dataset.sym); };
   $('chMinus').onclick = () => song && setShift(song.shift - 1); $('chPlus').onclick = () => song && setShift(song.shift + 1);
   $('chKeySel').onchange = e => setShift(+e.target.value);
