@@ -235,7 +235,7 @@ function renderLayers(ls) {
 $('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
 $('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
 $('btnStop').onclick = () => { if (perf) perf.panic(); else toast('Henüz bir şey çalmıyor'); };
-$('btnMute').onclick = () => { eng.setMute(!eng.muted); $('btnMute').setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SESSİZ' : 'MUTE'; };
+$('btnMute').onclick = $('stMute').onclick = () => { eng.setMute(!eng.muted); for (const k of ['btnMute', 'stMute']) $(k).setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SESSİZ' : 'MUTE'; }; // one switch, also on the stage
 $('lpClear').onclick = () => eng.loop('clear');
 $('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };
 eng.onLoop = st => {

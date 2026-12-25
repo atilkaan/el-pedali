@@ -44,13 +44,15 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   }
   const tabOf = sym => { const f = shapeOf(sym); return f ? tabShort(f) : ''; };
   function stripTabs() { $('chStrip').querySelectorAll('button').forEach(b => { b.querySelector('em').textContent = tabOf(b.dataset.sym); }); if (stageOn) { $('chBody').querySelectorAll('.bt').forEach(t => { t.textContent = tabOf(t.parentNode.dataset.sym); }); fitTabs(); } }
-  // stage: the shape under a chord name gets smaller when the next chord is close, and is left out when it could not be read any more; the lyric moves down when the button needs the room
+  // stage: the shape under a chord name goes on two lines (x35 553) or gets smaller when the next chord is close, and is left out when it could not be read any more; the lyric moves down when the button needs the room
   function fitTabs() {
     for (const gl of $('chBody').querySelectorAll('.gl')) {
       const bs = [...gl.querySelectorAll('b')], ts = bs.map(b => b.querySelector('.bt')); gl.style.removeProperty('--dy'); ts.forEach((t, i) => { t.style.fontSize = bs[i].style.paddingInline = ''; t.hidden = true; }); if (!ts.some(t => t.textContent)) continue;
       const room = bs.map((b, i) => Math.max(b.clientWidth, (i + 1 < bs.length ? bs[i + 1].offsetLeft - 3 : gl.clientWidth - 2) - b.offsetLeft - (b.offsetWidth - b.clientWidth)));
       ts.forEach((t, i) => { if (!t.textContent) return; t.hidden = false; const cs = getComputedStyle(bs[i]), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), w = t.offsetWidth; if (w + pad <= room[i]) return;
-        const fs = parseFloat(getComputedStyle(t).fontSize) * Math.min(1, (room[i] - 2) / w); if (fs < 7.5) t.hidden = true; else { bs[i].style.paddingInline = '1px'; t.style.fontSize = fs + 'px'; } });
+        const full = parseFloat(getComputedStyle(t).fontSize), fit = () => full * Math.min(1, (room[i] - 2) / t.offsetWidth); let fs = fit();
+        if (fs < 12) { const x = t.textContent, d = x.includes('-') ? '-' : '', q = x.split(d); t.textContent = q.slice(0, 3).join(d) + '\n' + q.slice(3).join(d); fs = fit(); }
+        if (fs < 7.5) t.hidden = true; else { bs[i].style.paddingInline = '1px'; t.style.fontSize = fs + 'px'; } });
       const ly = gl.querySelector('span'), low = Math.max(...bs.map(b => b.offsetTop + b.offsetHeight)), dy = ly ? low + 1 - ly.offsetTop : low + 4 - gl.clientHeight; if (dy > 0) gl.style.setProperty('--dy', Math.ceil(dy) + 'px');
     }
   }
@@ -404,6 +406,20 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     changed: () => { flowShow(); const el = rowEls[curRow], box = $('chBody'); if (stageOn && el) { const y = el.offsetTop - box.scrollTop; if (y > 0 && y < innerHeight && y + el.offsetHeight > box.clientHeight) highlight(true); } },
     full: () => { if (stageOn && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); },
   } });
+  // the stage card can be dragged away by any part that is not a button; its place is kept, one for the upright and one for the turned phone
+  const cdP = $('stChordPanel'), cdSide = () => innerWidth > innerHeight ? 'l' : 'p'; let cdG = null, cdMoved = 0;
+  function cdPlace(r, b) { // gaps to the right and lower edge; held at the bottom so that ◀ ▶ stay under the finger when the card gets taller
+    const p = S.chart.cdPos?.[cdSide()]; if (r == null) { if (!p) { cdP.style.right = cdP.style.bottom = cdP.style.top = ''; return; } r = p[0] * innerWidth; b = p[1] * innerHeight; }
+    const lim = (v, room) => Math.max(4, Math.min(room - 4, v)); cdP.style.top = 'auto'; cdP.style.right = lim(r, innerWidth - cdP.offsetWidth) + 'px'; cdP.style.bottom = lim(b, innerHeight - cdP.offsetHeight) + 'px';
+  }
+  new ResizeObserver(() => { if (!cdP.hidden && !cdG) cdPlace(); }).observe(cdP); addEventListener('resize', () => { if (!cdP.hidden) { cdG = null; cdPlace(); } });
+  cdP.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; const q = cdP.getBoundingClientRect(); cdG = { id: e.pointerId, x: e.clientX, y: e.clientY, r: innerWidth - q.right, b: innerHeight - q.bottom, on: false }; });
+  document.addEventListener('pointermove', e => { if (!cdG || e.pointerId !== cdG.id) return; const dx = e.clientX - cdG.x, dy = e.clientY - cdG.y; if (!cdG.on && Math.hypot(dx, dy) < 7) return; if (!cdG.on) { cdG.on = true; cdP.classList.add('drag'); } cdPlace(cdG.r - dx, cdG.b - dy); });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => {
+    if (!cdG || e.pointerId !== cdG.id) return; const g = cdG; cdG = null; cdP.classList.remove('drag'); if (!g.on) return; cdMoved = Date.now();
+    const q = cdP.getBoundingClientRect(); S.chart.cdPos = { ...S.chart.cdPos, [cdSide()]: [(innerWidth - q.right) / innerWidth, (innerHeight - q.bottom) / innerHeight] }; save();
+  });
+  cdP.addEventListener('click', e => { if (Date.now() - cdMoved < 250) { e.stopPropagation(); e.preventDefault(); } }, true); // letting go after a drag is no tap on the diagram
   $('cdX').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); };
   $('cdPrev').onclick = () => cdStep(-1); $('cdNext').onclick = () => cdStep(1);
   $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); S.chart.stFlow = true; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
