@@ -4,7 +4,7 @@ import { parseChart, detectKey, transposeSym, preferFlats, isMinor, layoutChords
 import { parseChord, SOUND_NAMES } from './solo.js';
 import { bank, initBankUI } from './bank.js';
 import { Comp } from './comp.js';
-import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
+import { shapes, diagram, tabText, tabShort, fretNotes, cleanShapes, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
 import { sets, songRow, sortTools, sortable, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
@@ -21,7 +21,7 @@ const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]
 
 export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
-  let ready = false, lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdIdx = 0, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
+  let ready = false, lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   addEventListener('elpedali-lists', () => { renderLib(); if (!$('stList').hidden) stListFill(); });
   // a list was chosen: open its first song, unless something is playing or the open song is in the list
   addEventListener('elpedali-list-picked', () => { const l = sets.apply(lib, s => fold(s.title)); if (S.tab === 'chart' && !stageOn && !playing && !editing && l.length && !l.includes(song)) open(l[0].id); });
@@ -33,6 +33,16 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   const shown = sym => transposeSym(eff(sym), song.shift - song.capo, flatsOn());   // chord shape to fret
   const sounding = sym => transposeSym(eff(sym), song.shift, flatsOn());            // what is actually heard
   const soloName = sym => { const s = sounding(sym); if (parseChord(s)) return s; const c = splitChord(s); return c ? c.root + (isMinor(s) ? 'm' : '') : s; };
+
+  // the shape chosen with ◀ ▶ for a chord name, kept with the song: the chord button, the accompaniment and every diagram use it
+  const shKey = sym => transposeSym(shown(sym), 0), shapeOf = sym => song?.shp?.[shKey(sym)] || null;
+  const shapeIdx = sym => { const f = shapeOf(sym)?.join(); return f ? Math.max(0, shapes(shown(sym)).findIndex(x => x.frets.join() === f)) : 0; };
+  const chordOf = sym => { const c = parseChord(soloName(sym)), f = shapeOf(sym); return c && f ? { ...c, notes: fretNotes(f, song.capo) } : c; };
+  function stepShape(sym, d, hear) {
+    const list = sym ? shapes(shown(sym)) : []; if (!list.length) return; song.shp = { ...song.shp, [shKey(sym)]: list[(shapeIdx(sym) + d + list.length) % list.length].frets }; persist(); stripTabs(); flowKey = '';
+    solo?.ring(soloName(sym), hear && !playing); paintStrip(); // a ringing button changes at once
+  }
+  const stripTabs = () => $('chStrip').querySelectorAll('button').forEach(b => { const f = shapeOf(b.dataset.sym); b.querySelector('em').textContent = f ? tabShort(f) : ''; });
 
   // ---------- link → chord sheet ----------
   // Direct fetch rarely works (no CORS header on the site). r.jina.ai can return the raw HTML with CORS enabled.
@@ -165,7 +175,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     rowEls = [...$('chBody').querySelectorAll('.chrow')]; cells = parsed.rows.map(r => layoutChords(r.chords, shown));
     const u = uniqueSeq(parsed.seq, sounding);
     if (!selSym || !parsed.seq.includes(selSym)) selSym = parsed.seq[0];
-    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}</button>`).join('');
+    $('chStrip').innerHTML = uniqueSeq(parsed.seq).map(o => `<button data-sym="${esc(o)}" class="${o === selSym ? 'cur' : ''}${song.sub?.[o] ? ' var' : ''}"><small>${nums.get(soloName(o)) || ''}</small>${esc(shown(o))}<em></em></button>`).join(''); stripTabs();
     fitChords(); renderVar();
     $('chInfo').textContent = `${parsed.rows.length} satır · akorlar: ${u.join(' ')}`;
     curRow = -1; $('chBody').scrollTop = keepTop;
@@ -233,8 +243,8 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       `<input type="text" id="chVarIn" placeholder="kendi varyantın (örn. ${esc(nm(selSym))}7)" aria-label="Özel varyant"><button id="chVarAdd">＋ Ekle</button>`;
   }
   function setVariant(sym, v, preview = true) {
-    song.sub = song.sub || {}; if (v === sym) delete song.sub[sym]; else song.sub[sym] = v; persist(); renderBody(); renderControls(); sendSolo(); highlight(true);
-    if (preview) solo?.chord(soloName(sym));
+    const was = soloName(sym); song.sub = song.sub || {}; if (v === sym) delete song.sub[sym]; else song.sub[sym] = v; persist(); renderBody(); renderControls(); sendSolo(); highlight(true);
+    if (preview) { solo?.ring(soloName(sym), !playing, was); paintStrip(); }
   }
   $('chVar').onclick = e => {
     const chip = e.target.closest('.vchip'); if (chip) {
@@ -253,15 +263,16 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   // chord buttons (and anything the solo pad rings for the song page) use the accompaniment sound chosen in "Ses"
   const chordVoice = chord => {
-    const c = ensureComp(); if (!c || !eng.ac) return null; const t = eng.ac.currentTime + 0.01, v = c.vc(chord), hs = [];
-    if (v.bass != null) hs.push(c.note(v.bass, t, null, 0.9, 0.5)); v.up.forEach((m, i) => hs.push(c.note(m, t + i * 0.014, null, 0.8, 1))); return hs;
+    const c = ensureComp(); if (!c || !eng.ac) return null; const sym = parsed && [manualSym, selSym, ...parsed.seq].find(s => s && parsed.seq.includes(s) && soloName(s) === chord.name), t = eng.ac.currentTime + 0.01, v = c.vc((sym && chordOf(sym)) || chord), hs = [], g = v.g ?? 1;
+    if (v.own === false && chord.bass == null) v.bass = null; // a shape without the root in the bass is heard as it is
+    if (v.bass != null) hs.push(c.note(v.bass, t, null, 0.9, 0.5)); v.up.forEach((m, i) => hs.push(c.note(m, t + i * 0.014, null, 0.8, g))); return hs;
   };
   solo?.setChordVoice?.(chordVoice);
   function wireComp() {
     if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass, pat: S.chart.rhy, get jazz() { return jazzOn(); } }; comp.out.gain.value = S.chart.clevel;
     comp.out.disconnect(); comp.out.connect(S.chart.cfx ? eng.chainIn : eng.master);
     comp.getBpm = () => song.bpm;
-    comp.getChord = ahead => { if (!S.chart.auto && manualMute) return null; const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), name = soloName(sym), chord = parseChord(name); return chord ? { key: name, chord } : null; };
+    comp.getChord = ahead => { if (!S.chart.auto && manualMute) return null; const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), chord = chordOf(sym); return chord ? { key: chord.name + (chord.notes ? ':' + chord.notes : ''), chord } : null; };
   }
 
   // ---------- transport / follow ----------
@@ -313,7 +324,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   // "Akor akışı": the playing chord, the one coming next (big, with a beat countdown) and the two after it, moving with the song
   let flowKey = '';
-  const flowCard = sym => { const name = shown(sym), sh = shapes(name)[0]; return `<b>${esc(name)}</b>${sh ? diagram(sh) : ''}<small>${sh ? tabText(sh) : 'şekil yok'}</small>`; };
+  const flowCard = sym => { const name = shown(sym), sh = shapes(name)[shapeIdx(sym)]; return `<b>${esc(name)}</b>${sh ? diagram(sh) : ''}<small>${sh ? tabText(sh) : 'şekil yok'}</small>`; };
   function flowFrame(i, cur) {
     if (!S.chart.stFlow || !flat.length) return;
     const pos = [], up = []; let last = shown(cur);
@@ -335,14 +346,14 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   // chord diagram for the stage: the chord you tapped on the sheet
   // tap a diagram = hear that exact shape (including the capo)
-  function hearShape(sym, idx) {
-    if (!eng.ac) { toast('Ses için önce Başlat'); return; } const sh = shapes(shown(sym))[idx]; if (sh) strum(eng.ac, eng.master, sh.frets, song?.capo || 0);
+  function hearShape(sym) {
+    if (!eng.ac) { toast('Ses için önce Başlat'); return; } const sh = shapes(shown(sym))[shapeIdx(sym)]; if (sh) strum(eng.ac, eng.master, sh.frets, song?.capo || 0);
   }
-  $('cdSvg').onclick = () => hearShape(pinSym || curSymNow(), cdIdx);
-  $('tcSvg').onclick = () => hearShape(tcSym(), tcIdx);
+  $('cdSvg').onclick = () => hearShape(pinSym || curSymNow());
+  $('tcSvg').onclick = () => hearShape(tcSym());
   // fills one diagram card (ids cdXxx on the stage, tcXxx on the Şarkı tab)
-  function fillDiag(pre, sym, pinned, idx) {
-    const name = shown(sym), p = parseSym(name), list = shapes(name), i = Math.max(0, Math.min(idx, list.length - 1)), sh = list[i], g = x => $(pre + x);
+  function fillDiag(pre, sym, pinned) {
+    const name = shown(sym), p = parseSym(name), list = shapes(name), i = shapeIdx(sym), sh = list[i], g = x => $(pre + x);
     g('Name').textContent = name; g('Mode').textContent = pinned ? '📌 seçili' : 'çalan akor';
     g('Svg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
     g('Tab').textContent = sh ? tabText(sh) : ''; g('Label').textContent = sh ? sh.label : ''; g('Note').textContent = [p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
@@ -350,20 +361,20 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   function diagUpdate(sym, force) {
     if ($('stChordPanel').hidden || !sym) return; const key = shown(sym) + '|' + (pinSym ? 'p' : 'f'); if (key === cdKey && !force) return;
-    if (key !== cdKey) cdIdx = 0; cdKey = key; fillDiag('cd', sym, !!pinSym, cdIdx);
+    cdKey = key; fillDiag('cd', sym, !!pinSym);
   }
   // the same card on the Şarkı tab (under the chord buttons); can be hidden
-  let tcPin = null, tcIdx = 0, tcKey = '';
+  let tcPin = null, tcKey = '';
   const tcSym = () => tcPin || (playing && S.chart.auto ? curSymNow() : selSym || parsed?.seq?.[0]);
   function tcUpdate(force) {
     const on = !!S.chart.cdOn; $('tcCard').hidden = !on || !song; $('tcToggle').textContent = on ? '🎸 Akor şeklini gizle' : '🎸 Akor şeklini göster'; if (!on || !song || !parsed) return;
-    const sym = tcSym(); if (!sym) return; const key = shown(sym) + '|' + (tcPin ? 'p' : 'f'); if (key === tcKey && !force) return;
-    if (key !== tcKey) tcIdx = 0; tcKey = key; fillDiag('tc', sym, !!tcPin, tcIdx);
+    const sym = tcSym(); if (!sym) return; const key = shown(sym) + '|' + (tcPin ? 'p' : 'f') + (shapeOf(sym) || ''); if (key === tcKey && !force) return;
+    tcKey = key; fillDiag('tc', sym, !!tcPin);
   }
-  const tcStep = d => { const n = shapes(shown(tcSym())).length; if (!n) return; tcIdx = (tcIdx + d + n) % n; tcUpdate(true); };
+  const tcStep = d => { stepShape(tcSym(), d, true); tcUpdate(true); };
   $('tcToggle').onclick = () => { S.chart.cdOn = !S.chart.cdOn; save(); tcKey = ''; tcUpdate(true); };
   $('tcPrev').onclick = () => tcStep(-1); $('tcNext').onclick = () => tcStep(1); $('tcFollow').onclick = () => { tcPin = null; tcKey = ''; tcUpdate(true); };
-  const cdStep = d => { const list = shapes(shown(pinSym || flat[flatIdx.get(locate(rowPos).row + ':' + Math.max(0, locate(rowPos).k)) ?? 0] || '')); if (!list.length) return; cdIdx = (cdIdx + d + list.length) % list.length; diagUpdate(pinSym || curSymNow(), true); };
+  const cdStep = d => { const s = pinSym || curSymNow(); stepShape(s, d, false); diagUpdate(s, true); }; // on the stage nothing sounds by itself
   const curSymNow = () => { const l = locate(Math.min(rowEls.length - 0.001, rowPos)); return flat[flatIdx.get(l.row + ':' + Math.max(0, l.k)) ?? 0]; };
   function pinChord(sym) { pinSym = sym; $('stChordPanel').hidden = false; cdKey = ''; diagUpdate(sym, true); }
   $('stChordBtn').onclick = () => { S.chart.stFlow = soloUi.open || !S.chart.stFlow; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
@@ -441,7 +452,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; const o = s.solo?.t && lib.find(x => !x.solo && (x.title + '|' + artistOf(x)).toLowerCase() === k); if (o) { o.solo = s.solo; ns++; } continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
-        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
+        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);

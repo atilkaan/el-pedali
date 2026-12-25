@@ -99,3 +99,7 @@ export function diagram(shape, w = 170) {
   return s + '</svg>';
 }
 export const tabText = shape => shape.frets.map(x => x < 0 ? 'x' : x).join(' ');
+export const tabShort = frets => frets.map(x => x < 0 ? 'x' : x).join(frets.some(x => x > 9) ? '-' : '');
+export const fretNotes = (frets, capo = 0) => frets.flatMap((x, i) => x < 0 ? [] : [OPEN_MIDI[i] + x + capo]); // what the shape sounds, low string first
+// chosen shapes read from a file: { 'Dmaj7': [-1, 5, 4, 2, 2, 2] }
+export const cleanShapes = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, f]) => Array.isArray(f) && f.length === 6 && f.every(x => Number.isInteger(x) && x >= -1 && x <= 24) && f.filter(x => x >= 0).length >= 3));

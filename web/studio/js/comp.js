@@ -59,7 +59,7 @@ export class Comp {
     const tok = pat[k % pat.length]; if (tok === '-') return;
     let gap = 1; for (let j = 1; j <= pat.length; j++) { if (pat[(k + j) % pat.length] !== '-') break; gap++; }
     const v = this.vc(ch.chord), ring = Math.max(0.12, u * gap * 0.95), up = v.up, strum = 0.012;
-    const hit = (notes, dur, vel, gain, dir) => { const arr = dir < 0 ? [...notes].reverse() : notes; arr.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur, vel, gain))); };
+    const hit = (notes, dur, vel, gain, dir) => { const arr = dir < 0 ? [...notes].reverse() : notes; arr.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur, vel, gain * (v.g ?? 1)))); };
     if (tok === 'D') { this.releaseAll(t); if (v.bass != null && k % 4 === 0) this.held.push(this.note(v.bass, t, ring, 0.9, 0.5)); hit(up, ring, 0.8, 1, 1); }
     else if (tok === 'd') { this.releaseAll(t); hit(up.slice(-3), ring, 0.6, 1, 1); }
     else if (tok === 'U') { hit(up.slice(-3), Math.min(ring, u * 1.8), 0.55, 0.9, -1); }
@@ -74,12 +74,14 @@ export class Comp {
       const go = nx && nx.key !== ch.key ? low(nx.chord.bass ?? nx.chord.root) : null, tone = i => low(c.root + (c.iv[i % c.iv.length] % 12));
       const m = !this.walkN ? low(root) : go != null ? go + (go > (this.walkM ?? 45) ? -1 : 1) : [low(root), tone(1), tone(2), tone(3)][this.walkN % 4]; this.walkM = m; this.held.push(this.note(m, t, u * 1.85, 0.9, 0.62));
     }
-    if (STAB.includes(k % 16)) { const at = t + (k % 2 ? u / 3 : 0); v.up.forEach((m, i) => this.held.push(this.note(m, at + i * 0.006, u * (k % 4 ? 0.9 : 1.6), 0.72, 1))); }
+    if (STAB.includes(k % 16)) { const at = t + (k % 2 ? u / 3 : 0); v.up.forEach((m, i) => this.held.push(this.note(m, at + i * 0.006, u * (k % 4 ? 0.9 : 1.6), 0.72, v.g ?? 1))); }
   }
   // chord/texture samples play one voice (the chord root); single-note samples play every chord tone
   vc(chord) {
     const v = voicing(chord, this.cfg.bass), sn = this.cfg.sound?.startsWith('u:') ? bank.sounds.find(x => 'u:' + x.id === this.cfg.sound) : null;
     if (sn?.mode === 'root') return { up: [v.up[0]], bass: null };
+    // a guitar shape was chosen for this chord: exactly its strings; the lowest one is the bass when it is the bass note of the chord
+    if (chord.notes) { const n = chord.notes, low = n[0] < 52 && n[0] % 12 === (chord.bass ?? chord.root); return { up: low ? n.slice(1) : n, bass: low ? n[0] : v.bass, own: low, g: Math.min(1, Math.sqrt(4 / n.length)) }; }
     // jazz voicing: no root (the bass has it), all tones inside one octave, so the hand hardly moves from chord to chord
     if (this.cfg.jazz && chord.iv.length > 3) v.up = chord.iv.map(x => x % 12).filter(x => x && !(x === 7 && chord.iv.length > 4)).map(x => 54 + ((chord.root + x - 54) % 12 + 12) % 12).sort((a, b) => a - b);
     return v;
@@ -87,7 +89,7 @@ export class Comp {
   hold(ch, t, dur = null) {
     const v = this.vc(ch.chord), strum = this.cfg.style === 'pad' ? 0.014 : 0.008;
     if (v.bass != null) this.held.push(this.note(v.bass, t, dur, 0.9, 0.5));
-    v.up.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur === null ? null : Math.max(0.05, dur - i * strum), 0.8, 1)));
+    v.up.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur === null ? null : Math.max(0.05, dur - i * strum), 0.8, v.g ?? 1)));
   }
   releaseAll(t, fast = false) { for (const h of this.held) h.stop(t, fast); this.held = []; }
   // one note: starts at `when`; dur=null → held until handle.stop(t)

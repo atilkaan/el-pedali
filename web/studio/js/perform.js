@@ -311,15 +311,16 @@ export function initPerform(ctx) {
       if (latched === name) { latched = null; synth.chordOff(); return; }
       latched = name; synth.chordOn(prog[i], 3, true);
     },
+    // the shape or the variant (was → name) of a chord changed: if it is ringing it goes on in its new form, else it is heard for a moment (brief)
+    ring(name, brief, was = name) {
+      const c = prog.find(x => x.name === name); soloApi.pick(name); if (!c || !synth) return;
+      if (latched) { if (latched !== was && latched !== name) return; latched = name; synth.chordOn(c, 3, true); return; }
+      if (!brief) return; synth.chordOn(c, 3, true); const mine = synth.chord; clearTimeout(soloApi.t); soloApi.t = setTimeout(() => { if (synth.chord === mine && !latched) synth.chordOff(); }, 1300);
+    },
     setChordVoice(fn) { if (synth) synth.chordVoice = fn; else pendingVoice = fn; },
     latched: () => latched,
     pick(name) { const i = prog.findIndex(c => c.name === name); if (i < 0 || i === S.solo.cur) return; S.solo.cur = i; rebuildNotes(); },
     refresh() { rebuildNotes(); },
-    chord(name) {
-      let i = prog.findIndex(c => c.name === name); if (i < 0) return;
-      S.solo.cur = i; rebuildNotes(); renderChords();
-      if (synth) { synth.chordOn(prog[i]); setTimeout(() => { if (!S.solo.pad) synth.chordOff(); }, 1100); }
-    },
   };
   // the three views of the Şarkı tab show the same song: S.songKey (its normalised title)
   S.songKey ||= (S.tab === 'kara' && S.kr?.sel) || (S.tab === 'orig' && S.orSel) || ''; const pickSong = k => { if (k && S.songKey !== k) { S.songKey = k; save(); } };

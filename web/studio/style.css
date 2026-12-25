@@ -127,7 +127,7 @@ input[type=text],input[type=url],input[type=file]{font:16px "IBM Plex Sans",sans
 .pad.on,.pad:active{background:var(--pedal);color:#1a0c02}
 .chords{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chords button{min-width:64px;min-height:56px;font-size:20px;display:grid;gap:0}
-.chords small{font-size:10px;opacity:.7}
+.chords small{font-size:10px;opacity:.7}.chords em{font:600 11px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#ffd23f;letter-spacing:.06em}.chords em:empty{display:none}.chords button.on em{color:inherit}
 .strip{width:100%;height:190px;background:#0d0b0a;border:1px solid var(--line);border-radius:12px;touch-action:none;margin:8px 0 0;cursor:crosshair;display:block}
 .soinfo{font:900 30px/1 "Big Shoulders Display",sans-serif;color:var(--pedal);margin:6px 0 10px}
 
@@ -239,7 +239,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 
 #tcCard{display:flex;gap:14px;align-items:center;background:#111;border:1px solid #ff6b1a;border-radius:12px;padding:10px;margin:6px 0}
 #tcCard[hidden]{display:none}#tcSvg{width:120px;flex:none}#tcSvg svg{width:100%;height:auto;display:block}.tcr{flex:1;min-width:0}
-#tcCard .cdt{text-align:left}#tcCard .cdh b{font-size:34px}#tcCard .cdn{justify-content:flex-start}
+#tcCard .cdt{text-align:left}#tcCard .cdh b{font-size:34px}#tcCard .cdn{justify-content:flex-start;flex-wrap:wrap}#tcCard .cdn :is(span,button){flex:none;white-space:nowrap}#tcCard #tcIdx{min-width:44px;text-align:center}
 
 #liveStage #stChordPanel .cdh b{font-size:30px}#liveStage #stChordPanel .cdt span{font-size:17px}#liveStage #stChordPanel .cdn button{min-height:38px;padding:0 10px}#liveStage #stChordPanel .cdn #cdFollow{flex-basis:100%;font-size:12px}#liveStage #stChordPanel .cdn{flex-wrap:wrap}
 #cdSvg,#tcSvg{cursor:pointer}
