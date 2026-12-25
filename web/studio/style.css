@@ -560,3 +560,20 @@ body.recon :is(#stList,#setDlg){background:#0a0a0ab8}
 body.recon #liveStage #stSolo{background:#0d0b0a3d;border-color:#ffffff40}body.recon #soloDlg{background:#0a0a0ab8}body.recon .sda{background:transparent}body.recon #slBtn{--t:#ffd23f;--b:#ffd23f;--a:28%}body.recon #slBtn.sel{--t:#ff6b1a;--b:#ff6b1a;--a:42%}body.recon #stSolo .wood{fill-opacity:.5}body.recon :is(.tnm,.nnm,.nnl){text-shadow:none}
 /* AkorPro search results: tapping a row takes that one song */
 #apList:empty{display:none}#apList{max-height:320px;margin:0 0 12px}#apList.busy{opacity:.5;pointer-events:none}.apget{flex:none;margin-right:10px;padding:8px 12px;border-radius:10px;background:var(--ok);color:#06240f;font-weight:700;font-size:15px;white-space:nowrap}#apMsg a{color:#7fd8ff;white-space:nowrap}
+
+/* Sahne: üstteki düğmeleri akordeon gibi gizle / göster */
+.stbar{position:relative;z-index:3}
+#stFold{position:absolute;top:100%;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:center;gap:7px;width:104px;height:28px;min-height:0;padding:0;border:1px solid #ffd23f80;border-top:0;border-radius:0 0 12px 12px;background:#2b241d;color:#ffd23f;font-size:15px;font-weight:700;line-height:1}
+#stFold::after{content:'';position:absolute;inset:-6px -14px -12px}#stFold:active{scale:none;background:#5a4416}
+#stFold i{width:15px;height:15px;background:var(--arrow) center/contain no-repeat;rotate:180deg}
+#liveStage .chart{padding-top:32px}
+#liveStage.fold .stbar{display:flex;gap:10px;padding:3px 62px 3px 10px}
+#liveStage.fold :is(.stx,#slBtn,.stctl>:not(#stPlay)){display:none}
+#liveStage.fold .stctl{flex:none;order:0}#liveStage.fold .stctl #stPlay{flex:none;min-width:112px;min-height:44px;padding:0 12px;font-size:16px}
+body #liveStage.fold .sttitle{order:1;flex:1;position:static;margin:0;padding:0;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:14px}
+#liveStage.fold .stt{display:block;width:auto;min-width:0}#liveStage.fold .stt b{display:block;margin:0;padding:0;font-size:26px!important;line-height:1.25!important;white-space:nowrap!important;text-shadow:none}#liveStage.fold .sttitle small{flex:none;font-size:15px}
+#liveStage.fold #stFold{order:2;position:relative;top:auto;left:auto;translate:none;flex:none;width:124px;height:44px;border:1px solid #ffd23f80;border-radius:12px}#liveStage.fold #stFold::after{content:none}#liveStage.fold #stFold i{rotate:none}
+#liveStage.fold .chart{padding-top:6px}
+#liveStage.fold:has(#recPill:not([hidden])) .stbar{padding-left:108px}
+@media (max-width:700px){#liveStage.fold .stbar{gap:8px;padding:3px 62px 3px 6px}#liveStage.fold .sttitle small,#liveStage.fold #stFold span{display:none}#liveStage.fold #stFold{width:52px}#liveStage.fold .stt b{font-size:21px!important}#liveStage.fold .stctl #stPlay{min-width:100px}}
+@media (orientation:landscape) and (max-height:500px){#liveStage.fold .stbar{padding-right:8px}#liveStage.fold #stFold{margin-left:54px}}

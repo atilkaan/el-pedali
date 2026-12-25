@@ -234,4 +234,5 @@ export const ORIGINALS = [
   ["Rebeka", "Akın", "Lx5lEQQ_83M", "7Da6wFt2_E0", "2TDfwyaZg3E"],
   ["Sonuna Kadar", "Ferda Anıl Yarkın", "slTJhCBXUpQ", "s9fC4ER2SJ4"],
   ["Yaprak Dökümü", "Yeni Türkü", "FcXcYQ8orfk", "OHm8OZIyxL8"],
+  ["Yalnızlığı Anla", "Kazım Koyuncu", "xPMsH2rVS9I", "mjJtczAiLh8", "0uzwUu20i_M"],
 ];

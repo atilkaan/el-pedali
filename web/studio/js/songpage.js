@@ -503,6 +503,10 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     renderBody(); highlight(true);
   }
   document.addEventListener('fullscreenchange', () => { if (stageOn && !document.fullscreenElement && !soloUi.busy) stageClose(); });   // looking for a tab in another browser tab also ends fullscreen: the stage waits
+  // the handle under the buttons: folds them away so only the words and chords stay (a thin strip keeps play, the song's name and the way back)
+  const foldShow = () => { const on = !!S.chart.stFold, b = $('stFold'); $('liveStage').classList.toggle('fold', on); b.setAttribute('aria-expanded', !on); b.lastElementChild.textContent = on ? 'Düğmeler' : 'Gizle'; b.setAttribute('aria-label', on ? 'Düğmeler: üstteki düğmeleri göster' : 'Üstteki düğmeleri gizle'); };
+  $('stFold').onclick = () => { S.chart.stFold = !S.chart.stFold; save(); foldShow(); highlight(false); const bar = $('stBar'); bar.inert = true; setTimeout(() => { bar.inert = false; }, 350); /* a double tap must not press what appears under the finger */ };
+  foldShow();
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
