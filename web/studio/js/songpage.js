@@ -10,6 +10,7 @@ import { sets, songRow, sortTools, sortable, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
 import { karaData } from './karaoke.js';
 import { songSheets } from './songfiles.js';
+import { AP, apSearchUrl, fetchHtml, extractSheet, splitTitle, siteName, isSearch, searchHits } from './sheetweb.js';
 import { initStageSolo } from './stagesolo.js';
 import { jazzChord, nearShapes } from './jazz.js';
 
@@ -85,41 +86,13 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   }
 
   // ---------- link → chord sheet ----------
-  // Direct fetch rarely works (no CORS header on the site). r.jina.ai can return the raw HTML with CORS enabled.
-  const PROXIES = [
-    { n: 'doğrudan', f: (u, signal) => fetch(u, { credentials: 'omit', signal }) },
-    { n: 'r.jina.ai', f: (u, signal) => fetch('https://r.jina.ai/' + u, { credentials: 'omit', signal, headers: { 'X-Return-Format': 'html' } }) },
-    { n: 'allorigins', f: (u, signal) => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { credentials: 'omit', signal }) },
-  ];
-  async function fetchHtml(url, onTry) {
-    let last = '';
-    for (let i = 0; i < PROXIES.length; i++) {
-      onTry?.(i, PROXIES[i].n);
-      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
-      try {
-        const r = await PROXIES[i].f(url, ac.signal); if (!r.ok) throw new Error(PROXIES[i].n + ' HTTP ' + r.status);
-        const h = await r.text(); if (/<pre[\s>]/i.test(h)) return h; last = PROXIES[i].n + ': sayfada akor bulunamadı';
-      } catch (e) { last = e.name === 'AbortError' ? PROXIES[i].n + ' zaman aşımı' : e.name === 'TypeError' ? PROXIES[i].n + ' ulaşılamadı' : e.message; } finally { clearTimeout(t); }
-    }
-    throw new Error(last);
-  }
-  function extractSheet(html) {
-    html = html.replace(/<br\s*\/?>[ \t]*\r?\n?/gi, '\n');
-    const d = new DOMParser().parseFromString(html, 'text/html'), pres = [...d.querySelectorAll('pre')];
-    const pre = d.querySelector('pre.chords') || pres.sort((a, b) => b.textContent.length - a.textContent.length)[0]; if (!pre) return null;
-    return { ...splitTitle(d.querySelector('meta[property="og:title"]')?.content || d.title || ''), text: pre.textContent.replace(/\r/g, ''), key: pre.dataset.key || '' };
-  }
-  function splitTitle(raw) {
-    const name = raw.replace(/\s*[-–|]\s*(akor|akorları|chords?)\b.*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim(), m = /^(.+?)\s+[-–]\s+(.+)$/.exec(name);
-    return m ? { artist: m[1], title: m[2] } : { artist: '', title: name };
-  }
   // Bookmarklet: runs on the chord page, sends title + chord text to this app through the URL hash.
   const appUrl = () => location.origin + location.pathname;
-  const bookmarklet = () => `javascript:(()=>{var p=document.querySelector('pre.chords')||document.querySelector('pre');if(!p){alert('Bu sayfada akor bulunamadı');return}var d={t:document.title,k:p.dataset.key||'',x:p.innerText};window.open(${JSON.stringify(appUrl())}+'#song='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(d))))))})()`;
+  const bookmarklet = () => `javascript:(()=>{var p=document.querySelector('pre.chords')||document.querySelector('pre');if(!p){alert('Bu sayfada akor bulunamadı');return}var d={t:document.title,k:p.dataset.key||'',x:p.innerText,u:location.origin};window.open(${JSON.stringify(appUrl())}+'#song='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(d))))))})()`;
   function importHash() {
     const m = /^#song=(.+)$/.exec(location.hash); if (!m) return null;
     history.replaceState(null, '', location.pathname + location.search);
-    try { const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))), t = splitTitle(d.t || ''); return addSong(t.title, t.artist, d.x, d.k); } catch { toast('Yer imi verisi okunamadı'); return null; }
+    try { const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))), t = splitTitle(d.t || ''); return addSong(t.title, t.artist, d.x, d.k, siteName(d.u || '')); } catch { toast('Yer imi verisi okunamadı'); return null; }
   }
   async function addFromUrl() {
     const url = $('chUrl').value.trim(), msg = $('chFetchMsg'); if (!/^https?:\/\//i.test(url)) { msg.textContent = 'Geçerli bir link yapıştır (https://…).'; return; }
@@ -127,12 +100,44 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
     try {
       const html = await fetchHtml(url, (i, n) => { msg.textContent = i ? `Doğrudan çekilemedi, ${n} deneniyor…` : 'Sayfa çekiliyor…'; });
       const x = extractSheet(html); if (!x) throw new Error('akor metni bulunamadı');
-      const s = addSong(x.title, x.artist, x.text, x.key); if (!s) throw new Error('akor bulunamadı');
+      const s = addSong(x.title, x.artist, x.text, x.key, siteName(url)); if (!s) throw new Error('akor bulunamadı');
       $('chUrl').value = ''; msg.textContent = `Eklendi: ${s.title} — ton ${s.key}`; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);
     } catch (e) { msg.textContent = `Çekilemedi (${e.message}). Aşağıdaki “elle yapıştır” kutusunu kullanabilirsin.`; $('chBmBox').open = true; $('chManual').open = true; }
     $('chFetch').disabled = false;
   }
   $('chFetch').onclick = addFromUrl; $('chUrl').onkeydown = e => { if (e.key === 'Enter') addFromUrl(); };
+
+  // AkorPro: the user searches, picks one song, and only that page is fetched. It becomes a song of its own; the sheets already here are not touched
+  let apHits = [], apBusy = false; const apHave = h => lib.find(s => s.from === h.path);
+  const apFill = () => { if (!apBusy) $('apQ').value = $('chSearch').value.trim() || (song?.title || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
+  const apSay = (t, url) => { $('apMsg').innerHTML = esc(t) + (url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">AkorPro’da aç ↗</a>` : ''); };
+  const apRows = () => { $('apList').innerHTML = apHits.map((h, i) => songRow(esc, { k: fold(h.title + ' AkorPro'), title: h.title, artist: h.artist, attr: `data-ap="${i}"`, tools: `<span class="apget">${apHave(h) ? '✓ Aç' : '＋ Al'}</span>` })).join(''); };
+  const apWork = on => { apBusy = on; $('apGo').disabled = on; $('apList').classList.toggle('busy', on); };
+  const apTry = t => (i, n) => apSay(i ? `${t} (${n} üzerinden)…` : t + '…');
+  async function apSearch() {
+    const q = $('apQ').value.trim(); if (apBusy) return; if (q.length < 2) { apSay('Şarkının adını yaz.'); return; }
+    apWork(true); apHits = []; apRows();
+    try {
+      apHits = searchHits(await fetchHtml(apSearchUrl(q), apTry('Aranıyor'), isSearch, 'arama sayfası okunamadı'), q);
+      if (apHits.length) apSay(`${apHits.length} şarkı bulundu. İstediğine dokun.`); else apSay(`“${q}” AkorPro’da bulunamadı. Yalnız şarkının ya da sanatçının adıyla dene.`);
+    } catch (e) { apSay(`Arama yapılamadı (${e.message}).`, apSearchUrl(q)); }
+    apWork(false); apRows();
+  }
+  async function apGet(h) {
+    if (apBusy) return; const old = apHave(h); if (old) { open(old.id); apDone(); toast('Zaten listende: ' + old.title); return; }
+    apWork(true);
+    try {
+      const x = extractSheet(await fetchHtml(AP + h.path, apTry(`${h.title} alınıyor`))), s = x && addSong(h.title, h.artist || x.artist, x.text, x.key, 'AkorPro'); if (!s) throw new Error('akor bulunamadı');
+      s.from = h.path; persist(); apWork(false); open(s.id); apDone(); toast('Şarkı eklendi: ' + s.title);
+    } catch (e) { // the page can always be copied by hand: title and artist are filled in already
+      apWork(false); apSay(`Alınamadı (${e.message}). Sayfayı aç, akorlu metni kopyala, aşağıdaki kutuya yapıştır.`, AP + h.path); $('chManual').open = true; $('chTitle').value = h.title; $('chArtist').value = h.artist;
+    }
+  }
+  function apDone() { apHits = []; apRows(); apSay(AP_HELP); $('chSearch').value = ''; listFill(); $('chAddBox').open = false; listPanel(false); $('chListBox').scrollIntoView({ block: 'nearest' }); }
+  const AP_HELP = 'Yalnız sen arayınca çalışır. Alınan şarkı ayrı eklenir, şimdiki akorların değişmez.'; apSay(AP_HELP);
+  $('apGo').onclick = apSearch; $('apQ').onkeydown = e => { if (e.key === 'Enter') apSearch(); };
+  $('apList').onclick = e => { const b = e.target.closest('.slr')?.querySelector('[data-ap]'); if (b) apGet(apHits[+b.dataset.ap]); };
+  $('chAddBox').addEventListener('toggle', () => { if ($('chAddBox').open) apFill(); });
 
   // ---------- library ----------
   function renderLib() {
@@ -152,16 +157,18 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   function listSee() { const c = $('chList').querySelector('.cur'), b = $('chList'); if (!c) return; const y = c.offsetTop - b.offsetTop; if (y < b.scrollTop || y + c.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = y - b.clientHeight / 2 + c.offsetHeight / 2; }
   const listPanel = on => { $('chListBox').open = on; };
   $('chListBox').ontoggle = () => { if ($('chListBox').open) listSee(); };
-  $('chSearch').oninput = () => { listFill(); $('chList').scrollTop = 0; };
+  $('chSearch').oninput = () => { listFill(); $('chList').scrollTop = 0; if ($('chAddBox').open) apFill(); };
   $('chList').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; $('chSearch').value = ''; if (b.dataset.id !== song?.id) open(b.dataset.id); else listFill(); listPanel(false); $('chListBox').scrollIntoView({ block: 'nearest' }); };
   // opened by hand: the search box and the songs come to the top of the screen
   for (const d of document.querySelectorAll('.pick')) d.firstElementChild.addEventListener('click', () => { if (!d.open) setTimeout(() => d.scrollIntoView({ block: 'start' }), 30); });
   new MutationObserver(() => { if ($('t-chart').classList.contains('sel')) listSee(); }).observe($('t-chart'), { attributes: true, attributeFilter: ['class'] });
-  function addSong(title, artist, text, keyIn) {
-    if (/<pre[\s>]/i.test(text)) { const d = new DOMParser().parseFromString(text, 'text/html'); text = (d.querySelector('pre.chords,pre') || d.body).innerText || d.body.textContent; }
+  // src: where the sheet comes from. A song of the same name is never overwritten: the new one gets the source after its name
+  function addSong(title, artist, text, keyIn, src = '2') {
+    if (/<pre[\s>]/i.test(text)) text = extractSheet(text)?.text || '';
     const { seq } = parseChart(text); if (!seq.length) { toast('Akor bulunamadı'); return null; }
-    const key = splitChord(keyIn || '') ? keyIn : detectKey(seq);
-    const s = { id: 's' + Date.now().toString(36), title: title || 'Adsız', artist: artist || '', text, key, shift: 0, capo: 0, flats: 'auto', bpm: 100, pattern: 'rock' };
+    const key = splitChord(keyIn || '') ? keyIn : detectKey(seq), has = t => lib.some(s => fold(s.title) === fold(t)); title ||= 'Adsız';
+    let name = title; for (let i = 1; has(name); i++) name = `${title} (${i > 1 ? src === '2' ? i + 1 : src + ' ' + i : src})`;
+    const s = { id: 's' + Date.now().toString(36), title: name, artist: artist || '', text, key, shift: 0, capo: 0, flats: 'auto', bpm: 100, pattern: 'rock' };
     lib.push(s); persist(); return s;
   }
   const mine = () => { if (song.auto) { delete song.auto; songSheets.del(song.id).catch(() => {}); } }; // edited by the user: never made anew
@@ -344,7 +351,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     if (i !== curRow || force) { rowEls[curRow]?.classList.remove('on'); rowEls[i].classList.add('on'); curRow = i; curChord = -1; }
     const cs = cells[i] || []; const L = rowLen(i), sl = snapStep() ? 0.002 : 0.02;
     let k = -1; cs.forEach((c, j) => { if (fracOf(i, j, L) <= f + sl) k = j; });
-    if (k !== curChord) { rowEls[i].querySelectorAll('b').forEach((b, j) => b.classList.toggle('now', j === k)); curChord = k; if (k >= 0 && S.tab === 'chart' && S.chart.auto) solo?.pick(soloName(parsed.rows[i].chords[k].tok)); }
+    if (k !== curChord) { if (k >= 0) for (const b of $('chBody').querySelectorAll('b.now')) b.classList.remove('now'); /* the last chord of the row before stays lit only until this row's first one */ rowEls[i].querySelectorAll('b').forEach((b, j) => b.classList.toggle('now', j === k)); curChord = k; if (k >= 0 && S.tab === 'chart' && S.chart.auto) solo?.pick(soloName(parsed.rows[i].chords[k].tok)); }
     const box = $('chBody'), el = rowEls[i], nxt = rowEls[i + 1] || el, y = el.offsetTop + (nxt.offsetTop - el.offsetTop) * f, cur = $('chCur'), gl = el.querySelector('.gl');
     if (cur && gl) { cur.style.display = ''; cur.style.transform = `translate(${el.offsetLeft + gl.offsetLeft + f * gl.offsetWidth}px,${el.offsetTop}px)`; cur.style.height = el.offsetHeight + 'px'; } else if (cur) cur.style.display = 'none';
     const following = performance.now() - userScrollT > 6000;
@@ -366,9 +373,9 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     flowFrame(i, cur);
     const pl = $('chPlay').textContent; if ($('stPlay').textContent !== pl) { $('stPlay').textContent = pl; $('stPlay').classList.toggle('on', playing); }
   }
-  // "Akor akışı": the playing chord, the one coming next (big, with a beat countdown) and the two after it, moving with the song
+  // "Akor akışı": the playing chord, the one coming next (blue, green on its last beat) and the names of the two after it, moving with the song
   let flowKey = '';
-  const flowCard = sym => { const name = shown(sym), sh = shapes(name)[shapeIdx(sym)]; return `<b>${esc(name)}</b>${sh ? diagram(sh) : ''}<small>${sh ? tabText(sh) : 'şekil yok'}</small>`; };
+  const flowCard = sym => { const name = shown(sym), sh = shapes(name)[shapeIdx(sym)]; return `<b${name.length > 7 ? ' class="xl"' : ''}>${esc(name)}</b>${sh ? diagram(sh, 170, true) : '<small>şekil yok</small>'}`; };
   function flowFrame(i, cur) {
     if (!S.chart.stFlow || !flat.length) return;
     const pos = [], up = []; const look = t => shown(t) + (shapeOf(t) || ''); let last = look(cur);
@@ -377,12 +384,10 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     const key = song.id + '|' + i + '|' + look(cur) + '|' + up.map(j => j + look(flat[j])).join();
     if (key !== flowKey) {
       flowKey = key; $('sfNow').innerHTML = flowCard(cur); $('sfNext').innerHTML = up.length ? flowCard(flat[up[0]]) : '<b>Son</b>';
-      $('sfThen').innerHTML = up.slice(1).map(j => `<b>${esc(shown(flat[j]))}</b>`).join('');
+      $('sfThen').innerHTML = up.slice(1).map(j => shown(flat[j])).map(n => `<b${n.length > 5 ? ' class="xl"' : ''}>${esc(n)}</b>`).join('');
       $('sfNext').classList.remove('in'); void $('sfNext').offsetWidth; $('sfNext').classList.add('in');
     }
-    const beats = up.length ? Math.max(0, (pos[up[0]] - rowPos) * 4 * S.chart.bpl) : 0, whole = up.length ? Math.max(0.01, (pos[up[0]] - pos[i]) * 4 * S.chart.bpl) : 1, txt = up.length ? `${Math.ceil(beats - 0.02)} vuruş sonra` : '';
-    if ($('sfCount').textContent !== txt) $('sfCount').textContent = txt;
-    $('sfBar').style.width = up.length ? Math.min(100, Math.max(0, (1 - beats / whole) * 100)).toFixed(1) + '%' : '0%';
+    const beats = up.length ? Math.max(0, (pos[up[0]] - rowPos) * 4 * S.chart.bpl) : 0;
     $('stFlow').classList.toggle('soon', playing && up.length > 0 && beats <= 1);
   }
   function flowShow() {

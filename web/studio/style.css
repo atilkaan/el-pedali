@@ -290,49 +290,47 @@ h1 .verTag{display:none}
 body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px}body.running .verFix.old{font-size:12px;opacity:1}
 
 /* sahne: akor akışı (şimdi · sıradaki · sonra) */
-#stFlow{flex:none;display:flex;justify-content:center;align-items:stretch;gap:10px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #2a2a2a}
+#liveStage{--sh:clamp(96px,min(15vh,17vw),132px)} /* height of a chord drawing in the boxes */
+#stFlow{flex:none;display:flex;justify-content:center;align-items:stretch;gap:10px;padding:6px 10px max(6px,env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #2a2a2a}
 #stFlow[hidden]{display:none}
-.sfc{display:flex;flex-direction:column;min-width:0;padding:6px 12px 8px;border:2px solid #2a2a2a;border-radius:14px;background:#111}
-.sfc em{font:600 14px/1.3 'IBM Plex Sans',sans-serif;color:#b9c4ca;white-space:nowrap}
-#sfNow,#sfNext{flex:1;display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto;column-gap:12px;align-items:center}
-#sfNow svg,#sfNext svg{grid-column:2;grid-row:1/3;height:clamp(110px,19vh,170px);width:auto}
-#stFlow b{font:900 clamp(34px,7vh,64px)/1 'Big Shoulders Display',Impact,sans-serif;color:#ffd23f;white-space:nowrap}
-#stFlow small{font:700 14px/1.2 ui-monospace,Menlo,monospace;color:#dfe6ea;white-space:nowrap}
-.sfc.nx{border-color:#7fd8ff;background:#07161d}.sfc.nx b{color:#7fd8ff!important}.sfc.nx em{color:#7fd8ff}
-.sfc.nx i{display:block;height:6px;margin-top:6px;border-radius:3px;background:#17313c;overflow:hidden}.sfc.nx u{display:block;height:100%;width:0;background:#7fd8ff}
-#stFlow.soon .nx{border-color:#3dff7a;background:#06210f}#stFlow.soon .nx b{color:#3dff7a!important}#stFlow.soon .nx em{color:#3dff7a}#stFlow.soon .nx u{background:#3dff7a}
+.sfc{min-width:calc(var(--sh)*.806 + 20px);padding:4px 8px;border:2px solid #2a2a2a;border-radius:12px;background:#111}
+.sfc svg{display:block;height:var(--sh);width:auto}
+#stFlow b{display:block;height:24px;font:900 25px/24px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.02em;color:#ffd23f;white-space:nowrap}#stFlow b.xl{font-size:21px;letter-spacing:0}
+#stFlow small{font-size:13px;color:#b9c4ca}
+.sfc.nx{border-color:#7fd8ff;background:#07161d}.sfc.nx b{color:#7fd8ff!important}
+#stFlow.soon .nx{border-color:#3dff7a;background:#06210f}#stFlow.soon .nx b{color:#3dff7a!important}
 #sfNext.in{animation:sfin .22s ease-out}@keyframes sfin{from{transform:translateX(28px);opacity:.2}}
 @media (prefers-reduced-motion:reduce){#sfNext.in{animation:none}}
-#sfThen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}#sfThen b{font-size:clamp(22px,4.4vh,38px);color:#9aa5ab}
-#liveStage.flow #stChordPanel{bottom:calc(19vh + 90px)}
+.sfc.th{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:76px}#stFlow .th b{height:auto;font-size:28px;line-height:1;color:#9aa5ab}
+#liveStage.flow #stChordPanel{bottom:calc(var(--sh) + 58px)}
 @media (max-width:700px){
-#stFlow{gap:6px;padding:6px}.sfc{padding:4px 6px 6px}.sfc.nx{flex:1}.sfc em{font-size:12px}
-#sfNow,#sfNext{grid-template-columns:auto;grid-template-rows:auto auto auto;justify-items:center;row-gap:2px}
-#sfNow svg,#sfNext svg{grid-column:1;grid-row:2;height:120px}
-#stFlow b{font-size:28px}#stFlow small{font-size:12px}#sfThen b{font-size:20px}
-#liveStage.flow #stChordPanel{bottom:220px}
+#stFlow{gap:6px}.sfc{padding:3px 6px;min-width:calc(var(--sh)*.806 + 16px)}#stFlow b{height:21px;font-size:21px;line-height:21px}#stFlow b.xl{font-size:17px}.sfc.th{min-width:62px;gap:8px}#stFlow .th b{font-size:21px}
 }
-@media (max-height:500px){#sfNow svg,#sfNext svg{height:88px}#stFlow b{font-size:30px}#sfThen b{font-size:20px}}
 #liveStage .stbody{overflow:hidden}
 #liveStage:is(.flow,.solo) .chart{padding-bottom:18dvh}
 #liveStage #stChordPanel{max-height:calc(100dvh - 16px);overflow:auto}
-.sfc em{display:flex;justify-content:space-between;gap:10px}
-@media (max-width:700px){#stFlow small{letter-spacing:-.04em}.sfc.nx em{font-size:13px}}
+/* tablet ve bilgisayar (önce iPad): üst düğmeler tek satır, satırlar sık */
+@media (min-width:701px) and (min-height:501px){
+#liveStage .chrow.g{padding:5px 0}#liveStage .chrow.g .gl{height:calc(4.3em + var(--dy,0px))}
+.sttitle b{font-size:clamp(30px,min(6vh,5.4vw),56px);padding:0 24px 0 26px;margin:0 -24px 0 -26px;text-shadow:0 0 9px #ffd23f,0 0 20px #ffd23f88}
+}
+@media (min-width:701px) and (max-width:1060px) and (min-height:501px){
+.stbar{padding:26px 10px 8px}.sttitle{padding-left:4px;align-items:flex-start}
+.stctl{flex-wrap:nowrap;gap:5px}.stgap{display:none}.stctl button{min-width:46px;padding:0 9px}.stctl #stPlay{flex:1 1 104px;min-width:104px;font-size:18px}.stctl button:not(#stPlay){font-size:16px}
+.sttr,.stsz{gap:4px}.stctl .sttr button:not(#stPlay){font-size:24px}.sttr em{display:none}.stctl #stKey{width:100px;padding-left:8px;padding-right:22px;font-size:15px;background-position:right 6px center}
+.stcapo{position:relative;font-size:0}.stcapo::before{content:'Kapo';position:absolute;left:9px;top:5px;font-size:12px;line-height:1.1;pointer-events:none;z-index:1}.stctl #stCapo{width:58px;padding:15px 20px 0 9px;background-position:right 6px center}
+}
+@media (min-width:1061px) and (min-height:501px){.stbar{padding-bottom:8px}.sttitle{flex-direction:row;justify-content:center;align-items:center;gap:18px}.sttitle small{flex:none}}
 /* yatay telefon: akış sağda sütun */
 @media (max-height:500px) and (orientation:landscape){
-#liveStage.flow{display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:auto minmax(0,1fr)}
+#liveStage{--sh:clamp(72px,calc(100dvh - 226px),140px)}#liveStage.flow{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:auto minmax(0,1fr)}
 #liveStage.flow .stbar{grid-column:1/3}
 #stFlow{flex-direction:column;border-top:0;border-left:1px solid #2a2a2a;padding:6px;gap:6px}
-#stFlow .sfc:first-child{display:none}#stFlow .nx{flex:1;min-height:0}
-#sfNext svg{height:auto;width:100%;max-height:132px}
-#sfNext{grid-template-columns:auto 1fr}
-#sfThen{flex-direction:row;justify-content:flex-start;gap:14px}.sfc.th{flex-direction:row;align-items:center;gap:12px;padding:4px 10px}
-#liveStage #stChordPanel{bottom:8px;right:8px;width:336px}#liveStage.flow #stChordPanel{bottom:8px;right:218px}#liveStage #stChordPanel :is(.cdhint,#cdFollow){display:none}#stChordPanel #cdSvg svg{height:100px!important}
+#stFlow .sfc:first-child{display:none}#stFlow .nx{flex:1;min-height:0;display:grid;place-content:center}
+#stFlow .sfc.th{flex-direction:row;justify-content:space-between;gap:8px;padding:6px 8px}#stFlow .th b{font-size:20px}#stFlow .th b.xl{font-size:15px}
+#liveStage #stChordPanel{bottom:8px;right:8px;width:336px}#liveStage.flow #stChordPanel{bottom:8px;right:158px}#liveStage #stChordPanel :is(.cdhint,#cdFollow){display:none}#stChordPanel #cdSvg svg{height:100px!important}
 }
 #chFollow[hidden]{display:none!important}
-@media (max-height:500px) and (orientation:landscape){
-#sfNext{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#sfNext b{order:0}#sfNext svg{order:1;width:auto;height:clamp(72px,calc(100dvh - 258px),130px);max-height:none}#sfNext small{order:2}
-}
 
 /* Orijinal sekmesi: YouTube kaydı */
 .orcard{scroll-margin-top:64px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -560,3 +558,5 @@ body.recon :is(#stList,#setDlg){background:#0a0a0ab8}
 @media (max-width:700px){.stt{gap:8px;justify-content:flex-start;width:100%}.stt b{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(20px,5.9vw,26px)!important;line-height:1!important}#slBtn{min-height:42px;padding:0 10px;font-size:14px}.sttitle{top:5px}}@media (max-width:480px){.slbar #slPlay span{display:none}.slbar #slPlay{padding:0;justify-content:center;font-size:18px}#slPos{font-size:13px}}
 @media (orientation:landscape) and (max-height:500px){#slBtn{min-height:42px;font-size:14px;padding:0 10px}#stSolo{padding-top:2px;gap:0}.slbar button{min-height:36px}.slbar .xbtn{height:36px!important;min-height:36px!important}.sdin{padding-top:8px}#liveStage.solo .chrow.g{padding:4px 0}#liveStage.solo .chrow.g .gl{height:2.9em}#liveStage.solo .gl b{font-size:1.1em;line-height:1;top:.14em}#liveStage.solo .gl .bt{display:none}#liveStage.solo .gl span{top:1.5em}}
 body.recon #liveStage #stSolo{background:#0d0b0a3d;border-color:#ffffff40}body.recon #soloDlg{background:#0a0a0ab8}body.recon .sda{background:transparent}body.recon #slBtn{--t:#ffd23f;--b:#ffd23f;--a:28%}body.recon #slBtn.sel{--t:#ff6b1a;--b:#ff6b1a;--a:42%}body.recon #stSolo .wood{fill-opacity:.5}body.recon :is(.tnm,.nnm,.nnl){text-shadow:none}
+/* AkorPro search results: tapping a row takes that one song */
+#apList:empty{display:none}#apList{max-height:320px;margin:0 0 12px}#apList.busy{opacity:.5;pointer-events:none}.apget{flex:none;margin-right:10px;padding:8px 12px;border-radius:10px;background:var(--ok);color:#06240f;font-weight:700;font-size:15px;white-space:nowrap}#apMsg a{color:#7fd8ff;white-space:nowrap}

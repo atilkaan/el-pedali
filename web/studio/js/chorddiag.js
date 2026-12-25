@@ -80,9 +80,10 @@ export function strum(ac, out, frets, capo = 0) {
   });
 }
 // SVG diagram: 6 strings, 5 frets window
-export function diagram(shape, w = 170) {
+// nums: the fret numbers stand under their strings instead of the string names
+export function diagram(shape, w = 170, nums = false) {
   const f = shape.frets, played = f.filter(x => x > 0), lo = played.length ? Math.min(...played) : 1, hi = played.length ? Math.max(...played) : 1;
-  const base = hi <= 5 ? 1 : lo, X0 = 34, Y0 = 34, dx = (w - X0 - 14) / 5, dy = 30, H = Y0 + dy * 5 + 22;
+  const base = hi <= 5 ? 1 : lo, X0 = 34, Y0 = 34, dx = (w - X0 - 14) / 5, dy = 30, H = Y0 + dy * 5 + (nums ? 27 : 22);
   let s = `<svg viewBox="0 0 ${w} ${H}" width="${w}" role="img" class="cdg">`;
   for (let i = 0; i < 6; i++) s += `<line x1="${X0 + i * dx}" y1="${Y0}" x2="${X0 + i * dx}" y2="${Y0 + dy * 5}" stroke="#bbb" stroke-width="${i < 2 ? 2.4 : i < 4 ? 1.8 : 1.2}"/>`;
   for (let j = 0; j <= 5; j++) s += `<line x1="${X0}" y1="${Y0 + j * dy}" x2="${X0 + dx * 5}" y2="${Y0 + j * dy}" stroke="${j === 0 && base === 1 ? '#fff' : '#777'}" stroke-width="${j === 0 && base === 1 ? 5 : 1.5}"/>`;
@@ -95,7 +96,7 @@ export function diagram(shape, w = 170) {
     else if (x === 0) s += `<circle cx="${cx}" cy="${Y0 - 14}" r="6" fill="none" stroke="#9ff" stroke-width="2.4"/>`;
     else { const cy = Y0 + (x - base) * dy + dy / 2; s += `<circle cx="${cx}" cy="${cy}" r="11" fill="#ffd23f"/>`; }
   });
-  ['E', 'A', 'D', 'G', 'B', 'e'].forEach((n, i) => { s += `<text x="${X0 + i * dx}" y="${H - 4}" fill="#9aa" font-size="13" text-anchor="middle">${n}</text>`; });
+  (nums ? f.map(x => x < 0 ? 'x' : x) : ['E', 'A', 'D', 'G', 'B', 'e']).forEach((n, i) => { s += `<text x="${X0 + i * dx}" y="${H - 4}" ${nums ? `fill="#fff" font-size="${n > 9 ? 18 : 22}" font-weight="800" font-family="ui-monospace,Menlo,monospace"` : 'fill="#9aa" font-size="13"'} text-anchor="middle">${n}</text>`; });
   return s + '</svg>';
 }
 export const tabText = shape => shape.frets.map(x => x < 0 ? 'x' : x).join(' ');

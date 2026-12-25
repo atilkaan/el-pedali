@@ -70,7 +70,11 @@
       <input type="text" id="chSearch" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><div id="chList" class="songs"></div>
       <details id="chAddBox">
         <summary>＋ Şarkı ekle, sil, yükle</summary>
-        <label>Akor sayfası linki <input type="url" id="chUrl" placeholder="https://www.repertuarim.com/akor/…" inputmode="url" autocomplete="off"></label>
+        <label>AkorPro’da ara <input type="text" id="apQ" placeholder="Şarkı ya da sanatçı adı" autocomplete="off" enterkeyhint="search"></label>
+        <div class="row"><button class="big2" id="apGo">🔎 AkorPro’da ara</button></div>
+        <p class="small" id="apMsg" role="status"></p>
+        <div id="apList" class="songs"></div>
+        <label>Ya da akor sayfasının linki <input type="url" id="chUrl" placeholder="https://akorpro.com.tr/akor/… ya da repertuarim.com" inputmode="url" autocomplete="off"></label>
         <div class="row"><button class="big2" id="chFetch">Akorları ve sözleri çek</button><button id="chDel" class="warn">Seçili şarkıyı sil</button></div>
         <p class="small" id="chFetchMsg" role="status"></p>
         <details id="chBmBox">
@@ -410,9 +414,9 @@
   </div>
   <div class="stbody" id="stBody"></div>
   <div id="stFlow" hidden>
-    <div class="sfc"><em>Şimdi</em><div id="sfNow"></div></div>
-    <div class="sfc nx"><em>Sıradaki <span id="sfCount"></span></em><div id="sfNext"></div><i><u id="sfBar"></u></i></div>
-    <div class="sfc th"><em>Sonra</em><div id="sfThen"></div></div>
+    <div class="sfc" role="group" aria-label="Şimdiki akor" id="sfNow"></div>
+    <div class="sfc nx" role="group" aria-label="Sıradaki akor"><div id="sfNext"></div></div>
+    <div class="sfc th" role="group" aria-label="Daha sonraki akorlar" id="sfThen"></div>
   </div>
   <div id="stSolo" hidden>
     <div class="slbar"><button class="go" id="slPlay" aria-label="Soloyu dinle">▶ <span>Dinle</span></button><button id="slPrev" aria-label="Önceki ölçüler">‹</button><span id="slPos" role="status"></span><button id="slNext" aria-label="Sonraki ölçüler">›</button><button id="slNeck" aria-label="Gitar sapını göster ya da gizle" title="Gitar sapı"><svg viewBox="0 0 26 18" width="26" height="18" aria-hidden="true"><path d="M1 3h24M1 9h24M1 15h24M7 1v16M14 1v16M20 1v16" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="10.5" cy="9" r="3" fill="currentColor"/></svg></button><button id="slEdit" aria-label="Soloyu düzenle" title="Düzenle">✏️</button><button class="xbtn" id="slX" aria-label="Solo şeridini kapat">✕</button></div>

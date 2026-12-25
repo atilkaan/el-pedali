@@ -36,7 +36,7 @@ const GOALS = {
     [H('fist'), 'Yumrukla aç, kapat', 'Sol elini yumruk yap: efekt açılır, bir daha yap: kapanır.'],
   ], ['pedals', '#presets', 'Pedallar ekranını aç']],
   song: ['🎼', 'Şarkı çal', 'Akorlar ve sözler kayar, davul eşlik eder', [
-    [song('Şarkı 1', 0) + song('Şarkı 2', 0, 'cur'), 'Şarkını seç', 'Açık yeşil <b>Şarkı seç</b> kutusuna dokun, şarkıyı bul. Yoksa listenin altındaki <b>＋ Şarkı ekle</b>’ye akor sayfasının linkini yapıştır.'],
+    [song('Şarkı 1', 0) + song('Şarkı 2', 0, 'cur'), 'Şarkını seç', 'Açık yeşil <b>Şarkı seç</b> kutusuna dokun, şarkıyı bul. Yoksa listenin altındaki <b>＋ Şarkı ekle</b>’de <b>🔎 AkorPro’da ara</b>’ya bas ya da akor sayfasının linkini yapıştır.'],
     [row(b('−'), b('Am', 'ye'), b('+')) + row(b('Kapo 2 ▾')), 'Tonunu ayarla', '− ve + ile sesine uydur. Kapo takıyorsan perdesini seç, akor şekilleri ona göre yazılır.'],
     [row(b('▶ Başlat', 'gr')), 'Başlat', 'Davul ve akorlar çalar, sayfa kendiliğinden kayar. Durdurmak için <b>DURDUR</b> ya da klavyede <b>Boşluk</b>.'],
     [row(b('🎭 SAHNE EKRANI', 'ye')), 'Sahneye çık', 'Akorlar ve sözler tam ekran görünür. Akora dokun: şekli açılır, sesi duyulur. Üstteki satırdan türünü (D7 → D9), alttakinden basışını seç: yalnız o akor değişir, <b>Hepsine uygula</b> aynı addaki bütün akorları değiştirir. Akoru tutup sağa sola ya da başka satıra sürükle: yeri değişir, yanlışsa <b>↶ Geri al</b>. Kartı da kenara sürükleyebilirsin. Sağ üstteki hoparlör bütün sesi kapatır, bir daha dokununca açar. <b>🎷 Caz</b> şarkıyı tek dokunuşla tona uyan caz akorlarına çevirir ve birbirine yakın basışlar seçer, bir daha dokununca aslına döner.'],
