@@ -27,6 +27,9 @@ export const sets = {
   },
   of: k => d.lists.filter(l => l.songs.includes(k)).map(l => l.name), // names of the lists a song is in
   numbered: () => !!get(d.active),
+  get name() { return get(d.active)?.name || ''; }, get size() { return d.lists.length; },
+  // ks: the songs that were on the screen, in their new order. Songs of the list that are not on this device keep their places
+  reorder(ks, id = d.active) { const l = get(id), on = new Set(ks); let i = 0; if (!l) return; l.songs = l.songs.map(k => on.has(k) ? ks[i++] : k); changed(); },
   export: () => ({ fav: d.fav, lists: d.lists }),
   // merge from an exported file: nothing on this device is removed
   merge(j) {
@@ -41,6 +44,42 @@ const star = (k, esc, title) => { const on = sets.isFav(k); return `<button clas
 export function songRow(esc, { k, title, artist, attr = '', lead = '', tools, cur, check, cls = '' }) {
   const t = sets.of(k), body = `${lead}<span class="slt"><b>${esc(title)}</b>${t.length ? `<em>📋 ${esc(t.join(', '))}</em>` : ''}</span><small>${esc(artist || '')}</small>`;
   return `<div class="slr${cur ? ' cur' : ''}${cls ? ' ' + cls : ''}">${check ? `<label class="slm">${body}</label>` : `<button class="slm" ${attr}>${body}</button>`}${tools ?? star(k, esc, title)}</div>`;
+}
+
+// "Sırala": the right end of a row while a list is being put in order: one step up, one step down, and the handle for dragging
+export const sortTools = (esc, k, title, first, last) => { const t = esc(title); k = esc(k); return `<button class="slx" data-up="${k}" aria-label="${t}: yukarı"${first ? ' disabled' : ''}>▲</button><button class="slx" data-dn="${k}" aria-label="${t}: aşağı"${last ? ' disabled' : ''}>▼</button><span class="slg" title="Tut, sürükle" aria-hidden="true">☰</span>`; };
+// Rows made with sortTools can be moved. done(keys) gets the new order and draws the list again
+export function sortable(box, done) {
+  let g = null; // { m: the held row, id: pointer, y: finger, grab: finger distance from the top of the row, was: order before }
+  const key = r => r.querySelector('[data-up]')?.dataset.up, order = () => [...new Set([...box.children].map(key).filter(Boolean))];
+  const scroller = () => { let s = box; while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; return s; };
+  function move() { // the neighbours change places, the held row stays in the page (a moved element would lose the finger)
+    const { m } = g, h = m.offsetHeight, want = g.y - g.grab; m.style.transform = 'none';
+    for (let i = 0; i < 400; i++) {
+      const top = m.getBoundingClientRect().top, up = m.previousElementSibling, dn = m.nextElementSibling, mid = n => top + n.offsetTop - m.offsetTop + n.offsetHeight / 2;
+      const n = up && want < mid(up) ? up : dn && want + h > mid(dn) ? dn : null; if (!n) break; if (n === up) m.after(n); else m.before(n);
+      n.animate([{ transform: `translateY(${n === up ? -h : h}px)` }, { transform: 'none' }], { duration: 130, easing: 'ease-out' });
+    }
+    m.style.transform = `translateY(${want - m.getBoundingClientRect().top}px)`;
+  }
+  function tick() { // scrolls when the finger is close to the edge
+    if (!g) return; if (!g.m.isConnected) { g = null; return; } const s = scroller();
+    if (s) { const r = s.getBoundingClientRect(), a = Math.max(0, r.top), z = Math.min(innerHeight, r.bottom), e = Math.min(60, (z - a) / 4), v = g.y < a + e ? (g.y - a - e) / 5 : g.y > z - e ? (g.y - z + e) / 5 : 0, was = s.scrollTop; if (v) { s.scrollTop += Math.max(-16, Math.min(16, v)); if (s.scrollTop !== was) move(); } }
+    requestAnimationFrame(tick);
+  }
+  box.addEventListener('pointerdown', e => {
+    const h = !g && e.button === 0 && e.target.closest('.slg'); if (!h) return; e.preventDefault(); const m = h.closest('.slr');
+    g = { m, id: e.pointerId, y: e.clientY, grab: e.clientY - m.getBoundingClientRect().top, was: order() }; m.classList.add('held'); h.setPointerCapture(e.pointerId); requestAnimationFrame(tick);
+  });
+  box.addEventListener('pointermove', e => { if (g && e.pointerId === g.id) { g.y = e.clientY; move(); } });
+  const drop = e => { if (!g || e.pointerId !== g.id) return; const { was } = g; g = null; done(e.type === 'pointerup' ? order() : was); };
+  box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop);
+  // one step: the row stays under the finger when the list can scroll, so ▲ ▲ ▲ moves the same song
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-up],[data-dn]'); if (!b || g) return; const m = b.closest('.slr'), up = 'up' in b.dataset, n = up ? m.previousElementSibling : m.nextElementSibling; if (!n) return;
+    const k = key(m), y = m.getBoundingClientRect().top; if (up) m.after(n); else m.before(n); done(order());
+    const r = [...box.children].find(x => key(x) === k), s = scroller(); if (!r) return; if (s) s.scrollTop += r.getBoundingClientRect().top - y; r.classList.add('moved'); (r.querySelector(up ? '[data-up]:enabled' : '[data-dn]:enabled') || r.querySelector('.slx:enabled'))?.focus({ preventScroll: true });
+  });
 }
 
 // UI: list pickers (every <select class="setsel">), basket bars (.pool) and the full-screen editor
@@ -64,10 +103,10 @@ export function initSets({ $, esc, toast, songs }) {
     $('setTools').hidden = !l; if (l && document.activeElement !== $('setName')) $('setName').value = l.name;
     $('setDel').textContent = delArm ? 'Emin misin? Sil' : 'Listeyi sil'; $('setUse').textContent = d.active === cur ? '✓ Kullanılıyor' : 'Bu listeyi kullan'; $('setUse').disabled = d.active === cur;
     $('setInT').textContent = pool ? 'Yıldızladığın şarkılar' : 'Listedeki şarkılar'; $('setAllBox').hidden = !inL.length; $('setAll').checked = inL.length > 0 && picked.size === inL.length; $('setAll').indeterminate = picked.size > 0 && picked.size < inL.length;
-    $('setClr').hidden = !pool || !inL.length; $('setSort').hidden = pool || inL.length < 2; $('setSort').textContent = sorting ? '✓ Sıralama bitti' : '⇅ Sırala'; if (sorting) $('setAllBox').hidden = true;
-    $('setIn').innerHTML = inL.map((k, i) => { const s = by.get(k), t = esc(s.title); return songRow(esc, { ...s, title: (pool ? '' : i + 1 + '. ') + s.title, cur: picked.has(k), check: true,
+    $('setClr').hidden = !pool || !inL.length; $('setSort').hidden = pool || inL.length < 2; $('setSort').textContent = sorting ? '✓ Bitti' : '⇅ Sırala'; $('setSort').classList.toggle('fin', sorting); if (sorting) $('setAllBox').hidden = true;
+    $('setIn').classList.toggle('srt', sorting); $('setIn').innerHTML = inL.map((k, i) => { const s = by.get(k), t = esc(s.title); return songRow(esc, { ...s, title: (pool || sorting ? '' : i + 1 + '. ') + s.title, cur: picked.has(k), check: true,
       lead: sorting ? '' : `<input type="checkbox" data-pick="${esc(k)}"${picked.has(k) ? ' checked' : ''} aria-label="${t}: seç">`,
-      tools: pool ? undefined : sorting ? `<button class="slx" data-up="${esc(k)}" aria-label="${t}: yukarı"${i ? '' : ' disabled'}>▲</button><button class="slx" data-dn="${esc(k)}" aria-label="${t}: aşağı"${i < inL.length - 1 ? '' : ' disabled'}>▼</button>` : `<button class="slx" data-rm="${esc(k)}" aria-label="${t}: listeden çıkar">✕</button>` }); }).join('')
+      tools: pool ? undefined : sorting ? sortTools(esc, k, s.title, !i, i === inL.length - 1) : `<button class="slx" data-rm="${esc(k)}" aria-label="${t}: listeden çıkar">✕</button>` }); }).join('')
       || `<p class="small">${pool ? 'Henüz şarkı seçmedin. Şarkı listesinde ☆ işaretine dokun ya da aşağıdan ekle.' : 'Liste boş. Aşağıdan ekle ya da yıldızladığın şarkıları buraya aktar.'}</p>`;
     // transfer bar
     const to = d.lists.filter(x => x.id !== cur); if (target !== 'new' && !to.some(x => x.id === target)) target = to.at(-1)?.id || 'new';
@@ -100,11 +139,9 @@ export function initSets({ $, esc, toast, songs }) {
   $('setDel').onclick = () => { if (!delArm) { delArm = true; draw(); return; } d.lists = d.lists.filter(l => l.id !== cur); if (d.active === cur) d.active = 'all'; show(d.lists.at(-1)?.id || 'fav'); changed(); toast('Liste silindi'); };
   $('setIn').onchange = e => { const k = e.target.dataset.pick; if (k == null) return; if (e.target.checked) picked.add(k); else picked.delete(k); draw(); };
   $('setIn').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; const ks = [...keys(cur)], { up, dn, rm } = b.dataset;
-    if (rm != null) return write(ks.filter(k => k !== rm));
-    const vis = visible()[0], k = up ?? dn, j = vis.indexOf(k) + (up != null ? -1 : 1); if (!vis[j]) return;
-    const a = ks.indexOf(k), z = ks.indexOf(vis[j]); [ks[a], ks[z]] = [ks[z], ks[a]]; write(ks);
+    const b = e.target.closest('button'); if (!b) return; const { rm } = b.dataset; if (rm != null) write(keys(cur).filter(k => k !== rm));
   };
+  sortable($('setIn'), ks => sets.reorder(ks, cur));
   $('setSort').onclick = () => { sorting = !sorting; draw(); };
   $('setOut').onclick = e => { const st = e.target.closest('[data-star]'); if (st) { picked.add(st.dataset.star); return; } const b = e.target.closest('button[data-add]'); if (!b) return; if (cur === 'fav') picked.add(b.dataset.add); write([...keys(cur), b.dataset.add]); };
   $('setSearch').oninput = draw; $('setFresh').onchange = draw; $('setX').onclick = close;

@@ -255,7 +255,13 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #stList{position:fixed;inset:0;background:#0a0a0a;z-index:90;display:flex;flex-direction:column}
 #stList[hidden]{display:none}
 .slh{display:flex;align-items:center;justify-content:space-between;padding:26px 10px 0 14px}.slh h2{margin:0;font-size:24px;color:#ffd23f}
-#stSearch{width:auto;margin:10px 10px 0;min-height:44px}#stList .slimp{padding:0 10px 14px}
+#stSearch{flex:1;min-width:0;width:auto;margin:0;min-height:44px}.stsr{display:flex;align-items:center;gap:8px;padding:10px 10px 0}#stSort{flex:none;min-height:44px;white-space:nowrap}#stNote{margin:10px 10px 0;padding:10px 12px;border-radius:10px;background:#33291a;border:1px solid #ffd23f88;color:#ffd23f;font-size:15px}#stNote[hidden]{display:none}#stTip{display:none;flex:1;color:var(--dim);font-size:15px}#stTip b{color:#ffd23f;font-size:18px}
+#stList.ord :is(.setbar,.pool,.slimp,#stSearch){display:none}#stList.ord #stTip{display:block}#setSort.fin,#stList.ord #stSort{background:var(--ok);border-color:var(--ok);color:#062b12;font-weight:700;min-width:104px}#stListT{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a list being put in order: live numbers, ▲ ▼ and the handle ☰ */
+.srt{counter-reset:sr}.srt .slr{counter-increment:sr;background:#0d0b0a}.srt .slr.cur{background:#33291a}.srt .slm{cursor:default!important}.srt .slm::before{content:counter(sr) '.';flex:none;min-width:26px;color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums}.srt .slt em{display:none}
+.slg{flex:none;width:52px;align-self:stretch;min-height:48px;display:grid;place-items:center;font-size:22px;color:#ffd23f;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-left:1px solid var(--line)}.songs.srt .slx{width:44px;color:#f3e9dc;font-size:17px}
+.srt .slr.held{position:relative;z-index:3;background:#4d3a14;box-shadow:0 0 0 2px #ffd23f,0 10px 26px #000c;border-radius:10px}.srt .held .slg{cursor:grabbing}.srt .moved{animation:srmv .7s}@keyframes srmv{0%{background:#6b4f16}}.nudge{animation:nudge .5s 3}@keyframes nudge{50%{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f}}
+@media (max-width:600px){.srt .slm small{display:none}.songs.srt .slx{width:40px}}#stList .slimp{padding:0 10px 14px}
 #stItems{flex:1;overflow:auto;margin:10px;-webkit-overflow-scrolling:touch}
 
 #bkBox h4{margin:12px 0 4px;color:#ffb27a}

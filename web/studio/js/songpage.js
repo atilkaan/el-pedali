@@ -6,7 +6,7 @@ import { bank, initBankUI } from './bank.js';
 import { Comp } from './comp.js';
 import { shapes, diagram, tabText, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
-import { sets, songRow, fold } from './setlists.js';
+import { sets, songRow, sortTools, sortable, fold } from './setlists.js';
 import { ORIGINALS } from './originals.js';
 import { karaData } from './karaoke.js';
 import { songSheets } from './songfiles.js';
@@ -89,9 +89,10 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
 $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } listFill();
   }
   // all songs (or the active list) with a star each
-  function songRows(q, none) {
+  function songRows(q, none, sort = false) {
     q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
     $('chNum').textContent = items.length + ' şarkı';
+    if (sort) return items.map(([s], i) => songRow(esc, { k: fold(s.title), title: s.title, artist: artistOf(s), cur: s === song, check: true, tools: sortTools(esc, fold(s.title), s.title, !i, i === items.length - 1) })).join('');
     return items.filter(([s]) => !q || fold(s.title + ' ' + artistOf(s)).includes(q)).map(([s, i]) => songRow(esc, { k: fold(s.title), title: (n ? i + '. ' : '') + s.title, artist: artistOf(s), attr: `data-id="${s.id}"`, cur: s === song })).join('') || sets.emptyHtml(lib.length, q, esc, none);
   }
   function listFill() {
@@ -404,10 +405,23 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('stCapo').innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i}">${i}</option>`).join('');
   $('stCapo').onchange = e => { song.capo = +e.target.value; persist(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
-  function stListFill() { const top = $('stItems').scrollTop; $('stItems').innerHTML = songRows($('stSearch').value, 'Şarkı yok. Aşağıdan şarkı dosyanı içe aktar.'); $('stItems').scrollTop = top; }
-  $('stSong').onclick = () => { $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
+  let stSort = false; // the chosen list is being put in order: only its rows, no search
+  function stListFill() {
+    if (!sets.numbered()) stSort = false; else $('stNote').hidden = true; const top = $('stItems').scrollTop; $('stList').classList.toggle('ord', stSort); $('stItems').classList.toggle('srt', stSort); $('stListT').textContent = stSort ? '📋 ' + sets.name : 'Şarkılar'; $('stSort').textContent = stSort ? '✓ Bitti' : '⇅ Sırala'; $('stSort').setAttribute('aria-pressed', stSort);
+    $('stItems').innerHTML = songRows(stSort ? '' : $('stSearch').value, 'Şarkı yok. Aşağıdan şarkı dosyanı içe aktar.', stSort); $('stItems').scrollTop = top;
+  }
+  const stNote = t => { $('stNote').textContent = t; $('stNote').hidden = !t; };
+  $('stSort').onclick = () => {
+    stNote(''); if (!stSort) {
+      if (!sets.numbered()) { stNote(sets.size ? 'Tüm şarkılar alfabetik durur. Sıralamak için üstten bir liste seç.' : 'Sıralamak için önce 📋 Listelerim’den bir liste yap.'); const b = $('stList').querySelector(sets.size ? '.setsel' : '.setopen'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return; }
+      if (sets.apply(lib, s => fold(s.title)).length < 2) { stNote('Sıralamak için listede en az iki şarkı olmalı.'); return; }
+    }
+    stSort = !stSort; $('stSearch').value = ''; stListFill(); $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
+  };
+  sortable($('stItems'), ks => sets.reorder(ks));
+  $('stSong').onclick = () => { stSort = false; stNote(''); $('stSearch').value = ''; stListFill(); $('stList').hidden = false; $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'center' }); };
   $('stImp').onclick = () => $('chImpFile').click();
-  $('stListX').onclick = () => { $('stList').hidden = true; };
+  $('stListX').onclick = () => { stSort = false; $('stList').hidden = true; };
   $('stSearch').oninput = () => { stListFill(); $('stItems').scrollTop = 0; };
   $('stItems').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; $('stList').hidden = true; open(b.dataset.id); if (stageOn) { pinSym = null; $('stChordPanel').hidden = true; stageMeta(); renderBody(); highlight(true); soloUi.song(); cdKey = ''; diagUpdate(curSymNow(), true); } };
   $('stKey').onchange = e => { setShift(+e.target.value); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };

@@ -436,10 +436,11 @@
     </div>
   </div>
   <div id="stList" hidden>
-    <div class="slh"><h2>Şarkılar</h2><button class="xbtn" id="stListX" aria-label="Kapat">✕</button></div>
+    <div class="slh"><h2 id="stListT">Şarkılar</h2><button class="xbtn" id="stListX" aria-label="Kapat">✕</button></div>
     <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
     <div class="pool" hidden></div>
-    <input id="stSearch" type="text" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara">
+    <div class="stsr"><input id="stSearch" type="text" placeholder="Şarkı ya da sanatçı ara…" autocomplete="off" aria-label="Şarkı ara"><span id="stTip"><b>☰</b> işaretinden tut, sürükle</span><button id="stSort" aria-pressed="false" title="Listedeki şarkıların sırasını değiştir">⇅ Sırala</button></div>
+    <p id="stNote" role="status" hidden></p>
     <div id="stItems" class="songs"></div>
     <div class="slimp"><button id="stImp">⬇ Şarkı dosyasından içe aktar (.json)</button><small id="stImpMsg"></small></div>
   </div>

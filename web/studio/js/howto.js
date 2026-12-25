@@ -69,7 +69,7 @@ const GOALS = {
   list: ['📋', 'Program listesi hazırla', 'Her sahne için ayrı şarkı listesi', [
     [song('Şarkı 1', 1) + song('Şarkı 2', 1), 'Yıldızla', 'Şarkı listesinde çalacaklarının ☆ işaretine dokun.'],
     [row(b('★ 12 şarkı seçtin')) + row(b('Listeye aktar →', 'ye')), 'Listeye aktar', 'Üstte çıkan sarı çubukta <b>Listeye aktar</b>’a dokun, <b>＋ Yeni liste</b>yi seçip adını yaz.'],
-    [row(b('⇅ Sırala')) + row(b('▲'), b('▼')), 'Sırala', 'Listeyi aç, <b>⇅ Sırala</b> ile şarkıları çalacağın sıraya koy.'],
+    [row(b('⇅ Sırala')) + row(b('☰'), b('▲'), b('▼')), 'Sırala', 'Sahne ekranında <b>Şarkılar</b>’ı aç, listeni seç, <b>⇅ Sırala</b>’ya dokun. Şarkıyı ☰ işaretinden tut, çalacağın yere sürükle. <b>Listelerim</b>’de de aynısı var.'],
     [row(b('Bu listeyi kullan', 'ye')), 'Sahnede kullan', '<b>Bu listeyi kullan</b>’a dokun. Akorlar, Orijinal ve sahne ekranı yalnız o şarkıları gösterir.'],
   ], ['chart', '', '📋 Listelerim’i aç', 'setopen']],
 };
