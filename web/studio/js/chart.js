@@ -70,7 +70,7 @@ export function detectKey(seq) {
 export function layoutChords(chords, f) {
   let out = '', cells = [];
   for (const c of chords) {
-    const name = f(c.sym), col = Math.max(c.col, out.length ? out.length + 1 : 0);
+    const name = f(c.sym, c), col = Math.max(c.col, out.length ? out.length + 1 : 0);
     out += ' '.repeat(col - out.length) + name; cells.push({ col, len: name.length, sym: c.sym, name });
   }
   return cells;

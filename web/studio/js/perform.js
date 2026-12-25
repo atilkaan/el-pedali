@@ -5,7 +5,7 @@ import { initSongPage } from './songpage.js';
 import { initOriginal } from './original.js';
 import { initKaraoke } from './karaoke.js';
 import { initSets, fold } from './setlists.js';
-import { accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
+import { parseChord, accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
 
@@ -307,13 +307,13 @@ export function initPerform(ctx) {
       $('soProg').value = progStr; $('soSet').value = set; $('soKey').value = key; rebuildNotes(); renderChords(); save();
     },
     toggle(name) { // tap a chord = sounds until tapped again
-      const i = prog.findIndex(c => c.name === name); if (i < 0 || !synth) return;
+      const c = prog.find(x => x.name === name) || parseChord(name); if (!c || !synth) return;
       if (latched === name) { latched = null; synth.chordOff(); return; }
-      latched = name; synth.chordOn(prog[i], 3, true);
+      latched = name; synth.chordOn(c, 3, true);
     },
     // the shape or the variant (was → name) of a chord changed: if it is ringing it goes on in its new form, else it is heard for a moment (brief)
     ring(name, brief, was = name) {
-      const c = prog.find(x => x.name === name); soloApi.pick(name); if (!c || !synth) return;
+      const c = prog.find(x => x.name === name) || parseChord(name); soloApi.pick(name); if (!c || !synth) return;
       if (latched) { if (latched !== was && latched !== name) return; latched = name; synth.chordOn(c, 3, true); return; }
       if (!brief) return; synth.chordOn(c, 3, true); const mine = synth.chord; clearTimeout(soloApi.t); soloApi.t = setTimeout(() => { if (synth.chord === mine && !latched) synth.chordOff(); }, brief === true ? 1300 : brief);
     },

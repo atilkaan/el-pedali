@@ -231,7 +231,7 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #liveStage #chCur{width:5px;background:#3dff7a}
 #liveStage #chFollow{font-size:18px;min-height:52px}
 
-#liveStage #stChordPanel{position:fixed;right:max(14px,calc(50% - 560px));bottom:14px;width:190px;background:rgba(8,8,8,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1.5px solid rgba(255,210,63,.7);border-radius:14px;padding:8px 10px;z-index:70;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#liveStage #stChordPanel{position:fixed;right:max(14px,calc(50% - 560px));bottom:14px;width:340px;background:rgba(8,8,8,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1.5px solid rgba(255,210,63,.7);border-radius:14px;padding:8px 10px;z-index:70;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #liveStage #stChordPanel[hidden]{display:none}
 #liveStage #stChordPanel{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#liveStage #stChordPanel::before{content:'';display:block;width:44px;height:5px;margin:0 auto 5px;border-radius:3px;background:#ffffff8c}#liveStage #stChordPanel.drag{cursor:grabbing;border-color:#ff6b1a;box-shadow:0 10px 34px #000c}#liveStage #stChordPanel.drag::before{background:#ff6b1a}
 .stx{display:flex;gap:10px;align-items:center}#stMute{width:56px;height:52px;min-height:0;padding:0;flex:none;display:grid;place-items:center;background:var(--red);border:2px solid #fff;border-radius:8px;color:#fff}#stMute svg{display:block}#stMute .woff,#stMute[aria-pressed=true] .won{display:none}#stMute[aria-pressed=true]{background:#fff;color:var(--red);border-color:var(--red);outline:3px solid var(--red);animation:blink .6s infinite alternate}#stMute[aria-pressed=true] .woff{display:inline}
@@ -249,12 +249,16 @@ h1 .verTag{font:600 12px/1 'IBM Plex Sans',sans-serif;color:#f3ece4;opacity:.7;m
 #tcCard .cdt{text-align:left}#tcCard .cdh b{font-size:34px}#tcCard .cdn{justify-content:flex-start;flex-wrap:wrap}#tcCard .cdn :is(span,button){flex:none;white-space:nowrap}#tcCard #tcIdx{min-width:44px;text-align:center}
 
 #liveStage #stChordPanel .cdh b{font-size:30px}#liveStage #stChordPanel .cdt span{font-size:17px}#liveStage #stChordPanel .cdn button{min-height:38px;padding:0 10px}#liveStage #stChordPanel .cdn #cdFollow{flex-basis:100%;font-size:12px}#liveStage #stChordPanel .cdn{flex-wrap:wrap}
+#liveStage #stChordPanel:not([hidden]){display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 10px;align-items:start}#liveStage #stChordPanel :is(.cdh,.cdhint){grid-column:1/-1;margin:0}#liveStage #stChordPanel::before{grid-column:1/-1;margin:0 auto!important}
+#stChordPanel #cdSvg svg{width:auto;max-width:100%;height:118px;margin:0 auto}#liveStage #stChordPanel .cdt span{font-size:14px;letter-spacing:-.02em;white-space:nowrap}#stChordPanel .cdt small{font-size:11px;line-height:1.2}#stChordPanel #cdLabel{min-height:2.4em}
+.cdk{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center;margin-bottom:5px}#liveStage #stChordPanel .cdk :is(button,select){min-height:42px;padding:0;margin:0}.cdk span{text-align:center;color:#bcc;font-size:13px}#cdIdx{color:#fff;font-size:16px}#liveStage #cdKind{width:100%;min-width:0;padding:0 18px 0 8px;background-position:right 5px center;text-align:center;text-align-last:center;font-size:17px;font-weight:800;color:#ffd23f}
+#liveStage #stChordPanel .cdn{margin:0;gap:5px}#liveStage #stChordPanel :is(#cdAll,#cdReset){flex:1 1 34%;min-width:0;line-height:1.15;font-size:12.5px;padding:3px 4px}#liveStage #stChordPanel #cdAll{flex-basis:54%}#cdAll small{display:block;font-size:11px;opacity:.85}#stChordPanel :is(#cdAll,#cdReset):disabled{opacity:.38}
 #cdSvg,#tcSvg{cursor:pointer}
 #cdFollow[hidden],#tcFollow[hidden]{display:none!important}
 @media (max-width:700px){
-#liveStage #stChordPanel{width:150px;right:8px;bottom:8px;padding:6px 8px}
+#liveStage #stChordPanel{width:min(336px,calc(100vw - 16px));right:8px;bottom:8px;padding:6px 8px}
 #liveStage #stChordPanel .cdhint{display:none}
-#liveStage #stChordPanel .cdh b{font-size:24px}#liveStage #stChordPanel .cdt span{font-size:14px}
+#liveStage #stChordPanel .cdh b{font-size:26px}
 #liveStage #stChordPanel .cdn button{min-height:34px;padding:0 8px}
 #liveStage #chFollow{font-size:14px;min-height:40px}
 }
@@ -323,7 +327,7 @@ body.running .verFix{top:1px;right:6px;font-size:11px;opacity:.5;padding:2px 4px
 #sfNext svg{height:auto;width:100%;max-height:132px}
 #sfNext{grid-template-columns:auto 1fr}
 #sfThen{flex-direction:row;justify-content:flex-start;gap:14px}.sfc.th{flex-direction:row;align-items:center;gap:12px;padding:4px 10px}
-#liveStage #stChordPanel,#liveStage.flow #stChordPanel{top:8px;bottom:auto;right:222px;width:170px}
+#liveStage #stChordPanel{bottom:8px;right:8px;width:336px}#liveStage.flow #stChordPanel{bottom:8px;right:218px}#liveStage #stChordPanel :is(.cdhint,#cdFollow){display:none}#stChordPanel #cdSvg svg{height:100px!important}
 }
 #chFollow[hidden]{display:none!important}
 @media (max-height:500px) and (orientation:landscape){

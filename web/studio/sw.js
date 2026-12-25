@@ -1,5 +1,5 @@
 // Offline cache: app files are fetched fresh when online (cache fallback); CDN files (MediaPipe, model, fonts) are cached on first use.
-const V = 'elpedali-v98';
+const V = 'elpedali-v99';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== V) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => {
