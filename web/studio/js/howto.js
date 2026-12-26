@@ -62,6 +62,7 @@ const GOALS = {
     [`<div class="mr">${lips(17, 17, 'A')}${lips(9, 11, 'O')}${lips(24, 6, 'İ')}</div>`, 'Çal ve ağzını oynat', 'Ses çıkarmana gerek yok. Ağzını aç: A. Büz: O, U. Gülümse: E, İ. Kapatınca ses de kısılır.'],
   ], ['pedals', '#addPedal', '+ Pedal ekle']],
   rec: ['🎬', 'Videonu çek ve paylaş', 'Gitarın, şarkın ve efektlerin tek videoda', [
+    [row(b('⛶ Ekran')), 'Kamerayı bütün ekrana yay', 'Kamera açıkken sağ üstteki <b>Ekran</b>’a dokun: görüntün bütün ekranı kaplar, düğmeler üstünde kalır. Yeniden dokun: eski hâline döner. Düğmeler silik olsun istersen: <b>Ayarlar → Eller → Tam ekranda tuşlar</b>.'],
     [row(b('● Kayıt', 'rd')), 'Kayıt düğmesine dokun', 'Kameranın sağ üstünde. Karaoke ekranında sol üstteki <b>Kayıt</b> da aynı işi yapar. Sahne ekranını çekeceksen önce kaydı başlat, sonra sahne ekranını aç.'],
     [row(b('▯ Dikey', 'or'), b('▭ Yatay')) + row(b('3 sn', 'or'), b('10 sn')), 'Biçimi ve süreyi seç', 'Reels için dikey. Geri sayım, gitarını eline almana zaman tanır.'],
     [row(b('■ 0:42', 'rd')), 'Çal, sonra bitir', 'Aynı düğmeye bir daha dokun. Bitince bütün ses kapanır.'],

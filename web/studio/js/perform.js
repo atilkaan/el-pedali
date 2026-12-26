@@ -17,13 +17,15 @@ export function initPerform(ctx) {
   S.solo = { prog: 'Am F C G', cur: 0, set: 'penta', sound: 'lead', slide: 0.3, free: false, oct: 2, base: 3, gate: 'pinch', pad: false, viaFx: true, bars: 2, auto: false, level: 0.7, key: 'chord', sus: 'on', style: 'pose', decay: 0.14, arp: false, arpSrc: 'chord', arpPat: 'up', arpRate: '4', arpOct: 2, arpGate: 0.6, arpSwing: 0, arpSound: 'pluck', arpLevel: 0.7, arpBg: false, ...S.solo };
   let pads = null, synth = null, arp = null;
 
-  const toggleFs = () => {
-    if (document.fullscreenElement) return document.exitFullscreen?.();
-    const el = document.documentElement; if (!el.requestFullscreen) return toast('Bu tarayıcı tam ekranı desteklemiyor');
-    el.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Tam ekran açılamadı'));
+  // full screen: the camera fills the screen behind the page (body.full, see body.glass). Works without the browser's own full screen too (iPhone)
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const setFull = on => { document.body.classList.toggle('full', on); $('btnFull').textContent = on ? '✕' : '⛶'; $('btnFull').setAttribute('aria-label', on ? 'Tam ekrandan çık' : 'Tam ekran'); };
+  $('btnFull').onclick = () => {
+    const d = document, el = d.documentElement;
+    if (d.body.classList.contains('full')) { setFull(false); if (fsEl()) (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    setFull(true); try { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI: 'hide' })?.catch?.(() => {}); } catch {}
   };
-  $('btnFull').onclick = toggleFs;
-  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btnFull').textContent = on ? '✕' : '⛶'; $('btnFull').setAttribute('aria-label', on ? 'Tam ekrandan çık' : 'Tam ekran'); });
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!fsEl()) setFull(false); });
 
   // ================= PAD =================
   let selPad = 0; const hitFlash = []; const QL = { '16': '1/16', '8': '1/8', beat: '1/4', bar: '1 ölçü', '2bar': '2 ölçü', '4bar': '4 ölçü' };

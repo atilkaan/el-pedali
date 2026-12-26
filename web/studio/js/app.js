@@ -82,9 +82,10 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-go
 showTab(S.tab);
 arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
-// while recording nothing hides the camera, not even a bar behind the top buttons: the page is cut off below the tabs instead
+// while the camera fills the screen (recording, or full screen with the camera on) nothing hides it, not even a bar behind the top buttons: the page is cut off below the tabs instead
 const cut = () => {
-  const on = document.body.classList.contains('recon'), t = $('tabs'), y = t.getBoundingClientRect().bottom;
+  const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('glass', on); B.toggle('faint', rec || (on && !!S.fsFaint));
+  const t = $('tabs'), y = t.getBoundingClientRect().bottom;
   for (const e of t.parentNode.children) if (e !== t) { const d = on && e.offsetParent ? Math.ceil(y - e.getBoundingClientRect().top) : 0, c = d > 0 ? `inset(${d}px -40px -40px)` : ''; if (e.style.clipPath !== c) e.style.clipPath = c; }
   document.body.classList.toggle('scr', on && scrollY > 24);
 };
@@ -214,6 +215,7 @@ $('perfModeS').onclick = perfMode;
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
 
 // ---------- hands tab ----------
+$('fsKeys').value = S.fsFaint ? 'faint' : 'solid'; $('fsKeys').onchange = e => { S.fsFaint = e.target.value === 'faint'; save(); cut(); };
 $('smooth').value = S.smooth; $('smooth').oninput = e => { S.smooth = hands.smooth = +e.target.value; save(); };
 $('swap').checked = S.swap; $('swap').onchange = e => { S.swap = hands.swap = e.target.checked; save(); };
 $('btnCal').onclick = () => { hands.startCal(); $('btnCal').textContent = 'Ellerini her yöne oynat…'; $('btnCal').classList.add('sel'); };
@@ -344,7 +346,7 @@ async function openCam() {
 // the camera button: closing the camera leaves the sound alone; the hands and the mouth let go of everything they were holding
 let camOn = false, camBusy = false;
 function camShow(on) {
-  camOn = on; const b = $('btnCam'), t = on ? 'Kamerayı kapat' : 'Kamerayı aç'; b.classList.toggle('off', !on); b.querySelector('b').textContent = on ? 'KAPAT' : 'AÇ'; b.title = t; b.setAttribute('aria-label', t); $('btnFlip').disabled = !on; $('camOff').hidden = on || !running;
+  camOn = on; const b = $('btnCam'), t = on ? 'Kamerayı kapat' : 'Kamerayı aç'; b.classList.toggle('off', !on); b.querySelector('b').textContent = on ? 'KAPAT' : 'AÇ'; b.title = t; b.setAttribute('aria-label', t); $('btnFlip').disabled = !on; $('camOff').hidden = on || !running; cut();
 }
 function closeCam() {
   const s = stream; stream = null; s?.getTracks().forEach(t => t.stop()); video.srcObject = null; hands.update({}, mirrored(), performance.now()); mouth.lm = null; mouth.seen = false; if (mouth.val['M.open'] != null) mouth.val['M.open'] = 0; dust.clear(); camShow(false);
