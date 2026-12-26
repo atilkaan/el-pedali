@@ -16,7 +16,7 @@
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
     <p class="camoff" id="camOff" hidden>Kamera kapalı<small>Ses ve şarkılar çalışmaya devam eder</small></p>
-    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="mute camb off" id="btnCam" aria-label="Kamerayı aç" title="Kamerayı aç"><svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><path d="M2 4h14v12H2zM16 9l8-4v10l-8-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path class="cx" d="M3 19 21 1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>AÇ</b></button></div>
+    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="mute camb off" id="btnCam" aria-label="Kamerayı aç" title="Kamerayı aç"><svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><path d="M2 4h14v12H2zM16 9l8-4v10l-8-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path class="cx" d="M3 19 21 1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>AÇ</b></button><label id="akBox" title="Sola: tuşlar silikleşir, kamera öne çıkar. Sağa: tuşlar dolgunlaşır.">Tuşlar<input type="range" id="keyA" min="0" max="100" step="1" aria-label="Tuşların görünürlüğü: solda silik, sağda dolgun"></label></div>
     <div class="top">
       <div>
         <h1>El Pedalı</h1>
@@ -306,7 +306,6 @@
         <button id="btnCalReset">Varsayılan aralıklar</button>
       </div>
       <label>Yumuşatma <input type="range" id="smooth" min="0" max="0.95" step="0.05"></label>
-      <label>Tam ekranda tuşlar <select id="fsKeys"><option value="solid">Opak (dolgun)</option><option value="faint">Silik (kamera öne çıkar)</option></select></label>
       <label class="check"><input type="checkbox" id="swap"> Sağ/sol eli ters algılıyor (düzelt)</label>
       <div class="live" id="live"></div>
     </div>

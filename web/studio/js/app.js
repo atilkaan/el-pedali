@@ -84,7 +84,7 @@ arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
 // while the camera fills the screen (recording, or full screen with the camera on) nothing hides it, not even a bar behind the top buttons: the page is cut off below the tabs instead
 const cut = () => {
-  const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('glass', on); B.toggle('faint', rec || (on && !!S.fsFaint));
+  const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('glass', on); B.toggle('faint', on && S.keyA < 96);
   const t = $('tabs'), y = t.getBoundingClientRect().bottom;
   for (const e of t.parentNode.children) if (e !== t) { const d = on && e.offsetParent ? Math.ceil(y - e.getBoundingClientRect().top) : 0, c = d > 0 ? `inset(${d}px -40px -40px)` : ''; if (e.style.clipPath !== c) e.style.clipPath = c; }
   document.body.classList.toggle('scr', on && scrollY > 24);
@@ -215,7 +215,10 @@ $('perfModeS').onclick = perfMode;
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
 
 // ---------- hands tab ----------
-$('fsKeys').value = S.fsFaint ? 'faint' : 'solid'; $('fsKeys').onchange = e => { S.fsFaint = e.target.value === 'faint'; save(); cut(); };
+// how solid the buttons over the camera are: 25 = the usual faint glass, 0 = barely there, from 96 on the normal solid buttons
+if (!(S.keyA >= 0)) S.keyA = 25; delete S.fsFaint;
+const keyLook = () => { const p = S.keyA; for (const b of [16, 26, 28, 30, 42, 44]) document.body.style.setProperty('--k' + b, (p <= 25 ? b * (.2 + .032 * p) : Math.min(100, b + (100 - b) * (p - 25) / 70)).toFixed(1) + '%'); cut(); };
+$('keyA').value = S.keyA; $('keyA').oninput = e => { S.keyA = +e.target.value; save(); keyLook(); }; keyLook();
 $('smooth').value = S.smooth; $('smooth').oninput = e => { S.smooth = hands.smooth = +e.target.value; save(); };
 $('swap').checked = S.swap; $('swap').onchange = e => { S.swap = hands.swap = e.target.checked; save(); };
 $('btnCal').onclick = () => { hands.startCal(); $('btnCal').textContent = 'Ellerini her yöne oynat…'; $('btnCal').classList.add('sel'); };
