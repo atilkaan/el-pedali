@@ -85,6 +85,8 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $(
 // while the camera fills the screen (recording, or full screen with the camera on) nothing hides it, not even a bar behind the top buttons: the page is cut off below the tabs instead
 const cut = () => {
   const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('glass', on); B.toggle('faint', on && S.keyA < 96);
+  const full = on && B.contains('full'), off = full && !S.fsOpen, h = $('fsFold'); h.hidden = !full; B.toggle('keysoff', off);
+  h.lastElementChild.textContent = off ? 'Tuşlar' : 'Gizle'; h.setAttribute('aria-expanded', !off); h.setAttribute('aria-label', off ? 'Tuşlar: bütün tuşları göster' : 'Gizle: tuşları gizle, yalnız kamera kalsın');
   const t = $('tabs'), y = t.getBoundingClientRect().bottom;
   for (const e of t.parentNode.children) if (e !== t) { const d = on && e.offsetParent ? Math.ceil(y - e.getBoundingClientRect().top) : 0, c = d > 0 ? `inset(${d}px -40px -40px)` : ''; if (e.style.clipPath !== c) e.style.clipPath = c; }
   document.body.classList.toggle('scr', on && scrollY > 24);
@@ -217,7 +219,9 @@ $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gesture
 // ---------- hands tab ----------
 // how solid the buttons over the camera are: 25 = the usual faint glass, 0 = barely there, from 96 on the normal solid buttons
 if (!(S.keyA >= 0)) S.keyA = 25; delete S.fsFaint;
-const keyLook = () => { const p = S.keyA; for (const b of [16, 26, 28, 30, 42, 44]) document.body.style.setProperty('--k' + b, (p <= 25 ? b * (.2 + .032 * p) : Math.min(100, b + (100 - b) * (p - 25) / 70)).toFixed(1) + '%'); cut(); };
+const kv = [], keyLook = () => { const p = S.keyA; for (const [v, f] of kv) { const x = f(p); document.body.style.setProperty(v, typeof x === 'number' ? Math.min(1, x).toFixed(2) : x); } for (const b of [16, 26, 28, 30, 42, 44]) document.body.style.setProperty('--k' + b, (p <= 25 ? b * (.2 + .032 * p) : Math.min(100, b + (100 - b) * (p - 25) / 70)).toFixed(1) + '%'); cut(); };
+for (const [v, f] of [['--kop', p => p <= 25 ? .25 + p * .012 : .55 + (p - 25) * .45 / 70], ['--kbd', p => (p <= 25 ? 4 + p * .4 : 14 + (p - 25) * .4) + '%']]) kv.push([v, f]);
+$('fsFold').onclick = () => { S.fsOpen = !S.fsOpen; save(); if (!S.fsOpen) scrollTo(0, 0); cut(); };
 $('keyA').value = S.keyA; $('keyA').oninput = e => { S.keyA = +e.target.value; save(); keyLook(); }; keyLook();
 $('smooth').value = S.smooth; $('smooth').oninput = e => { S.smooth = hands.smooth = +e.target.value; save(); };
 $('swap').checked = S.swap; $('swap').onchange = e => { S.swap = hands.swap = e.target.checked; save(); };

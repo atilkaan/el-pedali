@@ -525,7 +525,7 @@ body.recon::after{content:'';position:fixed;inset:0;border:3px solid var(--red);
 body.glass{--ol:0 0 2px #000,0 0 3px #000,0 1px 5px #000,0 0 12px #000c}
 body.glass .panel{--card:transparent;--dim:#fff;--line:#ffffff30;background:transparent;border-color:transparent}body.glass :is(.panel,.top,.gauges),body.recon :is(#krStage,#liveStage){text-shadow:var(--ol)}
 body.faint{--t:#141210;--b:#fff;--a:var(--k16,16%)}
-body.faint :is(.panel,.mutebar,.topbtns,.board) :is(button,select,summary,textarea,input:not([type=range],[type=checkbox])):not(.mute[aria-pressed=true]),body.recon.faint :is(#krStage,#liveStage) :is(button,select,summary,textarea,input:not([type=range],[type=checkbox])):not(.mute[aria-pressed=true]),body.recon #recPill{background-color:color-mix(in srgb,var(--t) var(--a),transparent)!important;border-color:color-mix(in srgb,var(--b) 42%,transparent)!important;color:#fff!important;text-shadow:var(--ol)!important;box-shadow:none!important}
+body.faint :is(.panel,.mutebar,.topbtns,.board) :is(button,select,summary,textarea,input:not([type=range],[type=checkbox])):not(.mute[aria-pressed=true]),body.recon.faint :is(#krStage,#liveStage) :is(button,select,summary,textarea,input:not([type=range],[type=checkbox])):not(.mute[aria-pressed=true]),body.recon #recPill{background-color:color-mix(in srgb,var(--t) var(--a),transparent)!important;border-color:color-mix(in srgb,var(--b) var(--kbd,14%),transparent)!important;color:#fff!important;text-shadow:var(--ol)!important;box-shadow:none!important}
 body.faint button:is(.go,.on){--t:#5be37d;--b:#5be37d;--a:var(--k30,30%)}body.recon #krDone{--t:#5be37d;--b:#5be37d;--a:var(--k30,30%)}body.faint button:is(.sel,.big,.in){--t:#ff6b1a;--b:#ff6b1a;--a:var(--k42,42%)}
 body.faint button.out{--t:#ffd23f;--b:#ffd23f;--a:var(--k28,28%)}body.faint :is(#btnArr,#chStage,#krGo,#krScanOk),body.recon.faint :is(#krCatB,#krTap,#stChordBtn.on){--t:#ffd23f;--b:#ffd23f;--a:var(--k28,28%);background-image:none!important}body.recon #krStage #krDock #krLogo{--b:#ffd23f;color:#ffd23f!important}
 body.faint .board button.on{--t:var(--c);--b:var(--c);--a:var(--k42,42%)}body.faint button:is(.mute,.warn,.rec.on):not(.stopb,.camb){--t:#ff3b3b;--b:#ff8080;--a:var(--k42,42%)}body.recon #recPill{--t:#ff3b3b;--b:#ff8080;--a:var(--k44,44%)}body.faint .mutebar .stopb{--b:#ff6b1a}body.faint .mutebar .camb{--b:#fff;opacity:.6}
@@ -590,3 +590,11 @@ body #liveStage.fold .sttitle{order:1;flex:1;position:static;margin:0;padding:0;
 @media (min-width:740px) and (max-width:999px),(min-width:640px) and (max-width:999px) and (max-height:500px){#akBox{position:static;height:44px;width:min(210px,calc(100vw - 590px))}body.glass.scr #akBox{visibility:visible}}
 @media (max-width:429px){#akBox{font-size:12px;gap:5px;padding:0 5px 0 6px}}
 body.faint .panel input[type=checkbox]:not(:checked){background-color:color-mix(in srgb,#141210 var(--k30,30%),transparent)}
+/* faint: outlines and words too, not only the fill (--kop, --kbd follow the "Tuşlar" slider). A pressed MUTE stays solid */
+body.faint :is(.panel,.topbtns,.board,.gauges,.chips),body.faint .mutebar .mute:not([aria-pressed=true]),body.faint #akBox{opacity:var(--kop,.55)}
+body.faint .mutebar .camb{opacity:calc(var(--kop,.55)*.8)}
+body.faint{--ol:0 0 3px #000a}
+/* full screen: one handle shows or hides every button. Hidden: only the camera, MUTE, DURDUR, record and the way out */
+#fsFold{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));translate:-50% 0;z-index:97;display:flex;align-items:center;justify-content:center;gap:7px;min-width:108px;height:44px;min-height:0;padding:0 14px;border-radius:12px;border:1px solid #ffffff55;background:#14121055;color:#fff;font-size:15px;font-weight:700;text-shadow:0 0 3px #000a;opacity:.7}
+#fsFold[hidden]{display:none}#fsFold:active{scale:none}#fsFold i{width:15px;height:15px;background:var(--arrow) center/contain no-repeat;rotate:180deg}#fsFold[aria-expanded=true] i{rotate:none}
+body.keysoff{overflow:hidden}body.keysoff :is(.panel,.board,.gauges,#akBox,.top>div:first-child,#btnHow,#btnFlip,#btnCam){visibility:hidden}

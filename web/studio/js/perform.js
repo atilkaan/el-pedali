@@ -160,7 +160,7 @@ export function initPerform(ctx) {
     }
   }
   // ♯♭ zone: above this line (camera height, 0 = top) the hand plays the notes between the lines
-  const accOn = () => S.solo.acc && accs.length > 0;
+  const touch = matchMedia('(pointer: coarse)'), accOn = () => S.solo.acc && accs.length > 0 && !(touch.matches && document.body.classList.contains('full')); // full screen on a phone or tablet: a clean picture, no black keys
   if (S.solo.acc == null) S.solo.acc = true; S.solo.accY = Math.max(0.25, Math.min(0.65, +S.solo.accY || 0.42));
   const accUI = () => { $('accOn').checked = S.solo.acc; $('accY').value = 1 - S.solo.accY; $('accY').closest('label').hidden = !S.solo.acc; };
   $('accOn').oninput = e => { S.solo.acc = e.target.checked; accUI(); save(); }; $('accY').oninput = e => { S.solo.accY = 1 - e.target.value; save(); }; accUI();
