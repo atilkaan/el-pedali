@@ -143,6 +143,8 @@
       <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
       <div id="loopBox">
         <div class="seg two" id="loopSrc" role="group" aria-label="Akorlar nereden gelsin"><button data-f="song">🎵 Şarkının akorları</button><button data-f="own">✏️ Kendi dizim</button></div>
+        <div id="loopSaved" role="group" aria-label="Kayıtlı dizilerim"></div>
+        <div id="loopForm" hidden><label>Dizinin adı <input type="text" id="loopName" maxlength="30" placeholder="Nakarat" autocomplete="off"></label><button id="loopSave" class="go">Kaydet</button><button id="loopNo">Vazgeç</button><button id="loopDel" class="del">Sil</button><p class="small">Akorlar, süreleri ve ses ayarları birlikte saklanır. Aynı adla kaydedersen üzerine yazar.</p></div>
         <div class="lph">
           <div class="lpn" role="group" aria-label="Akor sayısı"><em>Akor sayısı</em><button id="loopMinus" aria-label="Bir akor eksilt">−</button><select id="loopN" aria-label="Akor sayısı"></select><button id="loopPlus" aria-label="Bir akor ekle">+</button></div>
           <label class="lpl"><em>Hepsinin tarzı</em><select id="loopLook"></select></label>
@@ -178,20 +180,35 @@
         <label>Solo sesi <input type="range" id="soLevel" min="0" max="1.5" step="0.01"></label>
         <label class="check"><input type="checkbox" id="soFx"> Pedallardan geçir</label>
       </details>
-      <button id="soArpB" class="go">▶ Arpeji çal</button>
+      <div class="arpgo"><button id="soArpB" class="go">▶ Arpeji çal</button><button id="soRise" class="rise"><b>⏫</b><span>Yükselt</span></button></div>
       <div id="arpSet">
+        <p class="small" id="arpFor" hidden></p>
         <div class="grid2 arg">
           <label>Desen <select id="soArpPat"></select></label>
           <label>Hız <select id="soArpRate"></select></label>
           <label>Ses <select id="soArpSound"></select></label>
           <label>Oktav <select id="soArpOct"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <label>Ses düzeyi <input type="range" id="soArpLevel" min="0" max="1.5" step="0.01"></label>
-          <label>Nota uzunluğu <input type="range" id="soArpGate" min="0.1" max="1" step="0.01"></label>
-          <label>Swing <input type="range" id="soArpSwing" min="0" max="1" step="0.01"></label>
-          <label>Kaynak <select id="soArpSrc"><option value="chord">Akor sesleri</option><option value="hand">Elim (gamda)</option></select></label>
+          <label>Bas <input type="range" id="soArpBass" title="Her ölçü başında akorun kök sesi kalın çalar" min="0" max="1" step="0.01"></label>
+          <label>Yankı <input type="range" id="soArpDly" min="0" max="1" step="0.01"></label>
+          <label>Reverb <input type="range" id="soArpVerb" min="0" max="1" step="0.01"></label>
         </div>
-        <label class="check"><input type="checkbox" id="soArpFx"> Pedallardan geçir</label>
-        <label class="check abg"><input type="checkbox" id="soArpBg"> Başka ekrandayken de çalsın</label>
+        <label class="check"><input type="checkbox" id="arpOwn"> ✏️ Kendi desenim</label>
+        <div id="arpCells" role="group" aria-label="Kendi desenin: bir ölçü" hidden></div>
+        <p class="small" id="arpCellsT" hidden>Kutuya dokun: çal → vurgulu → sus.</p>
+        <details class="chp" id="arpMore"><summary>Daha fazla: el ile kontrol, kendi sesin, swing</summary>
+          <div class="grid2 arg">
+            <label>Elimi kaldırınca <select id="arpCtl"><option value="">Bir şey olmasın</option><option value="b">Ses parlasın</option><option value="f">2 kat hızlansın</option><option value="bf">Parlasın ve hızlansın</option></select><small id="arpHandS" role="status"></small></label>
+            <label>Yükselt düğmesi <select id="soRiseN"><option value="1">1 ölçü sürsün</option><option value="2">2 ölçü sürsün</option><option value="4">4 ölçü sürsün</option></select></label>
+            <label>Nota uzunluğu <input type="range" id="soArpGate" min="0.1" max="1" step="0.01"></label>
+            <label>Swing <input type="range" id="soArpSwing" min="0" max="1" step="0.01"></label>
+            <label>Notalar nereden <select id="soArpSrc"><option value="chord">Akorun sesleri</option><option value="hand">Elimin olduğu yer (gamda)</option></select></label>
+            <label id="arpRootL" hidden>Sesin notası <select id="arpRoot"></select></label>
+          </div>
+          <button id="arpUp">➕ Kendi sesini yükle</button><input type="file" id="arpFile" accept="audio/*" hidden>
+          <label class="check"><input type="checkbox" id="soArpFx"> Pedallardan geçir</label>
+          <label class="check abg"><input type="checkbox" id="soArpBg"> Başka ekrandayken de çalsın</label>
+        </details>
       </div>
     </div>
 
@@ -426,14 +443,14 @@
   </div>
   <div class="stbody" id="stBody"></div>
   <div class="sfh"><button id="stFlowT" aria-controls="stFlow"><i></i><span>Akorlar</span></button></div>
-  <div class="sfa"><button id="stArpT" aria-controls="stArp" aria-expanded="false"><i></i><span>🎹 Arpej</span></button></div>
+  <div class="sfa"><button id="stArpT" aria-controls="stArp" aria-expanded="false"><i></i><span>🎹 Arpej</span></button><button id="stRiseT" class="rise" hidden><b>⏫</b></button></div>
   <div id="stFlow" hidden>
     <div class="sfc" role="group" aria-label="Şimdiki akor" id="sfNow"></div>
     <div class="sfc nx" role="group" aria-label="Sıradaki akor"><div id="sfNext"></div></div>
     <div class="sfc th" role="group" aria-label="Daha sonraki akorlar" id="sfThen"></div>
   </div>
   <div id="stArp" role="region" aria-label="Arpej" hidden>
-    <div class="arh"><button id="stArpP" class="go"></button><span id="stArpS" role="status"></span><label class="check"><input type="checkbox" id="stArpC" aria-label="Eşlik akorları da çalsın"> <span>Eşlik <em>de çalsın</em></span></label><button class="xbtn" id="stArpX" aria-label="Arpej şeridini kapat">✕</button></div>
+    <div class="arh"><button id="stArpP" class="go"></button><button id="stRise" class="rise"><b>⏫</b><span>Yükselt</span></button><span id="stArpS" role="status"></span><label class="check"><input type="checkbox" id="stArpC" aria-label="Eşlik akorları da çalsın"> <span>Eşlik <em>de çalsın</em></span></label><button class="xbtn" id="stArpX" aria-label="Arpej şeridini kapat">✕</button></div>
     <div id="stArpIn"></div>
   </div>
   <div id="stSolo" hidden>

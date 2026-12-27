@@ -12,7 +12,7 @@ const wetDry = (ac, inp, wetNode, out) => {
   inp.connect(dry).connect(out); wetNode.connect(wet).connect(out);
   return { dry, wet, mix(v) { T(dry.gain, Math.cos(v * Math.PI / 2), ac); T(wet.gain, Math.sin(v * Math.PI / 2), ac); } };
 };
-function impulse(ac, seconds, decay) {
+export function impulse(ac, seconds, decay) {
   const len = Math.floor(ac.sampleRate * seconds), b = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
   return b;

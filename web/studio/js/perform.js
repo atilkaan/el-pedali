@@ -6,7 +6,7 @@ import { initOriginal } from './original.js';
 import { initKaraoke } from './karaoke.js';
 import { initSets, fold } from './setlists.js';
 import { initArp } from './arp.js';
-import { parseChord, accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot, ARP_RATES, ARP_PATTERNS } from './solo.js';
+import { parseChord, accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot } from './solo.js';
 
 const PAD_KEYS = 'qwerasdf';
 
@@ -64,7 +64,7 @@ export function initPerform(ctx) {
   $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
 
   // ================= SOLO =================
-  let songPage = null; const arpUi = initArp({ S, save, eng, $, esc, toast, api: { page: () => songPage, changed: () => { rebuildNotes(); renderChords(); }, tap: (i, c) => tapCard(i, c) } });
+  let songPage = null; const arpUi = initArp({ S, save, eng, $, esc, toast, api: { page: () => songPage, changed: () => { rebuildNotes(); renderChords(); }, tap: (i, c) => tapCard(i, c), riser: until => arp?.riser(until), hand: () => { const h = ['L', 'R'].filter(l => hands.seen[l]).map(l => hands.raw[l + '.y'] ?? 0); return h.length ? Math.max(...h) : null; } } });
   let lastDiag = '', prog = [], notes = [], accs = [], up = false, nowN = null, strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, lastInfo = '';
   // the Şarkı tab always plays the song's own chords; the Solo screen those of the song or the user's loop (js/arp.js)
   const songSet = () => S.tab === 'chart' && S.solo.from === 'own' && S.solo.song || S.solo;
@@ -94,17 +94,13 @@ export function initPerform(ctx) {
   bind('soSound', 'sound', v => v, () => synth?.build(S.solo.sound));
   // arpeggiator controls
   const optS = o => Object.entries(o).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
-  $('soArpPat').innerHTML = optS(ARP_PATTERNS); $('soArpRate').innerHTML = optS(Object.fromEntries(Object.entries(ARP_RATES).map(([k, v]) => [k, v[0]])));
-  $('soArpSound').innerHTML = optS(SOUND_NAMES);
-  bind('soArpSrc', 'arpSrc', v => v, () => arp?.reset());
-  bind('soArpPat', 'arpPat'); bind('soArpRate', 'arpRate'); bind('soArpOct', 'arpOct', Number); bind('soArpGate', 'arpGate', Number);
-  bind('soArpSwing', 'arpSwing', Number); bind('soArpSound', 'arpSound'); bind('soArpBg', 'arpBg'); bind('soArpFx', 'arpFx', v => v, () => routeArp());
-  bind('soArpLevel', 'arpLevel', Number, () => { if (arp) arp.out.gain.value = S.solo.arpLevel * 0.7; });
-  const arpHand = { on: false, idx: 0 };
+  bind('soArpSrc', 'arpSrc', v => v, () => { arp?.reset(); arpUi.draw(); });
+  bind('soArpBg', 'arpBg'); bind('soArpFx', 'arpFx', v => v, () => routeArp());
+  const arpHand = { on: false, idx: 0, y: 0.6 };
   function handNotes() {
     if (!arpHand.on || !notes.length) return [];
     const st = [0, 2, 4, ...(notes.length >= 7 ? [6] : [])].map(d => notes[arpHand.idx + d]).map(n => n == null ? n : n + 12 * (S.solo.octUp || 0)).filter(n => n != null);
-    const out = []; for (let o = 0; o < S.solo.arpOct; o++) for (const n of st) out.push(n + 12 * o); return out;
+    const out = []; for (let o = 0; o < arpUi.cfg().arpOct; o++) for (const n of st) out.push(n + 12 * o); return out;
   }
   if (S.solo.sus === 'thumb') S.solo.sus = 'on';
   bind('soSus', 'sus'); bind('soDecay', 'decay', Number); bind('soSlide', 'slide', Number);
@@ -114,10 +110,8 @@ export function initPerform(ctx) {
   const octSet = v => { S.solo.octUp = +v || 0; $('soOctUp').value = String(S.solo.octUp); save(); };
   $('soOctUp').onchange = e => octSet(e.target.value); octSet(S.solo.octUp || 0);
   $('soStyle').onchange = e => styleSet(e.target.value); styleSet(S.solo.style);
-  bind('soAuto', 'auto');
   bind('soPad', 'pad', v => v, () => { if (!synth) return; if (S.solo.pad && S.tab === 'solo' && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); });
   bind('soFx', 'viaFx', v => v, () => routeSynth());
-  bind('soBars', 'bars', v => Math.max(1, Math.min(16, Math.round(+v) || 1)));
   bind('soLevel', 'level', Number, () => { if (synth) synth.out.gain.value = S.solo.level; });
   const setPad = on => { S.solo.pad = on; $('soPad').checked = on; if (!synth) return; if (on && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); else synth.chordOff(); save(); };
   // tap a chord = it keeps sounding until tapped again (or fist / another chord). While the arpeggio runs, or on the stage, it only goes to that chord
@@ -139,7 +133,7 @@ export function initPerform(ctx) {
     hands.digitHold = S.tab === 'solo' || S.tab === 'chart' ? 280 : 650;
     if (!synth) return;
     if (lastTab !== S.tab) { lastTab = S.tab; if (S.tab === 'solo') S.solo.cur = arpUi.at; rebuildNotes(); renderChords(); }
-    const onTab = S.tab === 'solo' || S.tab === 'chart', arpWant = arpUi.frame(); arp.cfg = S.solo;
+    const onTab = S.tab === 'solo' || S.tab === 'chart', arpWant = arpUi.frame(); arp.cfg = arpUi.cfg();
     if (arpWant && !arp.running) arp.start(); else if (!arpWant && arp.running) arp.stop();
     if (!onTab) { if (wasActive) { synth.silence(); wasActive = false; } return; }
     if (!wasActive) { wasActive = true; if (S.tab === 'solo' && S.solo.pad && prog[S.solo.cur]) synth.chordOn(prog[S.solo.cur]); rebuildNotes(); renderChords(); }
@@ -172,8 +166,9 @@ export function initPerform(ctx) {
     const acc = accOn() && up ? accs.reduce((a, b) => Math.abs(b.pos - idx) < Math.abs(a.pos - idx) ? b : a) : null, play = acc ? acc.n + sh : slideOk ? cont : step; nowN = gate ? { n: play, acc } : null;
     synth.glide = slideOk ? 0.006 + S.solo.slide * 0.14 : 0.004;
     const handArp = arpUi.on && S.solo.arpSrc === 'hand';
-    if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arp.bright = y; } else arpHand.on = false;
+    if (handArp) { if (gate && !arpHand.on) arp.reset(); arpHand.on = gate; arpHand.idx = Math.max(0, Math.min(notes.length - 1, Math.round(idx))); arpHand.y = y; } else arpHand.on = false;
     synth.decay = S.solo.decay;
+    if (arpUi.ctl && !strip.on && keyIdx == null) gate = false; // the hand is busy opening and speeding up the arpeggio
     synth.update(play, y, vib, gate && !handArp, sus, !slideOk);
     const txt = `${acc ? accName(play).join(' / ') : midiName(Math.round(play))} · ${prog[S.solo.cur]?.name || ''}${gate ? ' ♪' : ''}`;
     if (S.tab === 'solo' && txt !== lastInfo) { lastInfo = txt; $('soInfo').textContent = txt; }
@@ -210,12 +205,13 @@ export function initPerform(ctx) {
   function onAction(id) {
     if (id === 'octup' || id === 'coctup') { octSet(S.solo.octUp ? 0 : 1); toast(S.solo.octUp ? '⬆ +1 oktav' : '⬇ Normal oktav'); return; }
     if (id === 'cplay' || id === 'cstop') return songPage.act(id);
+    if (id === 'aon' || id === 'sarp') { toast(arpUi.flip() ? '🎹 Arpej açık' : '🎹 Arpej kapalı'); return; } if (id === 'aup' || id === 'srise') return arpUi.riseGo();
     if (id === 'pstop') { pads?.panic(); return; }
     if (id === 'sstop') { if (S.solo.pad) { setPad(false); toast('Akor durdu'); } return; }
     const i = { sc1: 0, sc2: 1, sc3: 2, sc4: 3 }[id]; if (i != null && prog[i]) { if (S.tab === 'solo') arpUi.pick(i); S.solo.cur = i; rebuildNotes(); renderChords(); setPad(true); toast('🎹 ' + prog[i].name); }
   }
   function panic() {
-    dispatchEvent(new Event('elpedali-panic')); songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } pads?.panic(); synth?.silence(); arpUi.off(); arp?.stop(); save(); eng.drums?.stop(); eng.loop('stop');
+    dispatchEvent(new Event('elpedali-panic')); songPage?.panic(); latched = null; if (S.solo.pad) { S.solo.pad = false; $('soPad').checked = false; save(); } pads?.panic(); synth?.silence(); arpUi.off(); arp?.hush(); save(); eng.drums?.stop(); eng.loop('stop');
     $('drPlay').textContent = '▶ Davul'; $('drPlay').classList.remove('on'); toast('■ Durduruldu'); try { navigator.vibrate?.(60); } catch {}
   }
   addEventListener('keydown', e => {
@@ -286,7 +282,7 @@ export function initPerform(ctx) {
   async function startAudio() {
     pads = new PadBank(eng, () => S.pads); pads.onChange = renderPads;
     synth = new SoloSynth(eng.ac); if (pendingVoice) synth.chordVoice = pendingVoice; synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
-    arp = new Arpeggiator(eng.ac, eng.master); arp.out.gain.value = S.solo.arpLevel * 0.7; arp.cfg = S.solo; arp.getNotes = at => arpUi.notes(at, handNotes); arp.getClock = arpUi.clock; routeArp();
+    arp = new Arpeggiator(eng.ac, eng.master); arp.cfg = arpUi.cfg(); arp.getNotes = at => arpUi.notes(at, handNotes); arp.getClock = arpUi.clock; arp.getMod = at => arpUi.mods(at, S.solo.arpSrc === 'hand' ? arpHand.y : null); routeArp();
   }
   rebuildNotes(); renderChords(); renderPads();
   // hooks used by the Şarkı (chord sheet) tab

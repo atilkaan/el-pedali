@@ -123,20 +123,20 @@ class Bank {
     this.onChange?.();
   }
   // ---- sounds
-  async addSounds(files) {
+  async addSounds(files, more = {}) {
     const ids = [];
     for (const f of files) {
       const id = 'snd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name = f.name.replace(/\.[a-z0-9]+$/i, '');
-      await putFile(id, f, f.name); this.sounds.push({ id, name, root: guessRoot(f.name), rootSet: /(?:^|[\s_\-.])[A-G][#b]?-?\d(?:[\s_\-.]|\.|$)/.test(f.name), loop: true, auto: true, pitch: true, att: 0.35, rel: 0.7, gain: 1 }); ids.push(id);
+      await putFile(id, f, f.name); this.sounds.push({ id, name, root: guessRoot(f.name), rootSet: /(?:^|[\s_\-.])[A-G][#b]?-?\d(?:[\s_\-.]|\.|$)/.test(f.name), loop: true, auto: true, pitch: true, att: 0.35, rel: 0.7, gain: 1, ...more }); ids.push(id);
     }
     this.save(); const p = this.loadAll(); this.lastAdded = ids; await p; return ids;
   }
   async removeSound(id) { this.sounds = this.sounds.filter(s => s.id !== id); this.bufs.delete(id); await delFile(id); this.save(); }
   // one pitched note of a user sound; null when it is not ready (caller falls back to the built-in synth)
-  note(ac, out, id, m, when, dur, vel, gain = 1) {
+  note(ac, out, id, m, when, dur, vel, gain = 1, env = null) { // env: { att, rel } instead of the sound's own
     const s = this.sounds.find(x => x.id === id), buf = this.bufs.get(id); if (!s || !buf) { this.ac ||= ac; this.loadAll(); return null; }
     const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf.buf; src.loop = !!s.loop; if (s.loop && buf.loopEnd) { src.loopStart = buf.loopStart; src.loopEnd = buf.loopEnd; } src.playbackRate.value = s.pitch ? Math.pow(2, (m - s.root) / 12 + (s.cents || 0) / 1200) : 1;
-    const peak = 0.45 * vel * gain * (s.gain ?? 1), att = Math.max(0.004, s.att), rel = Math.max(0.03, s.rel);
+    const peak = 0.45 * vel * gain * (s.gain ?? 1), att = Math.max(0.004, env?.att ?? s.att), rel = Math.max(0.03, env?.rel ?? s.rel);
     g.gain.setValueAtTime(0, when); g.gain.setTargetAtTime(peak, when, att / 3); src.connect(g).connect(out); src.start(when);
     let ended = false; const kill = end => { try { src.stop(end); } catch {} src.onended = () => { try { g.disconnect(); } catch {} }; };
     const stop = (t, fast = false) => { if (ended) return; ended = true; const tc = fast ? 0.01 : rel / 3, tt = Math.max(t, ac.currentTime); g.gain.cancelScheduledValues(tt); g.gain.setValueAtTime(g.gain.value, tt); g.gain.setTargetAtTime(0, tt, tc); kill(tt + tc * 6 + 0.05); };

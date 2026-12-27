@@ -1,4 +1,7 @@
 // Solo mode: chord-aware expressive synth you play by sliding a hand (or finger / mouse) along a strip.
+import { bank } from './bank.js';
+import { impulse } from './pedals.js';
+import { tone, warm, bass, TONE_NAMES } from './tones.js';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const midiName = n => {
@@ -159,32 +162,38 @@ export class SoloSynth {
 export const ARP_RATES = { 1: ['1/4', 1], 2: ['1/8', 0.5], 3: ['1/8 triole', 1 / 3], 4: ['1/16', 0.25], 5: ['1/16 triole', 1 / 6], 6: ['1/32', 0.125] };
 export const ARP_PATTERNS = { up: 'Yukarı', down: 'Aşağı', updown: 'Yukarı-aşağı', random: 'Rastgele', alberti: 'Alberti (alt-üst-orta-üst)' };
 
-// Tempo-synced arpeggiator that schedules short notes ahead of time on the Web Audio clock.
+// how many boxes the user's own pattern has at each speed: one bar, or half a bar where a bar would be too many
+export const ARP_CELLS = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 12, 6: 16 };
+
+// Tempo-synced arpeggiator that schedules short notes ahead of time on the Web Audio clock, with a bass, an echo and a reverb of its own.
 export class Arpeggiator {
   constructor(ac, dest) {
-    this.ac = ac; this.out = ac.createGain(); this.out.gain.value = 0.7; this.out.connect(dest);
-    this.timer = null; this.i = 0; this.lastT = -1; this.t0 = 0; this.cfg = {}; this.bright = 0.6;
-    this.getNotes = () => []; this.getClock = () => null; this.onStep = null;
+    this.ac = ac; this.out = ac.createGain(); this.out.gain.value = 0.5; this.out.connect(dest); this.sum = ac.createGain(); this.sum.connect(this.out); this.mix = ac.createGain(); this.mix.connect(this.sum);
+    this.timer = null; this.i = 0; this.lastT = -1; this.t0 = 0; this.cfg = {}; this.bright = 0.6; this.fx = null;
+    this.getNotes = () => []; this.getClock = () => null; this.getMod = () => ({ bright: 0.6, gain: 1, up: 0, fast: false }); this.onStep = null;
   }
   get running() { return !!this.timer; }
-  start() { if (this.timer) return; this.i = 0; this.lastT = -1; this.t0 = this.ac.currentTime; this.timer = setInterval(() => this.tick(), 25); }
-  stop() { clearInterval(this.timer); this.timer = null; }
+  start() { if (this.timer) return; this.i = 0; this.key = this.bk = null; this.lastT = -1; this.t0 = this.ac.currentTime; this.timer = setInterval(() => this.tick(), 25); }
+  stop() { clearInterval(this.timer); this.timer = null; this.cut?.(this.ac.currentTime + 0.02); this.cut = null; }
   reset() { this.i = 0; }
+  // silence at once, echoes included
+  hush() { const g = this.sum.gain, t = this.ac.currentTime; this.stop(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.02); g.setValueAtTime(0, t + 0.3); g.linearRampToValueAtTime(1, t + 0.32); const x = this.fx; this.fx = null; setTimeout(() => { if (x) { this.mix.disconnect(x.ds); this.mix.disconnect(x.rs); x.w.disconnect(); x.fb.disconnect(); } }, 60); }
   tick() {
-    const c = this.cfg, clk = this.getClock(); if (!clk) return;
-    const ac = this.ac, now = ac.currentTime, step = 60 / clk.bpm * ARP_RATES[c.arpRate][1];
-    const phase = ((clk.anchor % step) + step) % step;
-    let k = Math.ceil((Math.max(now, this.lastT + step * 0.5) - phase) / step - 1e-6);
-    for (let g = 0; g < 12; g++, k++) {
-      const t = phase + k * step; if (t > now + 0.2) break;
-      if (t <= this.lastT + step * 0.5 || t < now - 0.12) continue;
-      this.lastT = t;
-      const idx = Math.round((t - clk.anchor) / step), odd = ((idx % 2) + 2) % 2 === 1;
-      this.fire(t + (odd ? step * c.arpSwing * 0.4 : 0), step, t);
+    const c = this.cfg, clk = this.getClock(); if (!clk) return; const ac = this.ac, now = ac.currentTime, rt = (ARP_RATES[c.arpRate] || ARP_RATES[4])[1], step = 60 / clk.bpm * rt, two = rt >= 0.25, g = two ? step / 2 : step; this.level(c, clk.bpm);
+    const phase = ((clk.anchor % g) + g) % g; let k = Math.ceil((Math.max(now, this.lastT + g * 0.5) - phase) / g - 1e-6);
+    for (let q = 0; q < 24; q++, k++) {
+      const t = phase + k * g; if (t > now + 0.2) break;
+      if (t <= this.lastT + g * 0.5 || t < now - 0.12) continue; this.lastT = t;
+      const j = Math.round((t - clk.anchor) / g), sub = two && j % 2 !== 0, idx = two ? Math.floor(j / 2) : j, m = this.getMod(t); if (sub && !m.fast) continue; // the steps between are played only at double speed
+      this.fire(t + (idx % 2 !== 0 && !m.fast ? step * c.arpSwing * 0.4 : 0), m.fast && two ? g : step, t, idx, sub, m, Math.round(4 / rt), 240 / clk.bpm);
     }
+    if (TONE_NAMES[c.arpSound] && this.ready !== c.arpSound + c.base + c.arpOct) { const lo = 12 * (c.base + 1) - 3; if (!warm(ac, c.arpSound, lo, lo + 12 * c.arpOct + 15)) this.ready = c.arpSound + c.base + c.arpOct; } // one more string per tick, before it is needed
   }
-  fire(t, step, at) {
+  fire(t, step, at, idx, sub, m, perBar, bar) {
     const notes = this.getNotes(at), c = this.cfg, n = notes.length; if (!n) return; if (notes.key !== this.key) { this.key = notes.key; this.i = 0; }
+    const cell = ((idx % perBar) + perBar) % perBar, now = this.ac.currentTime;
+    if (notes.bass != null && !sub && (cell === 0 || notes.key !== this.bk)) { this.bk = notes.key; const v = Math.max(c.arpBass || 0, m.drop ? 0.8 : 0); if (v > 0) { const w = Math.max(at, now); this.cut?.(w); this.cut = this.low(notes.bass, w, bar * 0.97, v); } }
+    const st = c.arpOwn && c.arpSteps ? c.arpSteps[cell % (ARP_CELLS[c.arpRate] || 16)] : null; if (st === '0') return;
     const i = this.i++; let k;
     switch (c.arpPat) {
       case 'down': k = n - 1 - (i % n); break;
@@ -193,17 +202,40 @@ export class Arpeggiator {
       case 'alberti': k = Math.min(n - 1, [0, 2, 1, 2][i % 4]); break;
       default: k = i % n;
     }
-    this.note(notes[k], Math.max(t, this.ac.currentTime), Math.max(0.03, step * c.arpGate), i % n === 0 ? 1 : 0.8);
+    this.bright = m.bright; this.note(notes[k] + m.up, Math.max(t, now), Math.max(0.03, step * c.arpGate), (st ? (st === '2' ? 1.2 : 0.62) : i % n === 0 ? 1 : 0.8) * m.gain);
     this.onStep?.(notes[k]);
   }
+  low(m, when, dur, vel) { return bass(this.ac, this.sum, m, when, dur, vel); }
   note(m, when, dur, vel) {
-    const ac = this.ac, d = SOUNDS[this.cfg.arpSound] || SOUNDS.pluck, f0 = hz(m), g = ac.createGain(), f = ac.createBiquadFilter();
-    f.type = 'lowpass'; f.Q.value = d.q; const [a, b] = d.cut, top = Math.min(16000, a * Math.pow(b / a, this.bright) * (1 + f0 / 1500));
+    const ac = this.ac, snd = this.cfg.arpSound, f0 = hz(m); if (TONE_NAMES[snd]) return tone(ac, this.mix, snd, m, when, dur, vel, this.bright);
+    const g = ac.createGain(), f = ac.createBiquadFilter(), clean = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    if (snd?.startsWith('u:')) { // a sound of the user's own bank: struck short, whatever it does as a pad
+      f.type = 'lowpass'; f.frequency.value = Math.min(18000, 700 * Math.pow(30, this.bright) + f0); g.gain.value = 1.5; if (bank.note(ac, g, snd.slice(2), m, when, dur, vel, 1, { att: 0.004, rel: 0.25 })) { g.connect(f).connect(this.mix); setTimeout(clean, (when - ac.currentTime + dur + 1.2) * 1000); return; }
+    }
+    const d = SOUNDS[snd] || SOUNDS.pluck; f.type = 'lowpass'; f.Q.value = d.q; const [a, b] = d.cut, top = Math.min(16000, a * Math.pow(b / a, this.bright) * (1 + f0 / 1500));
     f.frequency.setValueAtTime(top, when); f.frequency.exponentialRampToValueAtTime(Math.max(200, top * 0.3), when + dur + d.rel);
     const att = Math.min(d.att, dur * 0.4), end = when + dur;
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.6 * vel, when + att); g.gain.setValueAtTime(0.6 * vel, end); g.gain.setTargetAtTime(0, end, d.rel / 3);
-    g.connect(f).connect(this.out);
+    g.connect(f).connect(this.mix);
     const oscs = d.osc.map(([type, ratio, det, lv]) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.frequency.value = f0 * ratio; o.detune.value = det; og.gain.value = lv; o.connect(og).connect(g); o.start(when); o.stop(end + d.rel + 0.1); return o; });
-    oscs[0].onended = () => { try { g.disconnect(); f.disconnect(); } catch {} };
+    oscs[0].onended = clean;
+  }
+  // loudness, echo (dotted eighths of the tempo) and reverb follow the settings
+  level(c, bpm) {
+    const ac = this.ac, T = (p, v) => p.setTargetAtTime(v, ac.currentTime, 0.03), lv = (c.arpLevel ?? 0.7) * 0.7, dly = c.arpDly || 0, vb = c.arpVerb || 0;
+    if (lv !== this.lv) { this.lv = lv; T(this.out.gain, lv); }
+    if (!this.fx) {
+      if (!dly && !vb) return; const ds = ac.createGain(), rs = ac.createGain(), d = ac.createDelay(2), fb = ac.createGain(), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), w = ac.createGain(); ds.gain.value = rs.gain.value = fb.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 3200; hp.type = 'highpass'; hp.frequency.value = 220;
+      this.mix.connect(ds); ds.connect(d); d.connect(lp).connect(hp); hp.connect(fb).connect(d); hp.connect(w); this.mix.connect(rs); w.connect(this.sum); this.fx = { ds, rs, d, fb, w, k: '' };
+    }
+    const x = this.fx, k = [dly, vb, bpm].join(); if (x.k === k) return; x.k = k; if (vb && !x.cv) { x.cv = ac.createConvolver(); x.cv.buffer = impulse(ac, 2.4, 3); x.rs.connect(x.cv).connect(x.w); }
+    T(x.ds.gain, dly * 0.75); T(x.fb.gain, dly ? 0.25 + dly * 0.35 : 0); T(x.rs.gain, vb * 1.1); T(x.d.delayTime, Math.min(1.9, 45 / bpm));
+  }
+  // the sweep of noise that grows until t1; returns what stops it early
+  riser(t1) {
+    const ac = this.ac, t = ac.currentTime, len = Math.max(0.3, t1 - t), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(7500, t + len); g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.22, t + len); g.gain.setTargetAtTime(0, t + len, 0.015);
+    s.connect(f).connect(g).connect(this.sum); s.start(t); s.stop(t + len + 0.2); s.onended = () => { try { g.disconnect(); } catch {} };
+    return () => { const n = ac.currentTime; if (n >= t1) return; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, 0.03); s.stop(n + 0.25); };
   }
 }

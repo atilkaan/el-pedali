@@ -3,6 +3,7 @@
 import { parseChart, detectKey, transposeSym, preferFlats, isMinor, layoutChords, uniqueSeq, pcOf, splitChord, isChord } from './chart.js';
 import { parseChord, SOUND_NAMES } from './solo.js';
 import { bank, initBankUI } from './bank.js';
+import { cleanArps } from './arp.js';
 import { Comp } from './comp.js';
 import { shapes, diagram, tabText, tabShort, fretNotes, cleanShapes, parseSym, strum } from './chorddiag.js';
 import { PATTERNS } from './drums.js';
@@ -562,7 +563,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; const o = s.solo?.t && lib.find(x => !x.solo && (x.title + '|' + artistOf(x)).toLowerCase() === k); if (o) { o.solo = s.solo; ns++; } continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
-        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(TRI[s.tri] ? { tri: s.tri } : {}), ...(s.arp ? { arp: 1 } : {}), ...(s.tshp ? { tshp: cleanShapes(s.tshp) } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
+        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(TRI[s.tri] ? { tri: s.tri } : {}), ...(s.arp ? { arp: 1 } : {}), ...(s.arps ? { arps: cleanArps(s.arps) } : {}), ...(s.tshp ? { tshp: cleanShapes(s.tshp) } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);
@@ -790,6 +791,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     // for the arpeggio: beat 1 of the song in the sound clock, the chord at a moment, its switch (kept with the song) and its strip on the stage
     clock: () => playing && eng.ac && song ? { anchor: playT0 - playPos0 / rate(), bpm: song.bpm } : null,
     chordAt: t => !playing || !rowEls.length || t < playT0 - 0.02 || (!S.chart.auto && manualMute) ? null : parseChord(soloName(symAt(t, 0.002))),
+    keep: () => persist(),
     setArp(v) { if (!song) return; if (v) song.arp = 1; else delete song.arp; persist(); },
     arpShown(v) { if (v && soloUi.open) soloUi.hide(); else flowShow(); if (stageOn) highlight(true); },
     frame,
