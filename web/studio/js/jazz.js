@@ -44,9 +44,10 @@ function ease(f, bass) {
   return (fingers > 4 || span > 4 ? 50 : 0) + (span > 3 ? 2 : 0) + (pair ? 2 : 0) + ((OPEN[low] + f[low]) % 12 === bass ? 0 : 3) + (n < 4 ? 1 : n > 5 ? 0.4 : 0) + Math.max(0, lo === 99 ? 0 : lo - 8) * 0.6;
 }
 // seq: the chords in playing order, [{ name, fix }]; fix = a shape chosen by hand, which stays. → Map name → frets, one shape for each chord name in the whole song
-export function nearShapes(seq) {
+// how: other shapes than the usual ones, { list: name → [frets], ease }
+export function nearShapes(seq, how) {
   const id = x => x.fix ? 'x' + x.fix : x.name, node = new Map(), edge = new Map(), out = new Map();
-  for (const x of seq) if (!node.has(id(x))) { const c = splitChord(x.name), bass = pcOf(c?.bass || c?.root || ''), l = x.fix ? [x.fix] : shapes(x.name).map(s => s.frets); if (l.length) node.set(id(x), { x, l, e: x.fix ? [0] : l.map(f => ease(f, bass)), near: [] }); }
+  for (const x of seq) if (!node.has(id(x))) { const c = splitChord(x.name), bass = pcOf(c?.bass || c?.root || ''), l = x.fix ? [x.fix] : how ? how.list(x.name) : shapes(x.name).map(s => s.frets); if (l.length) node.set(id(x), { x, l, e: x.fix ? [0] : l.map(f => how ? how.ease(f) : ease(f, bass)), near: [] }); }
   const run = seq.map(id).filter(k => node.has(k)), link = (a, b) => { if (a === b) return; const k = a < b ? a + '\n' + b : b + '\n' + a; edge.set(k, (edge.get(k) || 0) + 1); };
   run.forEach((k, i) => { if (i) link(run[i - 1], k); }); if (!run.length) return out;
   for (const [k, w] of edge) { const [a, b] = k.split('\n'), A = node.get(a), B = node.get(b), v = 1 + Math.log2(w), m = A.l.map(f => B.l.map(g => move(f, g) * v)); A.near.push([B, (i, j) => m[i][j]]); B.near.push([A, (i, j) => m[j][i]]); }

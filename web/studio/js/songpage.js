@@ -13,10 +13,12 @@ import { songSheets } from './songfiles.js';
 import { AP, apSearchUrl, fetchHtml, extractSheet, splitTitle, siteName, isSearch, searchHits } from './sheetweb.js';
 import { initStageSolo } from './stagesolo.js';
 import { jazzChord, nearShapes } from './jazz.js';
+import { triadChord, triadKinds, triadShapes, triadNear } from './triads.js';
 
 const LIB = 'elpedali-songs';
 const ARTIST = new Map(ORIGINALS.map(([t, a]) => [fold(t), a])), artistOf = s => s.artist || ARTIST.get(fold(s.title)) || '';
-const cleanOwn = o => Object.fromEntries(Object.entries(typeof o === 'object' ? o : {}).filter(([n, x]) => /^\d+$/.test(n) && isChord(x?.s || '')).map(([n, x]) => [n, { s: x.s, ...(isChord(x.v || '') ? { v: x.v } : {}), ...(isChord(x.jv || '') ? { jv: x.jv } : {}), ...(x.shp ? { shp: cleanShapes(x.shp) } : {}), ...(x.jshp ? { jshp: cleanShapes(x.jshp) } : {}) }]));
+const TRI = { r1: 'Lezzetli triadlar, tiz teller', r2: 'Lezzetli triadlar, orta teller', p1: 'Sade triadlar, tiz teller', p2: 'Sade triadlar, orta teller' };
+const cleanOwn = o => Object.fromEntries(Object.entries(typeof o === 'object' ? o : {}).filter(([n, x]) => /^\d+$/.test(n) && isChord(x?.s || '')).map(([n, x]) => [n, { s: x.s, ...(isChord(x.v || '') ? { v: x.v } : {}), ...(isChord(x.jv || '') ? { jv: x.jv } : {}), ...(x.shp ? { shp: cleanShapes(x.shp) } : {}), ...(x.jshp ? { jshp: cleanShapes(x.jshp) } : {}), ...(isChord(x.tv || '') ? { tv: x.tv } : {}), ...(x.tshp ? { tshp: cleanShapes(x.tshp) } : {}) }]));
 const fix = s => { if (s?.artist === 'Ferdi Tayfur' && fold(s.title) === 'bana sor') s.artist = 'Erol Evgin'; return s; }; // wrong name in an earlier song file
 // auto: made by the app from the user's recording; its text is kept in songSheets, not in localStorage, until the user edits it
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(s => { if (s?.auto) s.text = s.key || 'C'; return fix(s); }); } catch { return []; } };
@@ -30,37 +32,39 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
   const persist = () => { near = null; try { localStorage.setItem(LIB, JSON.stringify(lib.map(s => s.auto ? { ...s, text: undefined } : s))); } catch { toast('Kaydedilemedi'); } const n = lib.map(s => s.title).join('|'); if (n !== libSig) { libSig = n; dispatchEvent(new Event('elpedali-lib')); } };
   let libSig = lib.map(s => s.title).join('|');
   const flatsOn = () => song.flats === 'b' ? true : song.flats === '#' ? false : preferFlats(transposeSym(song.key, song.shift));
-  const jazzOn = () => stageOn && !!song?.jazz;                                  // the "Caz" button of the stage screen; the song itself is not changed
+  const triOn = () => stageOn && TRI[song?.tri] ? song.tri : '', modeOn = () => triOn() || jazzOn();   // the "Triad" menu: which triads, on which strings
+  const kindF = () => triOn() ? 'tv' : jazzOn() ? 'jv' : 'v', shapesOf = name => triOn() ? triadShapes(name, song.tri) : shapes(name);
+  const jazzOn = () => stageOn && !!song?.jazz && !triOn();                                  // the "Caz" button of the stage screen; the song itself is not changed
   // every chord written in the song has a name of its own, its symbol and its number ("D7§12"), so each one can have its own kind and shape: song.own[12] = { s: 'D7', v: kind, jv: kind while "Caz" is on, shp: { shown name: frets } }.
   // A symbol without a number (the chord buttons of the Şarkı tab) stands for all chords of that name
   const bare = t => t?.split('§')[0], numAt = t => +t.split('§')[1], chordsFlat = () => parsed.rows.flatMap(r => r.chords);
   const ownOf = t => { const i = t ? t.indexOf('§') : -1, o = i > 0 ? song.own?.[t.slice(i + 1)] : null; return o && o.s === t.slice(0, i) ? o : null; };
-  const eff = t => { const o = ownOf(t), s = bare(t), j = jazzOn(), v = (j && o?.jv) || o?.v || song.sub?.[s]; return v || (j ? jazzChord(s, song.key) : s); };   // chord actually played; "Caz" leaves a kind chosen by hand alone
+  const eff = t => { const o = ownOf(t), s = bare(t), j = jazzOn(), T = triOn(), v = (j && o?.jv) || o?.v || song.sub?.[s]; if (T) return o?.tv || triadChord(v || s, song.key, T); return v || (j ? jazzChord(s, song.key) : s); };   // chord actually played; "Caz" leaves a kind chosen by hand alone
   const shown = sym => transposeSym(eff(sym), song.shift - song.capo, flatsOn());   // chord shape to fret
   const sounding = sym => transposeSym(eff(sym), song.shift, flatsOn());            // what is actually heard
   const soloName = sym => { const s = sounding(sym); if (parseChord(s)) return s; const c = splitChord(s); return c ? c.root + (isMinor(s) ? 'm' : '') : s; };
 
   // the shape chosen with ◀ ▶ for a chord name, kept with the song: the chord button, the accompaniment and every diagram use it
-  const shKey = sym => transposeSym(shown(sym), 0), shapeOf = sym => { if (!song) return null; const k = shKey(sym); return shpOf(ownOf(sym), k) || shpOf(song, k) || (jazzOn() ? nearOf(sym, k) : null); };
-  const shpKey = () => jazzOn() ? 'jshp' : 'shp', shpOf = (o, k) => (jazzOn() && o?.jshp?.[k]) || o?.shp?.[k] || null; // a shape chosen while "Caz" is on is kept apart
+  const shKey = sym => transposeSym(shown(sym), 0), shapeOf = sym => { if (!song) return null; const k = shKey(sym); return shpOf(ownOf(sym), k) || shpOf(song, k) || (modeOn() ? nearOf(sym, k) : null); };
+  const shpKey = () => triOn() ? 'tshp' : jazzOn() ? 'jshp' : 'shp', shpOf = (o, k) => triOn() ? o?.tshp?.[k] || null : (jazzOn() && o?.jshp?.[k]) || o?.shp?.[k] || null; // a shape chosen while "Caz" is on is kept apart
   // "Caz": shapes near each other. They follow the chords of the song, not what was changed at a single chord, so changing one chord never moves the others; a kind chosen for one chord gets the shape nearest to its neighbours
-  let near = null, nearOwn = null;
+  let near = null, nearOwn = null; const nearHow = () => triOn() ? triadNear(song.tri) : null;
   function nearOf(sym, k) {
-    if (!near) { nearOwn = new Map(); near = nearShapes(flat.map(t => { const n = shKey(bare(t)); return { name: n, fix: shpOf(song, n) }; })); }
+    if (!near) { nearOwn = new Map(); near = nearShapes(flat.map(t => { const n = shKey(bare(t)); return { name: n, fix: shpOf(song, n) }; }), nearHow()); }
     const m = near.get(k); if (m || !sym.includes('§')) return m || null; if (nearOwn.has(sym + k)) return nearOwn.get(sym + k); nearOwn.set(sym + k, null);
-    const i = numAt(sym), at = j => { const t = flat[j], n = t && shKey(bare(t)), f = n && (shpOf(song, n) || near.get(n)); return f ? [{ name: n, fix: f }] : []; }, f = nearShapes([...at(i - 1), { name: k }, ...at(i + 1)]).get(k) || null; nearOwn.set(sym + k, f); return f;
+    const i = numAt(sym), at = j => { const t = flat[j], n = t && shKey(bare(t)), f = n && (shpOf(song, n) || near.get(n)); return f ? [{ name: n, fix: f }] : []; }, f = nearShapes([...at(i - 1), { name: k }, ...at(i + 1)], nearHow()).get(k) || null; nearOwn.set(sym + k, f); return f;
   }
-  const shapeIdx = sym => { const f = shapeOf(sym)?.join(); return f ? Math.max(0, shapes(shown(sym)).findIndex(x => x.frets.join() === f)) : 0; };
+  const shapeIdx = sym => { const f = shapeOf(sym)?.join(); return f ? Math.max(0, shapesOf(shown(sym)).findIndex(x => x.frets.join() === f)) : 0; };
   const chordOf = sym => { const c = parseChord(soloName(sym)), f = shapeOf(sym); return c && f ? { ...c, notes: fretNotes(f, song.capo) } : c; };
   function stepShape(sym, d, hear) {
-    const list = sym ? shapes(shown(sym)) : []; if (!list.length) return; const k = shKey(sym), f = list[(shapeIdx(sym) + d + list.length) % list.length].frets;
+    const list = sym ? shapesOf(shown(sym)) : []; if (!list.length) return; const k = shKey(sym), f = list[(shapeIdx(sym) + d + list.length) % list.length].frets;
     if (stageOn || ownOf(sym)) setOwn(sym, { [shpKey()]: { ...ownOf(sym)?.[shpKey()], [k]: f } }); else { song.shp = { ...song.shp, [k]: f }; persist(); } stripTabs(); flowKey = '';
     solo?.ring(soloName(sym), hear && !playing); paintStrip(); // a ringing button changes at once
   }
   // what one chord of the song has for itself; the others keep theirs
   let ownStep = '';
   function setOwn(sym, patch, quiet) {
-    const n = numAt(sym), o = { ...ownOf(sym), ...patch, s: bare(sym) }; for (const k of ['v', 'jv', 'shp', 'jshp']) if (!o[k] || (/shp/.test(k) && !Object.keys(o[k]).length)) delete o[k];
+    const n = numAt(sym), o = { ...ownOf(sym), ...patch, s: bare(sym) }; for (const k of ['v', 'jv', 'tv', 'shp', 'jshp', 'tshp']) if (!o[k] || (/shp/.test(k) && !Object.keys(o[k]).length)) delete o[k];
     if (!quiet) { if (ownStep !== sym) undoPush(); ownStep = sym; undoHide(); } // stepping through shapes is one step to undo
     song.own = { ...song.own, [n]: o }; if (Object.keys(o).length < 2) delete song.own[n]; if (!Object.keys(song.own).length) delete song.own; ownLoad(); if (!quiet) { mine(); persist(); }
   }
@@ -253,7 +257,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   function applyTempo() {
     if (!song) return; $('bpm').value = $('bpmNum').value = song.bpm; $('bpm').dispatchEvent(new Event('input'));
-    const pt = jazzOn() && song.pattern !== 'click' ? 'swing' : song.pattern;
+    const pt = song.pattern;
     if (PATTERNS[pt]) { if (eng.drums) eng.drums.pattern = pt; S.pattern = pt; document.querySelectorAll('#patterns button').forEach(b => b.classList.toggle('sel', b.dataset.pt === pt)); }
   }
 
@@ -375,7 +379,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   // "Akor akışı": the playing chord, the one coming next (blue, green on its last beat) and the names of the two after it, moving with the song
   let flowKey = '';
-  const flowCard = sym => { const name = shown(sym), sh = shapes(name)[shapeIdx(sym)]; return `<b${name.length > 7 ? ' class="xl"' : ''}>${esc(name)}</b>${sh ? diagram(sh, 170, true) : '<small>şekil yok</small>'}`; };
+  const flowCard = sym => { const name = shown(sym), sh = shapesOf(name)[shapeIdx(sym)]; return `<b${name.length > 7 ? ' class="xl"' : ''}>${esc(name)}</b>${sh ? diagram(sh, 170, true) : '<small>şekil yok</small>'}`; };
   function flowFrame(i, cur) {
     if (!S.chart.stFlow || !flat.length) return;
     const pos = [], up = []; const look = t => shown(t) + (shapeOf(t) || ''); let last = look(cur);
@@ -398,16 +402,16 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // chord diagram for the stage: the chord you tapped on the sheet
   // tap a diagram = hear that exact shape (including the capo)
   function hearShape(sym) {
-    if (!eng.ac) { toast('Ses için önce Başlat'); return; } const sh = shapes(shown(sym))[shapeIdx(sym)]; if (sh) strum(eng.ac, eng.master, sh.frets, song?.capo || 0);
+    if (!eng.ac) { toast('Ses için önce Başlat'); return; } const sh = shapesOf(shown(sym))[shapeIdx(sym)]; if (sh) strum(eng.ac, eng.master, sh.frets, song?.capo || 0);
   }
   $('cdSvg').onclick = () => hearShape(pinSym || curSymNow());
   $('tcSvg').onclick = () => hearShape(tcSym());
   // fills one diagram card (ids cdXxx on the stage, tcXxx on the Şarkı tab)
   function fillDiag(pre, sym, pinned) {
-    const name = shown(sym), p = parseSym(name), list = shapes(name), i = shapeIdx(sym), sh = list[i], g = x => $(pre + x);
+    const name = shown(sym), p = parseSym(name), list = shapesOf(name), i = shapeIdx(sym), sh = list[i], g = x => $(pre + x);
     g('Name').textContent = name; g('Mode').textContent = pinned ? (pre === 'cd' ? 'yalnız bu akor' : '📌 seçili') : 'çalan akor';
     g('Svg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
-    g('Tab').textContent = sh ? tabText(sh) : ''; g('Label').textContent = sh ? sh.label : ''; g('Note').textContent = [p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
+    g('Tab').textContent = sh ? tabText(sh) : ''; g('Label').textContent = sh ? sh.label : ''; g('Note').textContent = [triOn() ? '' : p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
     g('Idx').textContent = list.length ? `${i + 1}/${list.length}` : ''; g('Follow').hidden = !pinned; return list.length;
   }
   function diagUpdate(sym, force) {
@@ -427,9 +431,9 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('tcPrev').onclick = () => tcStep(-1); $('tcNext').onclick = () => tcStep(1); $('tcFollow').onclick = () => { tcPin = null; tcKey = ''; tcUpdate(true); };
   const cdStep = d => { const s = pinSym || curSymNow(); stepShape(s, d, true); diagUpdate(s, true); };
   // the kind of one chord (D7 → D9, D13…), its shape, and "the same for all D7"
-  function kindList(sym) { const s = bare(sym); return [...new Set([...(jazzOn() ? [jazzChord(s, song.key)] : []), ...variantList(s), ...(song.sub?.[s] ? [song.sub[s]] : []), eff(sym)])]; }
+  function kindList(sym) { const s = bare(sym); if (triOn()) return [...new Set([eff(s), ...triadKinds(ownOf(sym)?.v || song.sub?.[s] || s, song.key), eff(sym)])]; return [...new Set([...(jazzOn() ? [jazzChord(s, song.key)] : []), ...variantList(s), ...(song.sub?.[s] ? [song.sub[s]] : []), eff(sym)])]; }
   function kindFill(sym) {
-    const c = splitChord(bare(sym)), cur = eff(sym), list = kindList(sym), nm = v => esc(transposeSym(v, song.shift - song.capo, flatsOn())), op = v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${nm(v)}</option>`, all = c ? QUAL.map(([q]) => c.root + q + (c.bass ? '/' + c.bass : '')).filter(v => !list.includes(v) && isChord(v)) : [];
+    const c = splitChord(bare(sym)), cur = eff(sym), list = kindList(sym), nm = v => esc(transposeSym(v, song.shift - song.capo, flatsOn())), op = v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${nm(v)}</option>`, all = c && !triOn() ? QUAL.map(([q]) => c.root + q + (c.bass ? '/' + c.bass : '')).filter(v => !list.includes(v) && isChord(v)) : [];
     $('cdKind').innerHTML = `<optgroup label="Yakışanlar">${list.map(op).join('')}</optgroup>` + (all.length ? `<optgroup label="Bütün türler">${all.map(op).join('')}</optgroup>` : '');
     const n = flat.filter(t => bare(t) === bare(sym)).length, own = !!ownOf(sym); $('cdAll').disabled = !own || n < 2; $('cdAll').innerHTML = `Hepsine uygula<small>${n} tane ${nm(bare(sym))}</small>`; $('cdReset').disabled = !own; // never hidden: the buttons above must not move under the finger
   }
@@ -438,15 +442,15 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     const t = $('chBody').scrollTop; renderBody(); renderControls(); sendSolo(); highlight(true); $('chBody').scrollTop = t; flowKey = ''; diagUpdate(sym, true);
     if (!playing) { solo?.hush(); solo?.ring(soloName(sym), 2000); } else if (!S.chart.auto && comp?.running && !manualMute) { manualSym = sym; solo?.pick(soloName(sym)); }
   }
-  function setKind(sym, v) { const f = jazzOn() ? 'jv' : 'v', was = ownOf(sym), rest = eff(bare(sym)); setOwn(sym, { [f]: v === rest && !(f === 'jv' && was?.v) ? null : v }); kindShow(sym); }
+  function setKind(sym, v) { const f = kindF(), was = ownOf(sym), rest = eff(bare(sym)); setOwn(sym, { [f]: v === rest && !(f !== 'v' && was?.v) ? null : v }); kindShow(sym); }
   $('cdKind').onchange = e => { const s = pinSym || curSymNow(); const v = e.target.value; e.target.blur(); if (s) setKind(s, v); };
   const kindStep = d => { const s = pinSym || curSymNow(); if (!s) return; const l = kindList(s); setKind(s, l[(l.indexOf(eff(s)) + d + l.length) % l.length]); };
   $('cdKPrev').onclick = () => kindStep(-1); $('cdKNext').onclick = () => kindStep(1);
-  $('cdReset').onclick = () => { const s = pinSym || curSymNow(); if (!s) return; ownStep = ''; setOwn(s, { v: null, jv: null, shp: null, jshp: null }); ownStep = ''; kindShow(s); undoShow(`${shown(s)} ilk haline döndü`); };
+  $('cdReset').onclick = () => { const s = pinSym || curSymNow(); if (!s) return; ownStep = ''; setOwn(s, { v: null, jv: null, tv: null, shp: null, jshp: null, tshp: null }); ownStep = ''; kindShow(s); undoShow(`${shown(s)} ilk haline döndü`); };
   $('cdAll').onclick = () => {
-    const sym = pinSym || curSymNow(), o = ownOf(sym), s = bare(sym); if (!o) return; const same = flat.filter(t => bare(t) === s), j = jazzOn(), v = eff(sym), k = shKey(sym), f = shapeOf(sym);
-    const K = shpKey(); undoPush({ all: true, sub: song.sub, shp: song.shp, jshp: song.jshp }); ownStep = '';
-    for (const t of same) { const { [k]: _, ...rest } = ownOf(t)?.[K] || {}; setOwn(t, { [K]: rest, ...(j ? (o.jv ? { jv: o.jv } : {}) : { v: null }) }, true); } // the choice of one becomes the choice of all of them
+    const sym = pinSym || curSymNow(), o = ownOf(sym), s = bare(sym); if (!o) return; const same = flat.filter(t => bare(t) === s), j = !!modeOn(), F = kindF(), v = eff(sym), k = shKey(sym), f = shapeOf(sym);
+    const K = shpKey(); undoPush({ all: true, sub: song.sub, shp: song.shp, jshp: song.jshp, tshp: song.tshp }); ownStep = '';
+    for (const t of same) { const { [k]: _, ...rest } = ownOf(t)?.[K] || {}; setOwn(t, { [K]: rest, ...(j ? (o[F] ? { [F]: o[F] } : {}) : { v: null }) }, true); } // the choice of one becomes the choice of all of them
     if (!j && o.v) { song.sub = { ...song.sub, [s]: v }; if (v === s) delete song.sub[s]; } if (f) song[K] = { ...song[K], [k]: f }; mine(); persist(); kindShow(sym); undoShow(`${same.length} akor değişti`);
   };
   const curSymNow = () => { const l = locate(Math.min(rowEls.length - 0.001, rowPos)); return flat[flatIdx.get(l.row + ':' + Math.max(0, l.k)) ?? 0]; };
@@ -487,20 +491,23 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     if (!song) { toast('Önce bir şarkı seç'); return; } if (editing) $('chEdit').click();
     stageOn = true; const w = document.querySelector('.chwrap'); stHome = document.createComment('chwrap'); w.before(stHome); $('stBody').appendChild(w);
 
-    if (song.jazz) jazzApply(); stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); soloUi.song(); stageFrame();
+    if (modeOn()) sendSolo(); stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); soloUi.song(); stageFrame();
     try { await document.documentElement.requestFullscreen?.(); } catch {}
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
   }
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
-    $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 && innerWidth > 800 ? ' (orj.)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
-    soloUi.refresh(); const jz = !!song.jazz; $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+    $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 && innerWidth > 999 ? ' (orj.)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
+    soloUi.refresh(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
-  const jazzApply = () => { applyTempo(); sendSolo(); };
-  $('stJazz').onclick = () => { if (song.jazz) delete song.jazz; else song.jazz = 1; persist(); jazzApply(); rerender(); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(song.jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
+    // only the chords change: tempo, drums and the accompaniment's rhythm stay as they are
+  const modeSet = (jazz, tri) => { delete song.jazz; delete song.tri; if (tri) song.tri = tri; else if (jazz) song.jazz = 1; persist(); rerender(); stageMeta(); cdKey = ''; flowKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(tri ? '🎸 ' + TRI[tri] : jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
+  $('stJazz').onclick = () => modeSet(!jazzOn(), '');
+  $('stTri').innerHTML = '<option value="">Kapalı: şarkının akorları</option>' + Object.entries(TRI).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('stTri').onchange = e => { const v = e.target.value; e.target.blur(); modeSet(0, v); };
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
-    if (!stageOn) return; undoHide(); soloUi.song(); stageOn = false; if (song?.jazz) jazzApply(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
+    if (!stageOn) return; undoHide(); soloUi.song(); const m = modeOn(); stageOn = false; if (m) sendSolo(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
     pinSym = null; $('stList').hidden = true; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement && !document.body.classList.contains('full')) document.exitFullscreen?.().catch(() => {});
     renderBody(); highlight(true);
   }
@@ -553,7 +560,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; const o = s.solo?.t && lib.find(x => !x.solo && (x.title + '|' + artistOf(x)).toLowerCase() === k); if (o) { o.solo = s.solo; ns++; } continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
-        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
+        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(TRI[s.tri] ? { tri: s.tri } : {}), ...(s.tshp ? { tshp: cleanShapes(s.tshp) } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);
@@ -615,7 +622,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   $('chEdit').title = 'Akora çift dokunarak da düzenlemeye girebilirsin';
   $('chEdit').onclick = () => { if (!song) return; editing = !editing; edSel = null; if (editing) play(false); renderBody(); edShow(); };
-  $('chEdUndo').onclick = () => { if (!undoStack.length) return; const u = undoStack.pop(); song.text = u.t; if (u.o) song.own = u.o; else delete song.own; if (u.all) for (const k of ['sub', 'shp', 'jshp']) if (u[k]) song[k] = u[k]; else delete song[k]; if (u.was) reTok(n => u.was[n] ?? -1); ownStep = ''; mine(); persist(); parsed = parseChart(song.text); ownLoad(); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
+  $('chEdUndo').onclick = () => { if (!undoStack.length) return; const u = undoStack.pop(); song.text = u.t; if (u.o) song.own = u.o; else delete song.own; if (u.all) for (const k of ['sub', 'shp', 'jshp', 'tshp']) if (u[k]) song[k] = u[k]; else delete song[k]; if (u.was) reTok(n => u.was[n] ?? -1); ownStep = ''; mine(); persist(); parsed = parseChart(song.text); ownLoad(); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
   $('chEdDel').onclick = () => { if (!edSel) return; parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); };
   function renameSel(anchor) {
     if (!edSel) return; const cr = edSel.r, ck = edSel.k, rc = (anchor || $('chBody').querySelector('b.edsel'))?.getBoundingClientRect(); if (!rc) return;
