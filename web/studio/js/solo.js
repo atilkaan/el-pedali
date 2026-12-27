@@ -180,11 +180,11 @@ export class Arpeggiator {
       if (t <= this.lastT + step * 0.5 || t < now - 0.12) continue;
       this.lastT = t;
       const idx = Math.round((t - clk.anchor) / step), odd = ((idx % 2) + 2) % 2 === 1;
-      this.fire(t + (odd ? step * c.arpSwing * 0.4 : 0), step);
+      this.fire(t + (odd ? step * c.arpSwing * 0.4 : 0), step, t);
     }
   }
-  fire(t, step) {
-    const notes = this.getNotes(), c = this.cfg, n = notes.length; if (!n) return;
+  fire(t, step, at) {
+    const notes = this.getNotes(at), c = this.cfg, n = notes.length; if (!n) return; if (notes.key !== this.key) { this.key = notes.key; this.i = 0; }
     const i = this.i++; let k;
     switch (c.arpPat) {
       case 'down': k = n - 1 - (i % n); break;

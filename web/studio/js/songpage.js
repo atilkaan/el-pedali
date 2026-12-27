@@ -23,7 +23,7 @@ const fix = s => { if (s?.artist === 'Ferdi Tayfur' && fold(s.title) === 'bana s
 // auto: made by the app from the user's recording; its text is kept in songSheets, not in localStorage, until the user edits it
 const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]').map(s => { if (s?.auto) s.text = s.key || 'C'; return fix(s); }); } catch { return []; } };
 
-export function initSongPage({ S, save, eng, $, esc, toast, solo, onOpen }) {
+export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen }) {
   S.chart = { auto: true, count: 4, id: '', size: 18, bpl: 2, drums: true, solo: true, comp: true, csound: 'strings', cstyle: 'pad', clevel: 0.7, cbass: true, cfx: false, notes: 'chord', play: 'sustain', snap: '1', rhy: 'D-DU-UDU', stSz: 34, ...S.chart };
   let ready = false, lib = loadLib(), song = null, parsed = null, rowEls = [], rowPos = 0, playing = false, lastT = 0, curRow = -1, curChord = -1, cells = [], comp = null, manualMute = false, stageOn = false, pinSym = null, cdKey = '', flat = [], flatIdx = new Map(), playPos0 = 0, playT0 = 0, countTimer = null, manualSym = null, userScrollT = -1e9, scrub = null, selSym = null, editing = false, edSel = null, undoStack = [];
   addEventListener('elpedali-lists', () => { renderLib(); if (!$('stList').hidden) stListFill(); });
@@ -274,11 +274,11 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   };
   // start of chord j in row r as a fraction of the row (quantized when snap is on)
   const fracOf = (r, j, L) => { const c = (cells[r] || [])[j]; if (!c) return 0; return qf((snapStep() ? parsed.rows[r].chords[j].col : c.col) / (L || rowLen(r))); };
-  function locate(pos) {
+  function locate(pos, slack = snapStep() ? 0.002 : 0.02) { // slack: how early a chord counts as reached, in rows
     const n = rowEls.length, i = Math.max(0, Math.min(n - 1, Math.floor(pos))), f = Math.min(1, pos - i);
     for (let r = i; r >= 0; r--) {
       const cs = cells[r] || []; if (!cs.length) continue;
-      if (r === i) { const L = rowLen(r), sl = snapStep() ? 0.002 : 0.02; let k = -1; cs.forEach((c, j) => { if (fracOf(r, j, L) <= f + sl) k = j; }); if (k >= 0) return { row: r, k, sym: parsed.rows[r].chords[k].tok }; }
+      if (r === i) { const L = rowLen(r); let k = -1; cs.forEach((c, j) => { if (fracOf(r, j, L) <= f + slack) k = j; }); if (k >= 0) return { row: r, k, sym: parsed.rows[r].chords[k].tok }; }
       else return { row: r, k: cs.length - 1, sym: parsed.rows[r].chords.at(-1).tok };
     }
     return { row: i, k: -1, sym: flat[0] };
@@ -327,11 +327,13 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     if (!comp) return; comp.cfg = { sound: S.chart.csound, style: S.chart.cstyle, bass: S.chart.cbass, pat: S.chart.rhy, get jazz() { return jazzOn(); } }; comp.out.gain.value = S.chart.clevel;
     comp.out.disconnect(); comp.out.connect(S.chart.cfx ? eng.chainIn : eng.master);
     comp.getBpm = () => song.bpm;
-    comp.getChord = ahead => { if (!S.chart.auto && manualMute) return null; const sym = S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, eng.ac.currentTime + ahead - playT0) * rate() : rowPos)).sym : (manualSym || selSym || parsed.seq[0]), chord = chordOf(sym); return chord ? { key: chord.name + (chord.notes ? ':' + chord.notes : ''), chord } : null; };
+    comp.getChord = ahead => { if (!S.chart.auto && manualMute) return null; const chord = chordOf(symAt(eng.ac.currentTime + ahead)); return chord ? { key: chord.name + (chord.notes ? ':' + chord.notes : ''), chord } : null; };
   }
 
   // ---------- transport / follow ----------
   const rate = () => song.bpm / 60 / (4 * S.chart.bpl); // rows per second
+  // the chord written at a moment of the playing song (with the hand-changed accompaniment: the one that was touched)
+  const symAt = (t, slack) => S.chart.auto ? locate(Math.min(rowEls.length - 0.001, playing ? playPos0 + Math.max(0, t - playT0) * rate() : rowPos), slack).sym : (manualSym || selSym || parsed.seq[0]), manualOn = () => comp?.running || (stageOn && !!song?.arp);
   const rebase = (t0) => { playPos0 = rowPos; playT0 = t0 ?? (eng.ac ? eng.ac.currentTime : 0); lastT = performance.now(); };
   const seek = pos => { rowPos = Math.max(0, Math.min(rowEls.length - 0.001, pos)); rebase(playT0 > (eng.ac?.currentTime ?? 0) ? playT0 : undefined); highlight(true); };
   let countEnd = 0;
@@ -395,7 +397,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     $('stFlow').classList.toggle('soon', playing && up.length > 0 && beats <= 1);
   }
   function flowShow() {
-    const on = !!S.chart.stFlow && !soloUi.open; $('stFlow').hidden = !on; $('liveStage').classList.toggle('flow', on); $('stChordBtn').classList.toggle('on', on); flowKey = '';
+    const on = !!S.chart.stFlow && !soloUi.open && !arpUi.open; $('stFlow').hidden = !on; $('liveStage').classList.toggle('flow', on); $('stChordBtn').classList.toggle('on', on); flowKey = '';
     const h = $('stFlowT'); h.setAttribute('aria-expanded', on); h.lastElementChild.textContent = on ? 'Gizle' : 'Akorlar'; h.setAttribute('aria-label', on ? 'Gizle: alttaki akor kutularını kapat' : 'Akorlar: alttaki akor kutularını göster');
     if (on && stageOn) stageFrame();
   }
@@ -440,7 +442,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // after a change at one chord: the sheet is drawn again where it stood, the chord is heard, its card shows it
   function kindShow(sym) {
     const t = $('chBody').scrollTop; renderBody(); renderControls(); sendSolo(); highlight(true); $('chBody').scrollTop = t; flowKey = ''; diagUpdate(sym, true);
-    if (!playing) { solo?.hush(); solo?.ring(soloName(sym), 2000); } else if (!S.chart.auto && comp?.running && !manualMute) { manualSym = sym; solo?.pick(soloName(sym)); }
+    if (!playing) { solo?.hush(); solo?.ring(soloName(sym), 2000); } else if (!S.chart.auto && manualOn() && !manualMute) { manualSym = sym; solo?.pick(soloName(sym)); }
   }
   function setKind(sym, v) { const f = kindF(), was = ownOf(sym), rest = eff(bare(sym)); setOwn(sym, { [f]: v === rest && !(f !== 'v' && was?.v) ? null : v }); kindShow(sym); }
   $('cdKind').onchange = e => { const s = pinSym || curSymNow(); const v = e.target.value; e.target.blur(); if (s) setKind(s, v); };
@@ -459,15 +461,15 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // a chord button on the stage: its card opens and it is heard for a moment in the chosen shape. While the song plays nothing is added to the sound; with the hand-changed accompaniment ("Elle") it changes the chord
   function stageTap(sym) {
     pinChord(sym); const name = soloName(sym);
-    if (playing) { if (!S.chart.auto && comp?.running) { manualMute = false; manualSym = sym; solo?.pick(name); } return; }
+    if (playing) { if (!S.chart.auto && manualOn()) { manualMute = false; manualSym = sym; solo?.pick(name); } return; }
     solo?.hush(); solo?.ring(name, 2000);
   }
-  $('stChordBtn').onclick = () => { S.chart.stFlow = soloUi.open || !S.chart.stFlow; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
+  $('stChordBtn').onclick = () => { S.chart.stFlow = soloUi.open || arpUi.open || !S.chart.stFlow; save(); arpUi.show(false); if (soloUi.open) soloUi.hide(); else flowShow(); };
   // the solo of the song: a strip under the sheet, only while the user has it open
   const soloUi = initStageSolo({ S, save, $, esc, toast, eng, api: {
     song: () => song, artist: () => artistOf(song), save: persist, rows: () => parsed.rows, flats: () => flatsOn(), playing: () => playing, pause: () => { if (playing) play(false); }, pos: r => (rowPos - r) * S.chart.bpl,
     chords: (r0, bars) => { const out = [], put = (b, name) => { if (b < bars && out.at(-1)?.name !== name) out.push({ b, name }); }; if (r0 >= rowEls.length) return out; put(0, shown(locate(r0).sym)); for (let r = r0; r < rowEls.length && (r - r0) * S.chart.bpl < bars; r++) (cells[r] || []).forEach((_, k) => put((r - r0 + fracOf(r, k, rowLen(r))) * S.chart.bpl, shown(parsed.rows[r].chords[k].tok))); return out; },
-    changed: () => { flowShow(); const el = rowEls[curRow], box = $('chBody'); if (stageOn && el) { const y = el.offsetTop - box.scrollTop; if (y > 0 && y < innerHeight && y + el.offsetHeight > box.clientHeight) highlight(true); } },
+    changed: () => { if (soloUi.open) arpUi.show(false); flowShow(); const el = rowEls[curRow], box = $('chBody'); if (stageOn && el) { const y = el.offsetTop - box.scrollTop; if (y > 0 && y < innerHeight && y + el.offsetHeight > box.clientHeight) highlight(true); } },
     full: () => { if (stageOn && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); },
   } });
   // the stage card can be dragged away by any part that is not a button; its place is kept, one for the upright and one for the turned phone
@@ -486,19 +488,19 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   cdP.addEventListener('click', e => { if (Date.now() - cdMoved < 250) { e.stopPropagation(); e.preventDefault(); } }, true); // letting go after a drag is no tap on the diagram
   $('cdX').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); };
   $('cdPrev').onclick = () => cdStep(-1); $('cdNext').onclick = () => cdStep(1);
-  $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); S.chart.stFlow = true; save(); if (soloUi.open) soloUi.hide(); else flowShow(); };
+  $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); S.chart.stFlow = true; save(); arpUi.show(false); if (soloUi.open) soloUi.hide(); else flowShow(); };
   async function stageOpen() {
     if (!song) { toast('Önce bir şarkı seç'); return; } if (editing) $('chEdit').click();
     stageOn = true; const w = document.querySelector('.chwrap'); stHome = document.createComment('chwrap'); w.before(stHome); $('stBody').appendChild(w);
 
-    if (modeOn()) sendSolo(); stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); soloUi.song(); stageFrame();
+    if (modeOn()) sendSolo(); stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); soloUi.song(); stageFrame(); arpUi.stage(true); flowShow();
     try { await document.documentElement.requestFullscreen?.(); } catch {}
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
   }
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
     $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${transposeSym(song.key, i, fl)}${i === 0 && innerWidth > 999 ? ' (orj.)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
-    soloUi.refresh(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+    soloUi.refresh(); if (stageOn) arpUi.draw(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
     // only the chords change: tempo, drums and the accompaniment's rhythm stay as they are
   const modeSet = (jazz, tri) => { delete song.jazz; delete song.tri; if (tri) song.tri = tri; else if (jazz) song.jazz = 1; persist(); rerender(); stageMeta(); cdKey = ''; flowKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(tri ? '🎸 ' + TRI[tri] : jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
@@ -507,7 +509,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('stTri').onchange = e => { const v = e.target.value; e.target.blur(); modeSet(0, v); };
   const stShift = d => { setShift(song.shift + d); stageMeta(); cdKey = ''; diagUpdate(pinSym || curSymNow(), true); };
   function stageClose() {
-    if (!stageOn) return; undoHide(); soloUi.song(); const m = modeOn(); stageOn = false; if (m) sendSolo(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
+    if (!stageOn) return; undoHide(); arpUi.stage(false); soloUi.song(); const m = modeOn(); stageOn = false; if (m) sendSolo(); $('liveStage').hidden = true; if (stHome) { stHome.after($('stBody').firstElementChild); stHome.remove(); stHome = null; }
     pinSym = null; $('stList').hidden = true; $('stChordPanel').hidden = true; try { wake?.release(); } catch {} wake = null; if (document.fullscreenElement && !document.body.classList.contains('full')) document.exitFullscreen?.().catch(() => {});
     renderBody(); highlight(true);
   }
@@ -560,7 +562,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
       for (const s of arr) {
         if (!s || typeof s.text !== 'string' || !s.title) continue; fix(s); const k = (s.title + '|' + artistOf(s)).toLowerCase(); if (have.has(k)) { skip++; const o = s.solo?.t && lib.find(x => !x.solo && (x.title + '|' + artistOf(x)).toLowerCase() === k); if (o) { o.solo = s.solo; ns++; } continue; }
         const { seq } = parseChart(s.text); if (!seq.length) { bad++; continue; } have.add(k);
-        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(TRI[s.tri] ? { tri: s.tri } : {}), ...(s.tshp ? { tshp: cleanShapes(s.tshp) } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
+        lib.push({ id: 's' + Date.now().toString(36) + (add++).toString(36), title: s.title, artist: s.artist || '', text: s.text, key: s.key || detectKey(seq), shift: s.shift || 0, capo: s.capo || 0, flats: s.flats || 'auto', bpm: s.bpm || 100, pattern: s.pattern || 'rock', ...(s.vars ? { vars: s.vars } : {}), ...(s.solo?.t ? { solo: s.solo } : {}), ...(s.jazz ? { jazz: 1 } : {}), ...(TRI[s.tri] ? { tri: s.tri } : {}), ...(s.arp ? { arp: 1 } : {}), ...(s.tshp ? { tshp: cleanShapes(s.tshp) } : {}), ...(s.sub ? { sub: s.sub } : {}), ...(s.shp ? { shp: cleanShapes(s.shp) } : {}), ...(s.jshp ? { jshp: cleanShapes(s.jshp) } : {}), ...(s.own ? { own: cleanOwn(s.own) } : {}), ...(s.auto ? { auto: 1 } : {}) }); if (s.auto) songSheets.put(lib.at(-1).id, s.text).catch(() => {});
       }
       $('chSearch').value = ''; $('stSearch').value = ''; persist(); sets.setActive('all'); listPanel(true); save(); renderLib(); if (!song && lib.length) open(lib[0].id); if (!$('stList').hidden) stListFill();
       const nl = j.setlists ? sets.merge(j.setlists) : 0; karaData.merge(j.karaoke);
@@ -784,7 +786,12 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   const fromHash = importHash(); if (fromHash) { S.chart.id = fromHash.id; save(); setTimeout(() => document.querySelector('[data-go=chart]')?.click(), 0); }
   renderLib(); { const k = !fromHash && S.songKey, s = k && lib.find(x => fold(x.title) === k); open(s?.id || S.chart.id || lib[0]?.id); if (song && (fromHash || !S.songKey)) onOpen?.(fold(song.title)); ready = true; } if (fromHash) setTimeout(() => toast('Şarkı eklendi: ' + fromHash.title), 400);
   return {
-    get comp() { return comp; },
+    get comp() { return comp; }, get stage() { return stageOn; },
+    // for the arpeggio: beat 1 of the song in the sound clock, the chord at a moment, its switch (kept with the song) and its strip on the stage
+    clock: () => playing && eng.ac && song ? { anchor: playT0 - playPos0 / rate(), bpm: song.bpm } : null,
+    chordAt: t => !playing || !rowEls.length || t < playT0 - 0.02 || (!S.chart.auto && manualMute) ? null : parseChord(soloName(symAt(t, 0.002))),
+    setArp(v) { if (!song) return; if (v) song.arp = 1; else delete song.arp; persist(); },
+    arpShown(v) { if (v && soloUi.open) soloUi.hide(); else flowShow(); if (stageOn) highlight(true); },
     frame,
     act(id) {
       if (S.tab !== 'chart') return;

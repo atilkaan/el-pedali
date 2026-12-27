@@ -21,6 +21,7 @@ export class Drums {
   // a pattern chosen while playing starts on the next beat, so that the bar stays in place
   get pattern() { return this.want || this.cur; }
   set pattern(p) { if (this.running && PATTERNS[this.cur]) this.want = p; else { this.cur = p; this.want = null; } }
+  get origin() { return this.next - this.step * 60 / this.bpm / PATTERNS[this.cur].spb; } // when beat 1 of bar 1 was (or would have been at this tempo)
   set volume(v) { this.out.gain.value = v; }
   start(at) {
     if (this.running) return;
