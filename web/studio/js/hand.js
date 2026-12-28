@@ -1,6 +1,4 @@
 // Hand tracking: per-hand control values (y, x, pinch, tilt, open) and gestures.
-const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 export const KINDS = { y: 'yükseklik', x: 'sağ-sol', pinch: 'çimdik', tilt: 'yatırma', open: 'el açıklığı' };
 export const DEF_RANGES = { y: [0.2, 0.8], x: [0.2, 0.8], pinch: [0.15, 1.1], tilt: [-45, 45], open: [0.9, 2.0] };
@@ -11,13 +9,10 @@ const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function loadLandmarker(onInfo) {
   onInfo?.('El takip modeli yükleniyor… (ilk seferde ~10 MB)');
-  // own copy first (works on any network / computer), the public CDN only as a fallback
-  const local = new URL('../vendor/mediapipe/', import.meta.url).href;
-  let mp, base, model;
-  try { const r = await fetch(local + 'hand_landmarker.task', { method: 'HEAD' }).catch(() => null); if (r && !r.ok) throw 0; /* no answer = offline: the cached copy is used */ mp = await import(local + 'vision_bundle.mjs'); base = local + 'wasm'; model = local + 'hand_landmarker.task'; }
-  catch { mp = await import(`${MP_BASE}/vision_bundle.mjs`); base = `${MP_BASE}/wasm`; model = MODEL_URL; }
-  const { HandLandmarker, FilesetResolver } = mp, fs = await FilesetResolver.forVisionTasks(base);
-  const o = delegate => ({ baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  // only the copy that comes with the app: a program with access to the camera is never taken from another site
+  const base = new URL('../vendor/mediapipe/', import.meta.url).href, mp = await import(base + 'vision_bundle.mjs');
+  const { HandLandmarker, FilesetResolver } = mp, fs = await FilesetResolver.forVisionTasks(base + 'wasm');
+  const o = delegate => ({ baseOptions: { modelAssetPath: base + 'hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
   try { return await HandLandmarker.createFromOptions(fs, o('GPU')); } catch { return await HandLandmarker.createFromOptions(fs, o('CPU')); }
 }
 

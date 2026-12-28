@@ -5,6 +5,7 @@ import { initSongPage } from './songpage.js';
 import { initOriginal } from './original.js';
 import { initKaraoke } from './karaoke.js';
 import { initSets, fold } from './setlists.js';
+import { STRINGS, loadStrings } from './yayli.js';
 import { initArp } from './arp.js';
 import { parseChord, accidentals, accName, SoloSynth, Arpeggiator, parseProg, noteSet, midiName, SOUND_NAMES, SCALES, SCALE_GROUPS, KEY_NAMES, scaleRoot, isTone, isRoot } from './solo.js';
 
@@ -31,7 +32,7 @@ export function initPerform(ctx) {
   // ================= PAD =================
   let selPad = 0; const hitFlash = []; const QL = { '16': '1/16', '8': '1/8', beat: '1/4', bar: '1 ölçü', '2bar': '2 ölçü', '4bar': '4 ölçü' };
   function renderPads() {
-    $('padGrid').innerHTML = S.pads.map((p, i) => `<button class="pad ${pads?.act[i] ? 'on' : ''} ${i === selPad ? 'sel' : ''}" data-i="${i}"><kbd>${PAD_KEYS[i].toUpperCase()}</kbd><b>${esc(p.name || 'Boş')}</b><small>${p.mode === 'loop' ? '⟳ döngü' : '▶ tek vuruş'}${p.quant && p.quant !== 'off' ? ' · ⌗' + QL[p.quant] : ''}${p.loopBeats ? ' · ' + p.loopBeats + 'v' : ''}</small><i class="ph" data-ph="${i}"></i></button>`).join('');
+    $('padGrid').innerHTML = S.pads.map((p, i) => `<button class="pad ${pads?.act[i] ? 'on' : ''} ${i === selPad ? 'sel' : ''}" data-i="${i}"><kbd>${PAD_KEYS[i].toUpperCase()}</kbd><b>${esc(p.name || 'Boş')}</b><small>${p.mode === 'loop' ? '⟳ döngü' : '▶ tek vuruş'}${p.quant && p.quant !== 'off' ? ' · ⌗' + (QL[p.quant] || '') : ''}${p.loopBeats ? ' · ' + +p.loopBeats + 'v' : ''}</small><i class="ph" data-ph="${i}"></i></button>`).join('');
     const p = S.pads[selPad];
     $('padSel').textContent = `Pad ${selPad + 1}${p.name ? ' · ' + p.name : ''}`;
     $('padMode').value = p.mode; $('padQuant').value = p.quant; $('padVol').value = p.vol; $('padFx').checked = p.fx; $('padLoop').value = p.loopBeats || 0; $('padFit').checked = !!p.fit;
@@ -280,6 +281,7 @@ export function initPerform(ctx) {
 
   // ================= setup =================
   async function startAudio() {
+    if ([S.chart?.csound, S.solo.arpSound].includes(STRINGS)) loadStrings(eng.ac).catch(() => {}); // the synth strings play until they are here
     pads = new PadBank(eng, () => S.pads); pads.onChange = renderPads;
     synth = new SoloSynth(eng.ac); if (pendingVoice) synth.chordVoice = pendingVoice; synth.build(S.solo.sound); synth.out.gain.value = S.solo.level; routeSynth();
     arp = new Arpeggiator(eng.ac, eng.master); arp.cfg = arpUi.cfg(); arp.getNotes = at => arpUi.notes(at, handNotes); arp.getClock = arpUi.clock; arp.getMod = at => arpUi.mods(at, S.solo.arpSrc === 'hand' ? arpHand.y : null); routeArp();
@@ -315,5 +317,5 @@ export function initPerform(ctx) {
   const orig = initOriginal({ S, $, esc, toast, lib: () => songPage.lib, picked: pickSong, onPlay: () => { kara?.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
   const kara = initKaraoke({ S, save, $, esc, toast, songs: orig.songs, ids: orig.ids, lib: () => songPage.lib, putAuto: a => songPage.putAuto(a), dropAuto: k => songPage.dropAuto(k), busy: () => songPage.playing || !!songPage.comp?.running || !!eng.drums?.running, picked: pickSong, onPlay: () => { orig.pause(); if (songPage.playing || songPage.comp?.running) songPage.panic(); } });
   const setsUI = initSets({ $, esc, toast, songs: orig.songs }); addEventListener('elpedali-lib', () => setsUI.refresh());
-  return { taps: () => [kara.tap(), orig.tap()], get now() { return kara.now || orig.now || (songPage.playing ? { title: songPage.song?.title || '', yt: false } : null); }, get synth() { return synth; }, get arp() { return arp; }, get songPage() { return songPage; }, get arpUi() { return arpUi; }, startAudio, frame: now => { soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
+  return { taps: () => [kara.tap(), orig.tap()], get now() { return kara.now || orig.now || (songPage.playing ? { title: songPage.song?.title || '', yt: false } : null); }, get synth() { return synth; }, get arp() { return arp; }, get songPage() { return songPage; }, startAudio, frame: now => { soloFrame(now); drawPadLine(); songPage.frame(now); }, draw, onAction, panic, renderPads };
 }

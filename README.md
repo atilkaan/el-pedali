@@ -17,9 +17,8 @@ El takibi Google MediaPipe ile tamamen cihazında çalışır. Kamera görüntü
   - *Karaoke:* mp3, MIDI ya da YouTube ile akan sözler.
 - **Program listeleri:** şarkıları yıldızla, her sahne için ayrı liste kur, sırala.
 - **Solo:** elini havada gezdirerek o anki akora uyan notaları çal. 56 gam ve mod, arpejiyatör.
-- **Dokunuş:** parmağınla yönettiğin keman. Notayı ekran tuşları, MIDI klavye, şarkının akoru ya da tek parmak seçer; aynı yüzey wah, volume ve delay pedallarını da oynatır. İki elin gitardayken yaylıları ağız açıklığı yönetir.
 - **Pad, Looper, Davul, Akort aleti.**
-- **MIDI:** el hareketlerini MIDI CC olarak pedalboard'a ya da DAW'a gönderir; MIDI klavyeyle keman çalınır, notalar ve dokunuşlar SWAM gibi bir çalgıya gönderilebilir (Chrome ve Edge; Safari'de Web MIDI yok).
+- **MIDI:** el hareketlerini MIDI CC olarak pedalboard'a ya da DAW'a gönderir.
 - **Video:** ● tuşu kamera + efektli sesi 720×1280 kaydeder.
 
 Kullanımı uygulamanın içinde: sağ üstteki **?** düğmesi "Ne yapmak istiyorsun?" kılavuzunu, her ekrandaki küçük **?** yalnız o ekranı anlatır.
@@ -33,9 +32,11 @@ Kurulum gerekmez, `web/studio/` klasörünü sunan her yerel sunucu yeter. Kamer
 
 ## Geliştirici notları
 
-- Kod: `web/studio/js/`, derleme adımı yok. `app.js` başlatır; ekranlar `songpage.js`, `original.js`, `karaoke.js`, `perform.js` (Solo ve Pad), kılavuz `howto.js`, ekran grupları `arrange.js`. Dokunuş ekranı `dokunus.js`, yüzeyin hesabı `touch.js`, keman `keman.js` + `keman-dsp.js` (AudioWorklet).
-- Kemanın tını tablosu (`keman-tablo.js`) ve pizzicato notaları (`ses/keman-pizz.mp3`) [VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) solo keman kayıtlarından ölçüldü ve kesildi (Versilian Studios, CC0 1.0).
-- Sürüm `js/version.js` ve `sw.js` içinde birlikte yükseltilir. Yeni dosyalar `app.js` içindeki `FILES` listesine eklenir.
+- Kod: `web/studio/js/`, derleme adımı yok. `app.js` başlatır; ekranlar `songpage.js`, `original.js`, `karaoke.js`, `perform.js` (Solo ve Pad), kılavuz `howto.js`, ekran grupları `arrange.js`.
+- Sürüm `js/version.js` ve `sw.js` içinde birlikte yükseltilir, buraya bir satır yazılır. Sonra `node tools/kontrol.mjs --yaz`: dosya listesini (`js/files.js`) yeniler, yazım hatalarını ve güvenlik kurallarını denetler. "Temiz" demeden yayınlanmaz.
+- Güvenlik: dışarıdan gelen her metin (şarkı dosyası, internet sayfası, dosya adı) ekrana `esc()` ile yazılır, içe aktarılan şarkı `mend()` ile biçime sokulur. `index.html` içindeki Content-Security-Policy yalnız uygulamanın kendi programını ve YouTube oynatıcısını çalıştırır; yeni bir adres gerekirse oraya ve `tools/kontrol.mjs` içindeki listeye yazılır. `tools/saldiri.cjs` uygulamaya zararlı link ve dosya verip dener (Playwright ister).
+- Servis çalışanı: sürümün dosyaları bir kez iner, sonra cihazdan açılır. El ve yüz modeli, yazı tipleri ve kayıtlı sesler (`vendor/`, `ses/`) sürüm değişince silinmez; içeriği değişen dosya yeni ad alır.
+- "Keman" sesi (`js/yayli.js`, `ses/yayli.mp3`): v109'daki keman motorundan alınmış 15 uzun nota. Motorun tınısı [VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) kayıtlarından ölçülmüştü (Versilian Studios, CC0 1.0).
 - Şarkı sözleri ve ses dosyaları depoya konmaz.
 
 # Sürüm notları
@@ -98,3 +99,4 @@ Kurulum gerekmez, `web/studio/` klasörünü sunan her yerel sunucu yeter. Kamer
 - v107: Arpejatör (`js/arp.js`): akor sayısı 1–16, her kartın altında kök ve tür menüsü (temel, caz, triad), bütün diziyi birden caz ya da triad yapma. Kullanıcının dizisi ayrı saklanır, şarkı açılınca silinmez. Notalar çalacakları anın akorundan seçilir, davulun ve şarkının ölçülerine kilitli. Sahne ekranında "🎹 Arpej" şeridi: şarkının akorlarıyla (şarkı başına açık/kapalı) ya da kendi dizinle altyapı.
 - v108: Arpejatör: şarkıya özel ses ayarı (`song.arps`), kutularla kendi desenin (çal, vurgulu, sus), ölçü başında bas, piyano, naylon gitar ve çan sesleri (`js/tones.js`, hesapla üretilir) ya da kendi sesin, akor başına süre, isimli diziler (çalarken ölçü başında geçer), el yüksekliğiyle parlaklık ve hız, ölçü başında biten "⏫ Yükselt", gitardan bağımsız yankı ve reverb.
 - v109: Dokunuş ekranı (Çal sekmesi): keman sesi gerçek kayıtlardan ölçülen tını tablosuyla AudioWorklet'te üretilir, yay, pizzicato, flajöle, col legno, tremolo ve sürdin var. Nota kaynağı ekran tuşları, MIDI klavye, şarkının akoru (çello, viyola, iki keman) ya da tek parmak. A/B bankası: B wah, volume ve delay pedallarını oynatır (`fx:<tür>:<ayar>`). "👄 Ağzınla çal" kamerayla yaylıları açar. Notalar ve dokunuşlar MIDI olarak da çıkar (SWAM: CC11, pitch bend ±2, tuş anahtarları).
+- v110: Dokunuş ekranı kaldırıldı (sahneyi yavaşlatıyordu); yaylı sesi "🎻 Keman (yaylı dörtlü)" adıyla akor eşliğinin ve arpejatörün "Ses" listesinde. Performans: tam ekran bir sayfanın arkasında kalan panel ve kamera çizimi artık çizilmez, görüntüde el yokken el saniyede 10 kez aranır, kapalı pedala ses gitmez, uygulama cihazdan açılır ve modeller sürüm değişince yeniden inmez. Güvenlik: içe aktarılan şarkı dosyası her alanıyla denetlenir (önceden kod çalıştırabiliyordu), sayfa kuralı (CSP) eklendi, el ve yüz modeli yalnız kendi kopyamızdan yüklenir, `tools/kontrol.mjs` her yayından önce çalışır.

@@ -3,6 +3,7 @@
 // which chord sounds at which moment, and the strip that brings all of it to the stage screen.
 import { parseChord, parseProg, noteSet, SOUND_NAMES, ARP_RATES, ARP_PATTERNS, ARP_CELLS } from './solo.js';
 import { TONE_NAMES, pitchOf } from './tones.js';
+import { STRINGS, STRINGS_NAME, loadStrings } from './yayli.js';
 import { bank, midiLabel } from './bank.js';
 import { splitChord, transposeSym, detectKey, pcOf } from './chart.js';
 import { jazzChord } from './jazz.js';
@@ -16,7 +17,7 @@ const LENS = [[0.5, '½ ölçü'], [1, '1 ölçü'], [2, '2 ölçü'], [3, '3 ö
 const RANGE = { arpLevel: [0, 1.5, 0.7], arpGate: [0.1, 1, 0.6], arpSwing: [0, 1, 0], arpBass: [0, 1, 0], arpDly: [0, 1, 0], arpVerb: [0, 1, 0] }, KEYS = ['arpPat', 'arpRate', 'arpOct', 'arpSound', 'arpOwn', 'arpSteps', ...Object.keys(RANGE)], STEPS = '2011201120112011';
 export function cleanArps(a) {
   const r = {}; if (!a || typeof a !== 'object') return r; if (Object.hasOwn(ARP_PATTERNS, a.arpPat)) r.arpPat = a.arpPat; if (Object.hasOwn(ARP_RATES, a.arpRate)) r.arpRate = String(a.arpRate); if ([1, 2, 3].includes(+a.arpOct)) r.arpOct = +a.arpOct;
-  if (typeof a.arpSound === 'string' && (Object.hasOwn(SOUND_NAMES, a.arpSound) || Object.hasOwn(TONE_NAMES, a.arpSound) || /^u:[\w-]{1,40}$/.test(a.arpSound))) r.arpSound = a.arpSound; if (a.arpOwn != null) r.arpOwn = !!a.arpOwn; if (/^[012]{16}$/.test(a.arpSteps)) r.arpSteps = a.arpSteps;
+  if (typeof a.arpSound === 'string' && (a.arpSound === STRINGS || Object.hasOwn(SOUND_NAMES, a.arpSound) || Object.hasOwn(TONE_NAMES, a.arpSound) || /^u:[\w-]{1,40}$/.test(a.arpSound))) r.arpSound = a.arpSound; if (a.arpOwn != null) r.arpOwn = !!a.arpOwn; if (/^[012]{16}$/.test(a.arpSteps)) r.arpSteps = a.arpSteps;
   for (const [k, [lo, hi]] of Object.entries(RANGE)) if (Number.isFinite(a[k])) r[k] = Math.max(lo, Math.min(hi, a[k])); return r;
 }
 const ok = n => typeof n === 'string' && !!splitChord(n) && !!parseChord(n), mod = (a, n) => ((a % n) + n) % n, split = s => (s || '').split(/[\s,|]+/).filter(Boolean);
@@ -137,7 +138,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   }
 
   // ---------- the cards ----------
-  $('loopLook').innerHTML = Object.entries(LOOKS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('');
+  $('loopLook').innerHTML = Object.entries(LOOKS).map(([k, [n]]) => `<option value="${esc(k)}">${n}</option>`).join('');
   $('loopN').innerHTML = Array.from({ length: MAX }, (_, i) => `<option>${i + 1}</option>`).join('');
   const opt = (v, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`;
   function kinds(b, cur, key) {
@@ -202,14 +203,14 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   $('loopNo').onclick = () => ask(false); $('loopDel').onclick = () => { const i = o.loops.findIndex(x => x.name === $('loopName').value.trim()); if (i < 0) return; gone = [i, o.loops.splice(i, 1)[0]]; queue = null; asking = false; save(); draw(); };
 
   // ---------- sound controls ----------
-  const optS = l => Object.entries(l).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  const optS = l => Object.entries(l).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
   $('soArpPat').innerHTML = optS(ARP_PATTERNS); $('soArpRate').innerHTML = optS(Object.fromEntries(Object.entries(ARP_RATES).map(([k, v]) => [k, v[0]])));
   $('arpRoot').innerHTML = Array.from({ length: 73 }, (_, i) => `<option value="${24 + i}">${midiLabel(24 + i)}</option>`).join('');
-  const fillSound = () => { $('soArpSound').innerHTML = `<optgroup label="Çalgılar">${optS(TONE_NAMES)}</optgroup><optgroup label="Synth">${optS(SOUND_NAMES)}</optgroup>` + (bank.sounds.length ? `<optgroup label="Kendi seslerim">${optS(Object.fromEntries(bank.sounds.map(x => ['u:' + x.id, x.name])))}</optgroup>` : ''); controls(); };
+  const fillSound = () => { $('soArpSound').innerHTML = `<optgroup label="Çalgılar">${optS({ [STRINGS]: STRINGS_NAME, ...TONE_NAMES })}</optgroup><optgroup label="Synth">${optS(SOUND_NAMES)}</optgroup>` + (bank.sounds.length ? `<optgroup label="Kendi seslerim">${optS(Object.fromEntries(bank.sounds.map(x => ['u:' + x.id, x.name])))}</optgroup>` : ''); controls(); };
   const mySound = () => bank.sounds.find(x => 'u:' + x.id === cfg().arpSound), IDS = { soArpPat: 'arpPat', soArpRate: 'arpRate', soArpOct: 'arpOct', soArpSound: 'arpSound', soArpLevel: 'arpLevel', soArpGate: 'arpGate', soArpSwing: 'arpSwing', soArpBass: 'arpBass', soArpDly: 'arpDly', soArpVerb: 'arpVerb' };
-  for (const [id, k] of Object.entries(IDS)) { const e = $(id), v = () => e.type === 'range' || k === 'arpOct' ? +e.value : e.value; if (e.type === 'range') e.oninput = () => put(k, v(), false); e.onchange = () => put(k, v()); }
+  for (const [id, k] of Object.entries(IDS)) { const e = $(id), v = () => e.type === 'range' || k === 'arpOct' ? +e.value : e.value; if (e.type === 'range') e.oninput = () => put(k, v(), false); e.onchange = () => { put(k, v()); if (v() === STRINGS) loadStrings(eng.ac).catch(() => toast('🎻 Keman sesi yüklenemedi, internete bağlanıp yeniden dene')); }; }
   function controls() {
-    const c = cfg(), st = onStage() && o.from === 'song' ? api.page().song : null, u = mySound(); for (const [id, k] of Object.entries(IDS)) val(id, k === 'arpSound' && !SOUND_NAMES[c[k]] && !TONE_NAMES[c[k]] && !u ? 'pluck' : c[k]);
+    const c = cfg(), st = onStage() && o.from === 'song' ? api.page().song : null, u = mySound(); for (const [id, k] of Object.entries(IDS)) val(id, k === 'arpSound' && c[k] !== STRINGS && !SOUND_NAMES[c[k]] && !TONE_NAMES[c[k]] && !u ? 'pluck' : c[k]);
     $('arpFor').hidden = !st; if (st) $('arpFor').textContent = `Bu ses ayarları “${st.title}” şarkısına özel, onunla saklanır.`; $('arpOwn').checked = !!c.arpOwn; $('arpCells').hidden = $('arpCellsT').hidden = !c.arpOwn;
     const n = ARP_CELLS[c.arpRate] || 16, per = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8 }[c.arpRate] || 4, h = Array.from({ length: n }, (_, i) => { const s = c.arpSteps[i]; return `<button data-i="${i}" class="s${s}${i % per === 0 ? ' b' : ''}" aria-label="${i + 1}. kutu: ${['sus', 'çal', 'vurgulu'][s]}"><i></i></button>`; }).join('');
     if ($('arpCells')._h !== h) { const f = document.activeElement?.closest?.('#arpCells button')?.dataset.i; $('arpCells').innerHTML = $('arpCells')._h = h; $('arpCells').dataset.n = n; lit = null; if (f) $('arpCells').children[f]?.focus({ preventScroll: true }); }

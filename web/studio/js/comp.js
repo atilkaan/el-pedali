@@ -1,6 +1,7 @@
 // Akor eşlikçisi: şarkı sayfasındaki akorları tempoya kilitli çalar (pad / her ölçü / her vuruş).
 import { SOUNDS } from './solo.js';
 import { bank } from './bank.js';
+import { STRINGS, stringNote, voices } from './yayli.js';
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
 // chord → MIDI notes: bass (root or slash bass) around octave 2, chord tones around octave 3
@@ -35,8 +36,8 @@ export class Comp {
       if (Math.abs(x - Math.round(x)) * beat > 0.08) {
         const ch = this.getChord(LA);
         if (ch && ch.key !== this.curKey) {
-          const st = this.cfg.style; this.releaseAll(tt); this.curKey = ch.key;
-          this.hold(ch, tt, pat ? beat * 3 : st === 'pad' ? null : st === 'bar' ? beat * (4 - (x % 4)) * 0.96 : beat * (1 - (x % 1)) * 0.92); this.onChord?.(ch);
+          const st = this.cfg.style; this.curKey = ch.key;
+          this.swap(ch, tt, pat ? beat * 3 : st === 'pad' ? null : st === 'bar' ? beat * (4 - (x % 4)) * 0.96 : beat * (1 - (x % 1)) * 0.92); this.onChord?.(ch);
         }
       }
     }
@@ -48,7 +49,7 @@ export class Comp {
   beat(k, t, beat, late = false) {
     const ch = this.getChord(t - this.ac.currentTime); if (!ch) return; const st = this.cfg.style, key = ch.key, pat = patOf(this.cfg);
     if (pat) { this.pattern(pat, k, t, beat, ch); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } return; }
-    if (st === 'pad') { if (key !== this.curKey) { this.releaseAll(t); this.curKey = key; this.hold(ch, t); this.onChord?.(ch); } }
+    if (st === 'pad') { if (key !== this.curKey) { this.curKey = key; this.swap(ch, t); this.onChord?.(ch); } }
     else if (st === 'bar') { if (late && k % 4 !== 0) { if (key !== this.curKey) { this.releaseAll(t); this.hold(ch, t, beat * (4 - k % 4) * 0.96); this.curKey = key; this.onChord?.(ch); } } else if (k % 4 === 0) { this.releaseAll(t); this.hold(ch, t, beat * 3.85); this.curKey = key; this.onChord?.(ch); } }
     else { this.releaseAll(t); this.hold(ch, t, beat * 0.92); if (key !== this.curKey) { this.curKey = key; this.onChord?.(ch); } }
   }
@@ -58,14 +59,15 @@ export class Comp {
     let gap = 1; for (let j = 1; j <= pat.length; j++) { if (pat[(k + j) % pat.length] !== '-') break; gap++; }
     const v = this.vc(ch.chord), ring = Math.max(0.12, u * gap * 0.95), up = v.up, strum = 0.012;
     const hit = (notes, dur, vel, gain, dir) => { const arr = dir < 0 ? [...notes].reverse() : notes; arr.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur, vel, gain * (v.g ?? 1)))); };
-    if (tok === 'D') { this.releaseAll(t); if (v.bass != null && k % 4 === 0) this.held.push(this.note(v.bass, t, ring, 0.9, 0.5)); hit(up, ring, 0.8, 1, 1); }
+    if (tok === 'D') { this.releaseAll(t); if (v.bass != null && k % 4 === 0) this.held.push(this.note(v.bass, t, ring, 0.9, v.bg ?? 0.5)); hit(up, ring, 0.8, 1, 1); }
     else if (tok === 'd') { this.releaseAll(t); hit(up.slice(-3), ring, 0.6, 1, 1); }
     else if (tok === 'U') { hit(up.slice(-3), Math.min(ring, u * 1.8), 0.55, 0.9, -1); }
-    else if (tok === 'B') { this.releaseAll(t); if (v.bass != null) this.held.push(this.note(v.bass, t, ring * 2, 0.9, 0.55)); }
-    else if (/[1-5]/.test(tok)) { const n = +tok; const m = n === 1 ? (v.bass ?? up[0]) : up[(n - 2) % up.length]; this.held.push(this.note(m, t, u * 4, 0.7, n === 1 ? 0.6 : 1)); }
+    else if (tok === 'B') { this.releaseAll(t); if (v.bass != null) this.held.push(this.note(v.bass, t, ring * 2, 0.9, v.bg ?? 0.55)); }
+    else if (/[1-5]/.test(tok)) { const n = +tok; const m = n === 1 ? (v.bass ?? up[0]) : up[(n - 2) % up.length]; this.held.push(this.note(m, t, u * 4, 0.7, n === 1 ? v.bg ?? 0.6 : 1)); }
   }
   // chord/texture samples play one voice (the chord root); single-note samples play every chord tone
   vc(chord) {
+    if (this.cfg.sound === STRINGS) { const [b, ...up] = this.desk = voices(chord, this.desk); return { up, bass: this.cfg.bass ? b : null, bg: 0.8 }; } // string players, not a guitar shape; everyone moves as little as possible
     const v = voicing(chord, this.cfg.bass), sn = this.cfg.sound?.startsWith('u:') ? bank.sounds.find(x => 'u:' + x.id === this.cfg.sound) : null;
     if (sn?.mode === 'root') return { up: [v.up[0]], bass: null };
     // a guitar shape was chosen for this chord: exactly its strings; the lowest one is the bass when it is the bass note of the chord
@@ -74,14 +76,21 @@ export class Comp {
     if (this.cfg.jazz && chord.iv.length > 3) v.up = chord.iv.map(x => x % 12).filter(x => x && !(x === 7 && chord.iv.length > 4)).map(x => 54 + ((chord.root + x - 54) % 12 + 12) % 12).sort((a, b) => a - b);
     return v;
   }
+  // the next chord; held strings that are in it too are not bowed again
+  swap(ch, t, dur = null) {
+    if (dur !== null || this.cfg.sound !== STRINGS) { this.releaseAll(t); return this.hold(ch, t, dur); }
+    const old = this.held, v = this.vc(ch.chord), used = new Set(), take = (m, vel, gain) => { const h = old.find(x => x.m === m && !used.has(x)); if (h) { used.add(h); return h; } return this.note(m, t, null, vel, gain); };
+    this.held = [...(v.bass != null ? [take(v.bass, 0.9, v.bg)] : []), ...v.up.map(m => take(m, 0.8, 1))]; for (const h of old) if (!used.has(h)) h.stop(t);
+  }
   hold(ch, t, dur = null) {
     const v = this.vc(ch.chord), strum = this.cfg.style === 'pad' ? 0.014 : 0.008;
-    if (v.bass != null) this.held.push(this.note(v.bass, t, dur, 0.9, 0.5));
+    if (v.bass != null) this.held.push(this.note(v.bass, t, dur, 0.9, v.bg ?? 0.5));
     v.up.forEach((m, i) => this.held.push(this.note(m, t + i * strum, dur === null ? null : Math.max(0.05, dur - i * strum), 0.8, v.g ?? 1)));
   }
   releaseAll(t, fast = false) { for (const h of this.held) h.stop(t, fast); this.held = []; }
   // one note: starts at `when`; dur=null → held until handle.stop(t)
   note(m, when, dur, vel, gain = 1) {
+    if (this.cfg.sound === STRINGS) { const h = stringNote(this.ac, this.out, m, when, dur, 0.42 * vel * gain); if (h) return h; } // until they are loaded the synth strings play
     if (this.cfg.sound?.startsWith('u:')) { const h = bank.note(this.ac, this.out, this.cfg.sound.slice(2), m, when, dur, vel, gain); if (h) return h; }
     const ac = this.ac, def = SOUNDS[this.cfg.sound] || SOUNDS.strings, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = def.q;
     const [a, b] = def.cut; f.frequency.value = Math.min(9000, a * Math.pow(b / a, 0.35) * (1 + hz(m) / 2500)); g.gain.value = 0; g.connect(f).connect(this.out);

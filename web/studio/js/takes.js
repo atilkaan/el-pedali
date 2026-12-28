@@ -23,7 +23,7 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   async function list() {
     try { items = (await shelf.all()).sort((a, b) => b[0] - a[0]); } catch { items = []; }
     $('recN').textContent = items.length ? `${items.length} video · ${mb(items.reduce((n, [, v]) => n + v.blob.size, 0))}` : '';
-    $('recList').innerHTML = items.map(([k, v]) => `<div class="rcrow"><button data-k="${k}"><span class="rcpic">${v.thumb ? `<img src="${v.thumb}" alt="">` : ''}<i>▶</i></span><span><b>${esc(v.title || 'Video')}</b><small>${day(k)} · ${mmss(v.sec)} · ${mb(v.blob.size)}</small></span></button></div>`).join('') || '<p class="small">Çektiğin videolar burada saklanır.</p>';
+    $('recList').innerHTML = items.map(([k, v]) => `<div class="rcrow"><button data-k="${k}"><span class="rcpic">${v.thumb ? `<img src="${esc(v.thumb)}" alt="">` : ''}<i>▶</i></span><span><b>${esc(v.title || 'Video')}</b><small>${day(k)} · ${mmss(v.sec)} · ${mb(v.blob.size)}</small></span></button></div>`).join('') || '<p class="small">Çektiğin videolar burada saklanır.</p>';
   }
   // a finished video. All sound stays off while it is watched or shared
   function one(k, v, fresh) {

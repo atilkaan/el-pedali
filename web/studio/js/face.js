@@ -1,15 +1,12 @@
 // Mouth tracking (MediaPipe Face Landmarker): how open the mouth is and how round or spread the lips are, 0..1 each. Loaded only when a pedal is played with the mouth.
 import { vowel } from './pedals.js';
-const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0', MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 export const FACE_SOURCES = { 'M.open': 'Ağız · açma', 'M.wide': 'Ağız · dudak (o ↔ i)' };
 const OUT = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], IN = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
 
 async function loadFace() {
-  const local = new URL('../vendor/mediapipe/', import.meta.url).href; let mp, base, model;
-  try { const r = await fetch(local + 'face_landmarker.task', { method: 'HEAD' }).catch(() => null); if (r && !r.ok) throw 0; /* no answer = offline: the cached copy is used */ mp = await import(local + 'vision_bundle.mjs'); base = local + 'wasm'; model = local + 'face_landmarker.task'; }
-  catch { mp = await import(`${CDN}/vision_bundle.mjs`); base = `${CDN}/wasm`; model = MODEL; }
-  const { FaceLandmarker, FilesetResolver } = mp, fs = await FilesetResolver.forVisionTasks(base);
-  const o = delegate => ({ baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numFaces: 1 });
+  const base = new URL('../vendor/mediapipe/', import.meta.url).href, mp = await import(base + 'vision_bundle.mjs');
+  const { FaceLandmarker, FilesetResolver } = mp, fs = await FilesetResolver.forVisionTasks(base + 'wasm');
+  const o = delegate => ({ baseOptions: { modelAssetPath: base + 'face_landmarker.task', delegate }, runningMode: 'VIDEO', numFaces: 1 });
   try { return await FaceLandmarker.createFromOptions(fs, o('GPU')); } catch { return await FaceLandmarker.createFromOptions(fs, o('CPU')); }
 }
 

@@ -45,7 +45,7 @@ export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   const say = t => { $('orMsg').innerHTML = t; $('orMsg').hidden = !t; };
   function next() { // error on this video: try the next known recording of the same song
     const bad = tries.shift(); if (tries.length) { load(tries[0]); return; }
-    failed = true; playing = false; paint(); say(`Bu kayıt uygulama içinde açılmıyor. <a href="https://www.youtube.com/watch?v=${bad}" target="_blank" rel="noopener">YouTube'da aç</a> ya da başka bir link yapıştır.`);
+    failed = true; playing = false; paint(); say(`Bu kayıt uygulama içinde açılmıyor. <a href="https://www.youtube.com/watch?v=${encodeURIComponent(bad)}" target="_blank" rel="noopener">YouTube'da aç</a> ya da başka bir link yapıştır.`);
   }
   function load(id) { if (wantPlay) player.loadVideoById(id); else player.cueVideoById(id); }
   // ---------- own file ----------

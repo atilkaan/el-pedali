@@ -1,6 +1,7 @@
 // Solo mode: chord-aware expressive synth you play by sliding a hand (or finger / mouse) along a strip.
 import { bank } from './bank.js';
 import { impulse } from './pedals.js';
+import { STRINGS, stringNote } from './yayli.js';
 import { tone, warm, bass, TONE_NAMES } from './tones.js';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -212,7 +213,8 @@ export class Arpeggiator {
     if (snd?.startsWith('u:')) { // a sound of the user's own bank: struck short, whatever it does as a pad
       f.type = 'lowpass'; f.frequency.value = Math.min(18000, 700 * Math.pow(30, this.bright) + f0); g.gain.value = 1.5; if (bank.note(ac, g, snd.slice(2), m, when, dur, vel, 1, { att: 0.004, rel: 0.25 })) { g.connect(f).connect(this.mix); setTimeout(clean, (when - ac.currentTime + dur + 1.2) * 1000); return; }
     }
-    const d = SOUNDS[snd] || SOUNDS.pluck; f.type = 'lowpass'; f.Q.value = d.q; const [a, b] = d.cut, top = Math.min(16000, a * Math.pow(b / a, this.bright) * (1 + f0 / 1500));
+    if (snd === STRINGS && stringNote(ac, this.mix, m, when, dur, 0.9 * vel, { rel: 0.22, bright: this.bright })) return;
+    const d = SOUNDS[snd === STRINGS ? 'strings' : snd] || SOUNDS.pluck; f.type = 'lowpass'; f.Q.value = d.q; const [a, b] = d.cut, top = Math.min(16000, a * Math.pow(b / a, this.bright) * (1 + f0 / 1500));
     f.frequency.setValueAtTime(top, when); f.frequency.exponentialRampToValueAtTime(Math.max(200, top * 0.3), when + dur + d.rel);
     const att = Math.min(d.att, dur * 0.4), end = when + dur;
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.6 * vel, when + att); g.gain.setValueAtTime(0.6 * vel, end); g.gain.setTargetAtTime(0, end, d.rel / 3);

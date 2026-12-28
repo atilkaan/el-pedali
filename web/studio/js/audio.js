@@ -70,7 +70,7 @@ export class Engine {
       keep.delete(c.id);
       return s;
     });
-    keep.forEach(s => { s.in.disconnect(); s.out.disconnect(); });
+    keep.forEach(s => { clearTimeout(s.rest); s.in.disconnect(); s.out.disconnect(); });
     let prev = this.chainIn;
     for (const s of this.slots) { prev.connect(s.in); prev = s.out; }
     prev.connect(this.fxOut);
@@ -79,12 +79,14 @@ export class Engine {
   makeSlot(c) {
     const ac = this.ac, def = PEDALS[c.type], fx = def.make(ac, this);
     const inp = ac.createGain(), out = ac.createGain(), dry = ac.createGain(), wet = ac.createGain();
-    inp.connect(dry).connect(out); inp.connect(fx.i); fx.o.connect(wet).connect(out);
+    inp.connect(dry).connect(out); fx.o.connect(wet).connect(out);
     for (const [k, p] of Object.entries(def.params)) fx.set(k, c.params[k] ?? p.def);
-    return { id: c.id, type: c.type, in: inp, out, dry, wet, fx };
+    return { id: c.id, type: c.type, in: inp, out, dry, wet, fx, fed: false };
   }
   setOn(i, on) {
     const s = this.slots[i]; if (!s) return; const t = this.ac.currentTime;
+    // a pedal that is off gets no sound to work on: a reverb alone costs the device as much as five other pedals
+    clearTimeout(s.rest); if (on && !s.fed) { s.in.connect(s.fx.i); s.fed = true; } else if (!on && s.fed) s.rest = setTimeout(() => { s.in.disconnect(s.fx.i); s.fed = false; }, 300);
     s.wet.gain.setTargetAtTime(on ? 1 : 0, t, 0.01); s.dry.gain.setTargetAtTime(on ? 0 : 1, t, 0.01);
   }
   setParam(i, k, v) { this.slots[i]?.fx.set(k, v); }
