@@ -140,7 +140,7 @@
     </div>
 
     <div class="tab" id="t-solo">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav five" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button><button data-go="dokun">🎻 Dokunuş</button></div>
       <div id="loopBox">
         <div class="seg two" id="loopSrc" role="group" aria-label="Akorlar nereden gelsin"><button data-f="song">🎵 Şarkının akorları</button><button data-f="own">✏️ Kendi dizim</button></div>
         <div id="loopSaved" role="group" aria-label="Kayıtlı dizilerim"></div>
@@ -213,7 +213,7 @@
     </div>
 
     <div class="tab" id="t-pad">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad" class="sel">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav five" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad" class="sel">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button><button data-go="dokun">🎻 Dokunuş</button></div>
       <div class="padgrid" id="padGrid"></div>
       <h3 id="padSel">Pad 1</h3>
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
@@ -231,7 +231,7 @@
     </div>
 
     <div class="tab" id="t-looper">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper" class="sel">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav five" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper" class="sel">🔁 Looper</button><button data-go="drums">🥁 Davul</button><button data-go="dokun">🎻 Dokunuş</button></div>
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
@@ -294,7 +294,7 @@
       </div>
     </div>
     <div class="tab" id="t-drums">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums" class="sel">🥁 Davul</button></div>
+      <div class="subnav five" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums" class="sel">🥁 Davul</button><button data-go="dokun">🎻 Dokunuş</button></div>
       <div class="row">
         <button class="big2 go" id="drPlay">▶ Davul</button>
         <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
@@ -308,6 +308,31 @@
       <label>Davul sesi <input type="range" id="drVol" min="0" max="1.2" step="0.01"></label>
     </div>
 
+    <div class="tab" id="t-dokun">
+      <div class="subnav five" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button><button data-go="dokun" class="sel">🎻 Dokunuş</button></div>
+      <div id="dkHome"><div id="dkPlay">
+        <div class="dkbar"><button class="mute" id="dkMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="dkStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="xbtn" id="dkX" aria-label="Tam ekrandan çık">✕</button></div>
+        <div class="dkseg" id="dkSrc" role="group" aria-label="Notayı ne seçsin"></div>
+        <div class="dkpadw"><canvas id="dkPad" role="img" aria-label="Dokunma yüzeyi: parmağını kaydırarak sesi yönet"></canvas><button id="dkWake" class="go">▶ Sesi aç</button></div>
+        <div id="dkChipsW"><div id="dkChips" role="group" aria-label="Akorlar"></div><button id="dkSong" class="go">▶ Şarkıyı başlat</button></div>
+        <div id="dkKeys" role="group" aria-label="Klavye"></div>
+        <div class="dkctl"><button id="dkBankA" class="dkbank"></button><button id="dkBankB" class="dkbank"></button><button id="dkHold" aria-pressed="false">Tut</button><span class="dkoct"><button id="dkOctD" aria-label="Bir oktav aşağı">−</button><b id="dkOct"></b><button id="dkOctU" aria-label="Bir oktav yukarı">+</button></span><button id="dkBig" class="dkye">⛶ TAM EKRAN ÇAL</button></div>
+      </div></div>
+      <p class="small" id="dkHint"></p>
+      <label id="dkScaleL" hidden>Gam <select id="dkSet"></select></label>
+      <div id="dkMaps"><p class="small">İki düzen hazır durur: <b>A</b> ve <b>B</b>. Aşağıdan seçtiğin, turuncu olan bankaya yüklenir.</p><div id="dkLays"></div><div id="dkNeed"></div></div>
+      <div id="dkSndW"><div id="dkSnd"></div><details class="chp"><summary>⚙ Bütün keman ayarları</summary><div id="dkSnd2"></div></details></div>
+      <div id="dkMouthW"><label class="check"><input type="checkbox" id="dkMouth"> <span>👄 Ağzımı açınca yaylılar <b>şarkının akorunu</b> çalsın</span></label>
+        <div class="dkmouth"><i id="dkMouthB"></i><span id="dkMouthS" role="status"></span></div>
+        <label>Ne kadar açınca başlasın <input type="range" id="dkThr" min="0.03" max="0.6" step="0.01"></label>
+        <p class="small">İki elin gitardayken yaylıları ağzın yönetir: aralayınca girer, açtıkça büyür, kapatınca susar. Şarkı çalarken sahne ekranında da çalışır.</p></div>
+      <div id="dkMidiW"><button id="dkMidi" class="big2">🎹 MIDI klavyeyi bağla</button><p class="small" id="dkMidiS" role="status"></p>
+        <label>Klavyede <select id="dkPoly"><option value="mono">Tek ses, bağlı çalış</option><option value="poly">Dört sese kadar</option></select></label>
+        <label class="check"><input type="checkbox" id="dkAuto"> <span>Parmağım yüzeyde değilken sesi <b>tuşa vuruşum</b> büyütsün</span></label>
+        <label class="check"><input type="checkbox" id="dkSend"> <span>MIDI olarak da gönder (SWAM ya da başka bir çalgı için)</span></label>
+        <div id="dkSwam" hidden><div class="grid2"><label>Nereye <select id="dkOut"></select></label><label>SWAM tuş oktavı <select id="dkSwamO"></select></label></div><label class="check"><input type="checkbox" id="dkOwn"> Uygulamanın kemanı sussun, yalnız o çalsın</label></div></div>
+      <details class="chp" id="dkZones"><summary>Dört bölge <small id="dkZoneS"></small></summary><div id="dkZone"></div></details>
+    </div>
     <div class="tab" id="t-tuner">
       <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">✋ Eller</button><button data-go="tuner" class="sel">🎵 Akort</button><button data-go="io">🔌 Ses · MIDI</button></div>
       <div class="tuner">
@@ -433,6 +458,7 @@
     <div id="krFix" hidden><p>Şimdi: <b id="krFixT"></b></p><button data-h="rest">Buradan sonrası kaysın</button><button data-h="all">Bütün şarkı kaysın</button><button data-h="undo">↶ Geri al</button><button data-h="ok" aria-label="Tamam, kapat">✓</button></div>
     <div id="krCtl"><button id="krSPlay" class="go">▶ Çal</button><button id="krCatB">👆 Sözü yakala</button><button id="krShT" aria-label="Söz zamanı ayarını aç / kapat">⏱ Zaman</button><div id="krSk"><span id="krSNow">0:00</span><input type="range" id="krSSeek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="krSDur">0:00</span></div><div id="krShift" role="group" aria-label="Sözlerin zaman ayarı, saniye"><p><span>◀ sözler erken gelsin</span><span>geç gelsin ▶</span></p><button data-s="-10" aria-label="Sözleri 1 saniye erken getir">−1</button><button data-s="-5" aria-label="Sözleri 0,5 saniye erken getir">−0,5</button><button data-s="-1" aria-label="Sözleri 0,1 saniye erken getir">−0,1</button><button id="krShV" aria-label="Zaman ayarını sıfırla">0,0 sn</button><button data-s="1" aria-label="Sözleri 0,1 saniye geç getir">+0,1</button><button data-s="5" aria-label="Sözleri 0,5 saniye geç getir">+0,5</button><button data-s="10" aria-label="Sözleri 1 saniye geç getir">+1</button></div><label id="krVox2L">Vokal <input type="range" id="krVox2" min="0" max="100" aria-label="Kayıttaki vokalin sesi"></label></div></div>
 </div>
+<div id="dkStage" hidden></div>
 <div id="liveStage" hidden>
   <div class="stbar" id="stBar">
     <div class="sttitle"><div class="stt"><b id="stTitle"></b><button id="slBtn" class="add" aria-controls="stSolo">🎼 Solo ekle</button></div><small id="stMeta"></small></div>

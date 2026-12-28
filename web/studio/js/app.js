@@ -9,6 +9,7 @@ import { Recorder, SHAPES } from './recorder.js';
 import { Dust } from './dust.js';
 import { initTakes } from './takes.js';
 import { initPerform } from './perform.js';
+import { initTouch } from './dokunus.js';
 import { initHowto } from './howto.js';
 import { initGestures } from './gestures.js';
 import { VERSION } from './version.js';
@@ -16,7 +17,7 @@ import { initArrange } from './arrange.js';
 
 const $ = id => document.getElementById(id);
 // Always run the newest version: refresh every app file past the browser's HTTP cache, drop old service workers/caches, reload.
-const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/sheetweb.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/dust.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/takes.js', 'js/solo.js', 'js/songpage.js', 'js/stagesolo.js', 'js/tab.js', 'js/tabedit.js', 'js/jazz.js', 'js/triads.js', 'js/arp.js', 'js/tones.js', 'js/solos.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js'];
+const FILES = ['index.html', 'style.css', 'sw.js', 'js/app.js', 'js/audio.js', 'js/chart.js', 'js/sheetweb.js', 'js/chordscan.js', 'js/autofill.js', 'js/chorddiag.js', 'js/comp.js', 'js/drums.js', 'js/dust.js', 'js/face.js', 'js/gestures.js', 'js/hand.js', 'js/howto.js', 'js/midi.js', 'js/original.js', 'js/karaoke.js', 'js/midifile.js', 'js/lyrics.js', 'js/karaokes.js', 'js/mdscan.js', 'js/arrange.js', 'js/songfiles.js', 'js/setlists.js', 'js/originals.js', 'js/bank.js', 'js/pads.js', 'js/pedals.js', 'js/perform.js', 'js/recorder.js', 'js/takes.js', 'js/solo.js', 'js/songpage.js', 'js/stagesolo.js', 'js/tab.js', 'js/tabedit.js', 'js/jazz.js', 'js/triads.js', 'js/arp.js', 'js/tones.js', 'js/solos.js', 'js/store.js', 'js/tuner.js', 'js/version.js', 'js/worklets.js', 'js/touch.js', 'js/dokunus.js', 'js/keman.js', 'js/keman-dsp.js', 'js/keman-tablo.js', 'ses/keman-pizz.mp3'];
 async function hardRefresh() {
   try { await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); } catch {}
   try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
@@ -62,7 +63,7 @@ hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; h
 const mouth = new Mouth(), SOURCES = { ...HAND_SOURCES, ...FACE_SOURCES }, isMouth = k => k[0] === 'M', valOf = k => isMouth(k) ? mouth.val[k] : hands.val[k];
 const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
-let perf = null, arr = null;
+let perf = null, arr = null, touch = null;
 
 // ---------- toast ----------
 let toastT;
@@ -70,7 +71,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // ---------- tabs ----------
 // 4 main tabs; each one opens the screen last used in its group (S.sub)
-const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands' };
+const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', dokun: 'solo', tuner: 'hands', io: 'hands' };
 S.sub = S.sub && typeof S.sub === 'object' ? S.sub : {};
 function showTab(t) {
   if (!$('t-' + t)) t = 'pedals'; const m = MAIN[t] || t; S.tab = t; S.sub[m] = t; document.body.dataset.tab = t; save();
@@ -146,7 +147,8 @@ $('chain').addEventListener('input', e => {
   save();
 });
 function chainChanged() { eng.build(S.chain); applyOn(); renderChain(); save(); }
-function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); renderBoard(); renderGauges(); }
+const touched = new Set(); // pedals a finger on the touch surface keeps open for the moment
+function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, (c.on || touched.has(c.type)) && !S.bypass)); renderBoard(); renderGauges(); }
 $('btnBypass').onclick = () => { S.bypass = !S.bypass; applyOn(); save(); };
 
 function renderBoard() { $('btnBypass').textContent = S.bypass ? '✕ Efektler kapalı' : '✓ Efektler açık'; $('btnBypass').classList.toggle('warn', S.bypass); $('btnBypass').classList.toggle('on', !S.bypass);
@@ -244,7 +246,7 @@ function renderLayers(ls) {
 $('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
 $('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
 $('btnStop').onclick = () => { if (perf) perf.panic(); else toast('Henüz bir şey çalmıyor'); };
-$('btnMute').onclick = $('stMute').onclick = () => { eng.setMute(!eng.muted); for (const k of ['btnMute', 'stMute']) $(k).setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = eng.muted ? 'SESSİZ' : 'MUTE'; }; // one switch, also on the stage
+$('btnMute').onclick = $('stMute').onclick = $('dkMute').onclick = () => { eng.setMute(!eng.muted); for (const k of ['btnMute', 'stMute', 'dkMute']) $(k).setAttribute('aria-pressed', eng.muted); $('btnMute').textContent = $('dkMute').textContent = eng.muted ? 'SESSİZ' : 'MUTE'; }; // one switch, also on the stage
 $('lpClear').onclick = () => eng.loop('clear');
 $('loopVol').value = S.loopVol; $('loopVol').oninput = e => { S.loopVol = +e.target.value; if (eng.loopGain) eng.loopGain.gain.value = S.loopVol; save(); };
 eng.onLoop = st => {
@@ -273,6 +275,17 @@ $('drPlay').onclick = () => {
 };
 
 perf = initPerform({ S, save, eng, hands, toast, $, esc });
+{ // the touch surface moves the pedals through this
+  const at = t => S.chain.findIndex(c => c.type === t), last = {};
+  const fx = {
+    at,
+    move(t, k, v) { const i = at(t), p = PEDALS[t]?.params[k]; if (i < 0 || !p || p.opts) return; const key = S.chain[i].id + k; if (last[key] === v) return; last[key] = v; const x = scale(p, v); eng.setParam(i, k, x); const card = $('chain').children[i], inp = card?.querySelector(`input[data-k="${k}"]`), out = card?.querySelector(`[data-out="${k}"]`); if (inp) inp.value = v; if (out) out.textContent = fmt(p, x); },
+    hold(t, on) { on ? touched.add(t) : touched.delete(t); const i = at(t); if (i >= 0) eng.setOn(i, (on || S.chain[i].on) && !S.bypass); }, // the switch on the screen stays as it is
+    open(t) { const i = at(t); if (i >= 0 && !S.chain[i].on) { S.chain[i].on = true; applyOn(); renderChain(); save(); } },
+    add(t) { const first = ['wah', 'whammy', 'filter', 'talk'].includes(t), echo = S.chain.findIndex(c => c.type === (t === 'delay' ? 'reverb' : 'delay') || c.type === 'reverb'); S.chain.splice(first ? 0 : echo < 0 ? S.chain.length : echo, 0, pedal(t, !first)); chainChanged(); },
+  };
+  touch = initTouch({ S, save, eng, $, esc, toast, midi, mouth, fx, cam: { on: () => camOn, open: () => $('btnCam').click() }, page: () => perf.songPage, arp: () => perf.arpUi });
+}
 initHowto({ $ });
 
 // ---------- tuner ----------
@@ -475,7 +488,7 @@ const takes = initTakes({ S, save, $, esc, toast, rec, eng, hold, ready: () => r
 
 // ---------- main loop ----------
 let mouthOn = false, handMs = 0, mouthMs = 0, turn = 0;
-const needMouth = () => S.chain.some(c => c.on && !S.bypass && isMouth(c.expr.src)) || (!!midi.out && S.midi.map.some(m => isMouth(m.src)));
+const needMouth = () => !!touch?.wants || S.chain.some(c => c.on && !S.bypass && isMouth(c.expr.src)) || (!!midi.out && S.midi.map.some(m => isMouth(m.src)));
 let lastT = -1, fpsT = performance.now(), frames = 0, latT = 0, idleT = 0;
 function loop(now) {
   if (held) { requestAnimationFrame(loop); return; } // nothing to track or draw behind a finished video
@@ -497,6 +510,7 @@ function loop(now) {
   S.chain.forEach((c, i) => {
     if (c.expr.src === 'none') return; const def = PEDALS[c.type], card = $('chain').children[i];
     const move = (id, k, v) => {
+      if (touch?.drives(c.type, k)) { delete live[id]; return false; } // a finger on the touch surface goes first
       if (live[id] !== undefined && Math.abs(live[id] - v) < 0.001) return false; live[id] = v;
       const p = def.params[k]; if (!p || p.opts) return false; const val = scale(p, v); eng.setParam(i, k, val);
       const inp = card?.querySelector(`input[data-k="${k}"]`); if (inp) inp.value = v; const out = card?.querySelector(`[data-out="${k}"]`); if (out) out.textContent = fmt(p, val); return true;
@@ -507,7 +521,7 @@ function loop(now) {
   });
   if (midi.out) for (const m of S.midi.map) { const v = valOf(m.src); if (v != null) midi.cc(S.midi.ch, m.cc, v * 127); }
   if (S.tab === 'hands') for (const h of ['L', 'R']) for (const k of Object.keys(KINDS)) { const el = $(`lv-${h}-${k}`); if (el) el.style.width = ((hands.seen[h] ? hands.val[`${h}.${k}`] : 0) || 0) * 100 + '%'; }
-  perf?.frame(now);
+  perf?.frame(now); touch?.frame(now);
   tunerTick(now);
   if (rec.on) { rec.frame(now, video, mirrored(), drawRecOverlay); takes.tick(); }
   if (now - latT > 2000) { latT = now; showLat(); }
@@ -515,4 +529,6 @@ function loop(now) {
 }
 
 navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-window.__dbg = { dust, eng, hands, S, get perf() { return perf; } };
+// the violin is loaded only when its screen is woken: fetch its files early, so that it also plays on a stage without internet
+if (navigator.serviceWorker?.controller) setTimeout(() => ['js/keman.js', 'js/keman-dsp.js', 'js/keman-tablo.js', 'ses/keman-pizz.mp3'].forEach(f => fetch(f).catch(() => {})), 4000);
+window.__dbg = { get touch() { return touch; }, midi, mouth, dust, eng, hands, S, get perf() { return perf; } };

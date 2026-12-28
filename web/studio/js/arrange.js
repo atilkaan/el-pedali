@@ -12,6 +12,8 @@ const TABS = {
   pad: { p: [['grid', '#padGrid'], ['set', '#padSel']], g: [['grid', "Pad'ler", ['grid']], ['set', 'Seçili pad', ['set']]] },
   looper: { p: [['state', '.loopview'], ['btns', '#lpStep'], ['layers', '#lpLayers']], g: [['loop', 'Döngü', ['state', 'btns']], ['layers', 'Katmanlar ve ses', ['layers']]] },
   drums: { p: [['play', '#drPlay'], ['pat', '#patterns'], ['bpm', '#bpm'], ['vol', '#drVol']], g: [['beat', 'Ritim', ['play', 'pat']], ['tempo', 'Tempo ve ses', ['bpm', 'vol']]] },
+  dokun: { p: [['play', '#dkHome'], ['map', '#dkMaps'], ['snd', '#dkSndW'], ['mouth', '#dkMouthW'], ['midi', '#dkMidiW'], ['zone', '#dkZones']],
+    g: [['play', 'Dokunma yüzeyi', ['play']], ['midi', '🎹 MIDI klavye', ['midi']], ['mouth', '👄 Ağzınla çal', ['mouth']], ['map', 'Parmağın neyi oynatsın', ['map']], ['snd', 'Keman sesi', ['snd']], ['zone', 'İnce ayar', ['zone']]] },
   tuner: { p: [['tuner', '.tuner'], ['str', '#strings']], g: [['tuner', 'Akort göstergesi', ['tuner']], ['str', 'Teller', ['str']]] },
   hands: { p: [['hand', '#gHand'], ['map', '[data-gc=all]'], ['cal', '#btnCal'], ['live', '#live']], g: [['hand', 'El seçimi', ['hand']], ['map', 'Hareket listesi', ['map']], ['cal', 'Kalibrasyon', ['cal']], ['live', 'Canlı el bilgisi', ['live']]] },
   io: { p: [['audio', '#srcSel'], ['midi', '#midiBox'], ['bank', '#bkBox']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['adv', 'Gelişmiş', ['midi', 'bank']]] },
