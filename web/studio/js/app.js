@@ -394,6 +394,7 @@ eng.wake = () => sound ??= (async () => {
 })().catch(e => { sound = null; throw e; });
 const PLAYS = '#chPlay,#stPlay,#slPlay,#sdPlay,#drPlay,#lpStep,#lpPlay,#soChords button,#soArpB,#stArpP,#chStrip button,#cdSvg,#tcSvg,#tcPrev,#tcNext,#cdPrev,#cdNext,#liveStage .gl b,.pad,.bkRef,.bkTest'; let waiting = false;
 document.addEventListener('click', e => {
+  if (soundOn && !held && eng.ac.state !== 'running') eng.ac.resume().catch(() => {}); // a tablet that was locked or took a call can leave the sound asleep
   const b = !soundOn && e.target.closest?.(PLAYS); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); if (waiting) return; waiting = true;
   eng.wake().then(() => { waiting = false; b.isConnected && b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, () => { waiting = false; toast('Ses açılamadı'); });
 }, true);

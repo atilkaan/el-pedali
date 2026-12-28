@@ -213,7 +213,7 @@ export class Arpeggiator {
     if (snd?.startsWith('u:')) { // a sound of the user's own bank: struck short, whatever it does as a pad
       f.type = 'lowpass'; f.frequency.value = Math.min(18000, 700 * Math.pow(30, this.bright) + f0); g.gain.value = 1.5; if (bank.note(ac, g, snd.slice(2), m, when, dur, vel, 1, { att: 0.004, rel: 0.25 })) { g.connect(f).connect(this.mix); setTimeout(clean, (when - ac.currentTime + dur + 1.2) * 1000); return; }
     }
-    if (snd === STRINGS && stringNote(ac, this.mix, m, when, dur, 0.9 * vel, { rel: 0.22, bright: this.bright })) return;
+    if (snd === STRINGS && stringNote(ac, this.mix, m, when, dur, 1.15 * vel, { rel: 0.22, bright: this.bright, quick: true })) return;
     const d = SOUNDS[snd === STRINGS ? 'strings' : snd] || SOUNDS.pluck; f.type = 'lowpass'; f.Q.value = d.q; const [a, b] = d.cut, top = Math.min(16000, a * Math.pow(b / a, this.bright) * (1 + f0 / 1500));
     f.frequency.setValueAtTime(top, when); f.frequency.exponentialRampToValueAtTime(Math.max(200, top * 0.3), when + dur + d.rel);
     const att = Math.min(d.att, dur * 0.4), end = when + dur;

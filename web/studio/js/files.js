@@ -1,7 +1,7 @@
 // Written by tools/kontrol.mjs: the files of this version and their fingerprints
 self.FILES = {
- "index.html": "b1d88c75518cacf0",
- "style.css": "d87da423ed6d2cca",
+ "index.html": "4206d2d57b9997d9",
+ "style.css": "35c7837367b7826d",
  "manifest.json": "8541eb5a242018ed",
  "icon-192.png": "876d3f6b39a7afe0",
  "icon-512.png": "b9c4fb16f9beb488",
@@ -14,8 +14,8 @@ self.FILES = {
  "img/hand-10000.jpg": "be5df66e84287cdc",
  "img/hand-11111.jpg": "7eff5534c20045f5",
  "img/hand-pinch.jpg": "67278a6fd00a8f81",
- "js/app.js": "fb0ddddc6d83f3d9",
- "js/arp.js": "231e2d78219e1c38",
+ "js/app.js": "59616d73e551ecce",
+ "js/arp.js": "5d49fcf822e8a708",
  "js/arrange.js": "10f809e2f96e7ee6",
  "js/audio.js": "d07a94b1b4fcf698",
  "js/autofill.js": "591a49befa780a4b",
@@ -41,12 +41,12 @@ self.FILES = {
  "js/originals.js": "e109a7911915ee47",
  "js/pads.js": "62eb693c825ec64d",
  "js/pedals.js": "a71f1a410ddd9b8a",
- "js/perform.js": "ec2e863ee6f7aac4",
+ "js/perform.js": "01f20f56b5a26f75",
  "js/processors.js": "21fde577585a836b",
  "js/recorder.js": "bf28925fb63f2cb7",
  "js/setlists.js": "69e7b9a3c1ae1197",
  "js/sheetweb.js": "f00eb2bd83cf43b8",
- "js/solo.js": "cb5a497cae64b3e8",
+ "js/solo.js": "6273577a06ce61cc",
  "js/solos.js": "42e361caa5e58c41",
  "js/songfiles.js": "ea2692ef8f3ff8b4",
  "js/songpage.js": "04423c3b08028af5",
@@ -58,7 +58,7 @@ self.FILES = {
  "js/tones.js": "824549ad5952afe0",
  "js/triads.js": "16b7c7c93cf73861",
  "js/tuner.js": "5cc21656554869e5",
- "js/version.js": "3d894e8231a92365",
+ "js/version.js": "b9b757b6e3fa5411",
  "js/worklets.js": "a484b2d008261bc0",
- "js/yayli.js": "3460f5fbb9912624"
+ "js/yayli.js": "da14f47032419be6"
 };

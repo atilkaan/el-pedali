@@ -65,7 +65,7 @@ export function initPerform(ctx) {
   $('padClear').onclick = async () => { const p = S.pads[selPad]; pads?.stopPad(selPad); if (p.fileId) await delFile(p.fileId); p.fileId = ''; p.name = ''; save(); renderPads(); };
 
   // ================= SOLO =================
-  let songPage = null; const arpUi = initArp({ S, save, eng, $, esc, toast, api: { page: () => songPage, changed: () => { rebuildNotes(); renderChords(); }, tap: (i, c) => tapCard(i, c), riser: until => arp?.riser(until), hand: () => { const h = ['L', 'R'].filter(l => hands.seen[l]).map(l => hands.raw[l + '.y'] ?? 0); return h.length ? Math.max(...h) : null; } } });
+  let songPage = null; const arpUi = initArp({ S, save, eng, $, esc, toast, api: { page: () => songPage, changed: () => { rebuildNotes(); renderChords(); }, tap: (i, c) => tapCard(i, c), riser: until => arp?.riser(until), handOn: () => arpHand.on, hand: () => { const h = ['L', 'R'].filter(l => hands.seen[l]).map(l => hands.raw[l + '.y'] ?? 0); return h.length ? Math.max(...h) : null; } } });
   let lastDiag = '', prog = [], notes = [], accs = [], up = false, nowN = null, strip = { on: false, x: 0.5, y: 0.6 }, keyIdx = null, gateOn = false, thumbT = false, soloX = 0.5, wasActive = false, lastInfo = '';
   // the Şarkı tab always plays the song's own chords; the Solo screen those of the song or the user's loop (js/arp.js)
   const songSet = () => S.tab === 'chart' && S.solo.from === 'own' && S.solo.song || S.solo;

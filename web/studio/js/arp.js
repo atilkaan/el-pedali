@@ -29,6 +29,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   o.loop = clean(o.loop); if (!o.loop.length) o.loop = clean(split(o.prog).map(b => ({ b }))); if (!o.loop.length) o.loop = ['Am', 'F', 'C', 'G'].map(b => ({ b }));
   if (!LOOKS[o.look]) o.look = ''; if (o.from !== 'own') o.from = 'song'; if (!(o.bars > 0)) o.bars = 2;
   { const c = cleanArps(o); for (const [k, r] of Object.entries(RANGE)) o[k] = c[k] ?? r[2]; o.arpSteps = c.arpSteps || STEPS; o.arpOwn = !!o.arpOwn; if (![1, 2, 4].includes(o.riseBars)) o.riseBars = 2; if (!['', 'b', 'f', 'bf'].includes(o.arpCtl)) o.arpCtl = ''; }
+  o.arp = false; // sound never starts by itself with the page: left on, the button said "Arpeji durdur" over silence and the first tap only switched it off
   o.loops = (Array.isArray(o.loops) ? o.loops : []).filter(p => p?.name && clean(p.loop).length);
   let was = false, stash = [], bad = 0, open = false, loopOn = false, homes = [], drawn = '';
 
@@ -128,13 +129,13 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   }
   const running = () => was;
   function turn(v) {
-    if (onStage()) { if (o.from === 'song') { const s = api.page().song; if (s && v && !s.arps) s.arps = snap(); api.page().setArp(v); } else loopOn = v; } else { o.arp = v; save(); }
+    if (onStage()) { if (o.from === 'song') { const s = api.page().song; if (s && v && !s.arps) s.arps = snap(); api.page().setArp(v); if (v && o.arpSrc !== 'hand' && !api.page().playing) toast('🎹 Arpej hazır: ▶ Başlat’a basınca şarkıyla çalar'); } else loopOn = v; } else { o.arp = v; save(); }
     if (v && !o.auto && !o.autoSet && !(onStage() && o.from === 'song')) { o.auto = true; $('soAuto').checked = true; save(); }  // chords that never move are no backing; the box says so and can be unticked
     draw();
   }
   function frame() {
     const w = wanted(); if (w && !was) { t0 = now() + 0.06; bpm0 = 0; last = null; if (o.auto) li = 0; } if (w !== was) { was = w; if (!w) { calm(); if (queue) { const q = queue; queue = null; load(q.i); } } draw(); }
-    handFrame(); if (eng.ac) at(now()); mark(); if (open) status(); if (rise) { if (now() > rise.t1 + 0.3 || clock().k !== rise.k) calm(); else riseShow(); } if (w) stepShow(); else if (lit != null) { $('arpCells').children[lit]?.classList.remove('now'); lit = null; } if (o.arpCtl) handShow(); return w;
+    handFrame(); if (eng.ac) at(now()); mark(); status(); if (rise) { if (now() > rise.t1 + 0.3 || clock().k !== rise.k) calm(); else riseShow(); } if (w) stepShow(); else if (lit != null) { $('arpCells').children[lit]?.classList.remove('now'); lit = null; } if (o.arpCtl) handShow(); return w;
   }
 
   // ---------- the cards ----------
@@ -153,8 +154,16 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
     if (back) $('soChords').querySelector(`[data-i="${back[0]}"] .${back[1].split(' ')[0] || 'x'}`)?.focus({ preventScroll: true });
   }
   let marked = null; function mark(force) { const i = S.tab === 'solo' ? o.cur : li; if (i === marked && !force) return; marked = i; [...$('soChords').children].forEach((e, k) => e.classList.toggle('sel', k === i)); if (open && was) { const e = $('soChords').children[i], b = $('soChords'); if (e && b.scrollWidth > b.clientWidth) b.scrollTo({ left: e.offsetLeft - b.offsetLeft - 60, behavior: 'smooth' }); } }
+  // why it is on and yet nothing is heard; empty when it should sound
+  function quiet() {
+    const c = cfg(), hand = o.arpSrc === 'hand'; if (!was || !eng.ac) return '';
+    if (eng.muted) return '🔇 MUTE açık: ses çıkmaz'; if (eng.ac.state !== 'running') return 'Ses uykuda: ekrana bir kez dokun'; if (!(c.arpLevel > 0)) return 'Arpejin ses düzeyi 0: “Ses düzeyi”ni aç';
+    if (c.arpOwn && !/[12]/.test(String(c.arpSteps).slice(0, ARP_CELLS[c.arpRate] || 16))) return 'Desendeki kutuların hepsi boş: birine dokun';
+    return hand && !api.handOn() ? '✋ Notaları elin çalar: elini kameraya göster. Akorlar kendi çalsın istersen “Notalar nereden” → “Akorun sesleri”' : '';
+  }
   function status() {
-    const s = o.from === 'song', p = api.page(), t = !isOn() ? '' : o.arpSrc === 'hand' ? 'Elini gezdir' : s ? (p.playing ? 'Şarkıyla çalıyor' : '▶ Başlat’a basınca şarkıyla çalar') : queue ? 'Ölçü başında geçecek' : 'Çalıyor'; if ($('stArpS').textContent !== t) $('stArpS').textContent = t;
+    const s = o.from === 'song', p = api.page(), q = quiet(); if ($('soArpS').textContent !== q) $('soArpS').textContent = q; if (!open) return;
+    const t = !isOn() ? '' : q ? q : o.arpSrc === 'hand' ? 'Elini gezdir' : s ? (p.playing ? 'Şarkıyla çalıyor' : '▶ Başlat’a basınca şarkıyla çalar') : queue ? 'Ölçü başında geçecek' : 'Çalıyor'; if ($('stArpS').textContent !== t) $('stArpS').textContent = t;
   }
   const val = (id, v) => { if ($(id).value !== String(v)) $(id).value = v; };
   function draw() {
@@ -166,7 +175,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
     $('soArpB').textContent = o.arp ? '■ Arpeji durdur' : '▶ Arpeji çal'; $('soArpB').classList.toggle('on', o.arp);
     $('stArpP').textContent = on ? (s ? '■ Kapat' : '■ Durdur') : (matchMedia('(max-width:480px),(max-height:500px)').matches ? '▶ Çal' : s ? '▶ Şarkıyla çal' : '▶ Dizimi çal'); $('stArpP').classList.toggle('on', on); $('stArpC').checked = !!S.chart?.comp;
     controls(); chips(); $('stRise').hidden = o.arpSrc === 'hand'; $('stRiseT').hidden = !(st && was && !open && o.arpSrc !== 'hand'); riseShow();
-    const h = $('stArpT'); h.classList.toggle('on', st && on); h.setAttribute('aria-expanded', open); h.setAttribute('aria-label', open ? 'Arpej şeridini kapat' : `Arpej${st && on ? ' açık' : ''}: ayarlarını aç`); if (open) status();
+    const h = $('stArpT'); h.classList.toggle('on', st && on); h.setAttribute('aria-expanded', open); h.setAttribute('aria-label', open ? 'Arpej şeridini kapat' : `Arpej${st && on ? ' açık' : ''}: ayarlarını aç`); status();
   }
   $('soChords').addEventListener('change', e => { const i = +e.target.closest('.lc').dataset.i, v = e.target.value; if (e.target.matches('.lr')) setRoot(i, +v); else if (e.target.matches('.ln')) setLen(i, +v); else setKind(i, v); });
   $('soChords').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(+b.dataset.c); api.tap(+b.dataset.c, chords()[+b.dataset.c]); mark(true); } });
