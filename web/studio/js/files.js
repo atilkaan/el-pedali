@@ -1,7 +1,7 @@
 // Written by tools/kontrol.mjs: the files of this version and their fingerprints
 self.FILES = {
- "index.html": "4206d2d57b9997d9",
- "style.css": "35c7837367b7826d",
+ "index.html": "e1a67b4db7069a60",
+ "style.css": "4d4e96078cb18723",
  "manifest.json": "8541eb5a242018ed",
  "icon-192.png": "876d3f6b39a7afe0",
  "icon-512.png": "b9c4fb16f9beb488",
@@ -45,11 +45,11 @@ self.FILES = {
  "js/processors.js": "21fde577585a836b",
  "js/recorder.js": "bf28925fb63f2cb7",
  "js/setlists.js": "69e7b9a3c1ae1197",
- "js/sheetweb.js": "f00eb2bd83cf43b8",
+ "js/sheetweb.js": "b380be2aa203d686",
  "js/solo.js": "6273577a06ce61cc",
  "js/solos.js": "42e361caa5e58c41",
  "js/songfiles.js": "ea2692ef8f3ff8b4",
- "js/songpage.js": "04423c3b08028af5",
+ "js/songpage.js": "37ca66617f6b3176",
  "js/stagesolo.js": "58cbf95936a87038",
  "js/store.js": "58d6fcd37db21f38",
  "js/tab.js": "c646f05b4b459d2b",
@@ -58,7 +58,7 @@ self.FILES = {
  "js/tones.js": "824549ad5952afe0",
  "js/triads.js": "16b7c7c93cf73861",
  "js/tuner.js": "5cc21656554869e5",
- "js/version.js": "b9b757b6e3fa5411",
+ "js/version.js": "b4595e1df53fc953",
  "js/worklets.js": "a484b2d008261bc0",
  "js/yayli.js": "da14f47032419be6"
 };

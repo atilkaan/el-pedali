@@ -4,24 +4,32 @@ import { fold } from './setlists.js';
 
 export const AP = 'https://akorpro.com.tr', apSearchUrl = q => AP + '/arama?q=' + encodeURIComponent(q);
 
-// Direct fetch rarely works (no CORS header on the sites). r.jina.ai can return the raw HTML with CORS enabled.
-const PROXIES = [
-  { n: 'doğrudan', f: (u, signal) => fetch(u, { credentials: 'omit', signal }) },
-  { n: 'r.jina.ai', f: (u, signal) => fetch('https://r.jina.ai/' + u, { credentials: 'omit', signal, headers: { 'X-Return-Format': 'html' } }) },
-  { n: 'allorigins', f: (u, signal) => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { credentials: 'omit', signal }) },
+// The sites send no CORS header, so a page comes through a relay. The free relays often fail and then work a few seconds later (allorigins: 408, 500, 522),
+// so they run side by side, each is asked again after a failure, and the first page that holds what we came for wins.
+const RELAYS = [
+  { n: 'r.jina.ai', at: 0, max: 2, f: (u, signal) => fetch('https://r.jina.ai/' + u, { credentials: 'omit', signal, headers: { 'X-Return-Format': 'html' } }).then(body) },
+  { n: 'allorigins', at: 0, max: 5, f: (u, signal) => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { credentials: 'omit', signal }).then(body) },
+  { n: 'allorigins 2', at: 2500, max: 5, f: (u, signal) => fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(u), { credentials: 'omit', signal }).then(body).then(t => String(JSON.parse(t).contents || '')) },
 ];
-// good: does this page hold what we came for? (an error page of a relay does not)
-export async function fetchHtml(url, onTry, good = h => /<pre[\s>]/i.test(h), none = 'sayfada akor bulunamadı') {
-  let last = '';
-  for (let i = 0; i < PROXIES.length; i++) {
-    onTry?.(i, PROXIES[i].n);
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
-    try {
-      const r = await PROXIES[i].f(url, ac.signal); if (!r.ok) throw new Error(PROXIES[i].n + ' HTTP ' + r.status);
-      const h = await r.text(); if (good(h)) return h; last = PROXIES[i].n + ': ' + none;
-    } catch (e) { last = e.name === 'AbortError' ? PROXIES[i].n + ' zaman aşımı' : e.name === 'TypeError' ? PROXIES[i].n + ' ulaşılamadı' : e.message; } finally { clearTimeout(t); }
-  }
-  throw new Error(last);
+const LIMIT = 75000, TRY = 30000;
+async function body(r) { if (!r.ok) { const e = new Error('HTTP ' + r.status); e.stop = r.status === 401 || r.status === 402 || r.status === 403; throw e; } return r.text(); }
+// good: does this page hold what we came for? (an error page of a relay does not). onTry(n): the nth request starts
+export function fetchHtml(url, onTry, good = h => /<pre[\s>]/i.test(h), none = 'sayfada akor bulunamadı') {
+  return new Promise((done, fail) => {
+    const all = new AbortController(); let n = 0, left = RELAYS.length, last = '', over = false;
+    const end = (f, x) => { if (over) return; over = true; clearTimeout(limit); all.abort(); f(x); }, limit = setTimeout(() => end(fail, new Error('süre doldu')), LIMIT);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    for (const r of RELAYS) (async () => {
+      await wait(r.at);
+      for (let i = 0; i < r.max && !over; i++) {
+        const ac = new AbortController(), off = () => ac.abort(), t = setTimeout(off, TRY); all.signal.addEventListener('abort', off); onTry?.(++n);
+        try { const h = await r.f(url, ac.signal); if (good(h)) { end(done, h); return; } last = none; }
+        catch (e) { if (over) return; last = e.name === 'AbortError' ? 'zaman aşımı' : e.name === 'TypeError' || e.name === 'SyntaxError' ? 'ara servise ulaşılamadı' : 'ara servis ' + e.message; if (e.stop) break; }
+        finally { clearTimeout(t); all.signal.removeEventListener('abort', off); }
+        await wait(1200 * (i + 1));
+      }
+    })().finally(() => { if (!--left) end(fail, new Error(last)); });
+  });
 }
 
 // AkorPro makes its lines with block elements, not with line breaks

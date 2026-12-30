@@ -110,17 +110,20 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
     history.replaceState(null, '', location.pathname + location.search);
     try { const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))), t = splitTitle(d.t || ''); return addSong(t.title, t.artist, d.x, d.k, siteName(d.u || '')); } catch { toast('Yer imi verisi okunamadı'); return null; }
   }
+  // the relays are often busy: say that it still works, it can take over a minute
+  const tryText = (t, n) => n > 3 ? `${t}… Ara servis yoğun, yeniden deneniyor (${n}. deneme, en çok 75 saniye).` : t + '…';
   async function addFromUrl() {
     const url = $('chUrl').value.trim(), msg = $('chFetchMsg'); if (!/^https?:\/\//i.test(url)) { msg.textContent = 'Geçerli bir link yapıştır (https://…).'; return; }
     $('chFetch').disabled = true;
     try {
-      const html = await fetchHtml(url, (i, n) => { msg.textContent = i ? `Doğrudan çekilemedi, ${n} deneniyor…` : 'Sayfa çekiliyor…'; });
+      const html = await fetchHtml(url, n => { msg.textContent = tryText('Sayfa çekiliyor', n); });
       const x = extractSheet(html); if (!x) throw new Error('akor metni bulunamadı');
       const s = addSong(x.title, x.artist, x.text, x.key, siteName(url)); if (!s) throw new Error('akor bulunamadı');
       $('chUrl').value = ''; msg.textContent = `Eklendi: ${s.title} — ton ${s.key}`; $('chAddBox').open = false; open(s.id); toast('Şarkı eklendi: ' + s.title);
-    } catch (e) { msg.textContent = `Çekilemedi (${e.message}). Aşağıdaki “elle yapıştır” kutusunu kullanabilirsin.`; $('chBmBox').open = true; $('chManual').open = true; }
+    } catch (e) { msg.textContent = `Çekilemedi (${e.message}). Biraz sonra yeniden dene ya da sayfadaki akorlu metni kopyala, aşağıdan “Kopyaladığımı yapıştır”a bas.`; $('chManual').open = true; }
     $('chFetch').disabled = false;
   }
+  $('chPaste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (!t.trim()) { toast('Kopyalanmış metin yok'); return; } $('chText').value = t; } catch { $('chText').focus(); toast('Kutuya uzun bas, Yapıştır de'); } };
   $('chFetch').onclick = addFromUrl; $('chUrl').onkeydown = e => { if (e.key === 'Enter') addFromUrl(); };
 
   // AkorPro: the user searches, picks one song, and only that page is fetched. It becomes a song of its own; the sheets already here are not touched
@@ -129,7 +132,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
   const apSay = (t, url) => { $('apMsg').innerHTML = esc(t) + (url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">AkorPro’da aç ↗</a>` : ''); };
   const apRows = () => { $('apList').innerHTML = apHits.map((h, i) => songRow(esc, { k: fold(h.title + ' AkorPro'), title: h.title, artist: h.artist, attr: `data-ap="${i}"`, tools: `<span class="apget">${apHave(h) ? '✓ Aç' : '＋ Al'}</span>` })).join(''); };
   const apWork = on => { apBusy = on; $('apGo').disabled = on; $('apList').classList.toggle('busy', on); };
-  const apTry = t => (i, n) => apSay(i ? `${t} (${n} üzerinden)…` : t + '…');
+  const apTry = t => n => apSay(tryText(t, n));
   async function apSearch() {
     const q = $('apQ').value.trim(); if (apBusy) return; if (q.length < 2) { apSay('Şarkının adını yaz.'); return; }
     apWork(true); apHits = []; apRows();
@@ -146,7 +149,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
       const x = extractSheet(await fetchHtml(AP + h.path, apTry(`${h.title} alınıyor`))), s = x && addSong(h.title, h.artist || x.artist, x.text, x.key, 'AkorPro'); if (!s) throw new Error('akor bulunamadı');
       s.from = h.path; persist(); apWork(false); open(s.id); apDone(); toast('Şarkı eklendi: ' + s.title);
     } catch (e) { // the page can always be copied by hand: title and artist are filled in already
-      apWork(false); apSay(`Alınamadı (${e.message}). Sayfayı aç, akorlu metni kopyala, aşağıdaki kutuya yapıştır.`, AP + h.path); $('chManual').open = true; $('chTitle').value = h.title; $('chArtist').value = h.artist;
+      apWork(false); apSay(`Alınamadı (${e.message}). Yeniden dokunup dene. Olmazsa sayfayı aç, akorlu metni kopyala, aşağıdan “Kopyaladığımı yapıştır”a bas.`, AP + h.path); $('chManual').open = true; $('chTitle').value = h.title; $('chArtist').value = h.artist;
     }
   }
   function apDone() { apHits = []; apRows(); apSay(AP_HELP); $('chSearch').value = ''; listFill(); $('chAddBox').open = false; listPanel(false); $('chListBox').scrollIntoView({ block: 'nearest' }); }
@@ -504,7 +507,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('cdPrev').onclick = () => cdStep(-1); $('cdNext').onclick = () => cdStep(1);
   $('cdFollow').onclick = () => { pinSym = null; $('stChordPanel').hidden = true; pinMark(); S.chart.stFlow = true; save(); arpUi.show(false); if (soloUi.open) soloUi.hide(); else flowShow(); };
   async function stageOpen() {
-    if (!song) { toast('Önce bir şarkı seç'); return; } if (editing) $('chEdit').click();
+    if (!song) { toast('Önce bir şarkı seç'); return; } edEnd();
     stageOn = true; const w = document.querySelector('.chwrap'); stHome = document.createComment('chwrap'); w.before(stHome); $('stBody').appendChild(w);
 
     if (modeOn()) sendSolo(); stageMeta(); $('liveStage').hidden = false; renderBody(); highlight(true); soloUi.song(); stageFrame(); arpUi.stage(true); flowShow();
@@ -632,12 +635,13 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     setTimeout(() => document.addEventListener('pointerdown', function h(e) { if (pop && !pop.contains(e.target)) { closePop(); } document.removeEventListener('pointerdown', h); }), 0);
   }
   function edShow() {
-    $('chEdBar').hidden = !editing; $('chEdit').classList.toggle('on', editing);
+    $('chEdBar').hidden = !editing;
     const c = edSel && parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) edSel = null;
     $('chEdHelp').textContent = c ? `Seçili: ${shown(c.tok || c.sym)} — Backspace/Delete = sil, çift tıkla = değiştir, sürükle = taşı.` : 'Akoru sürükle = taşı · Delete/Backspace = sil · ← → = 1 sütun kaydır · çift tıkla ya da Enter = adını değiştir. Akora dokun = seç. Seçiliyken sözün üstünde başka yere dokun = taşı. Hiçbiri seçili değilken boş yere dokun = yeni akor ekle.';
   }
-  $('chEdit').title = 'Akora çift dokunarak da düzenlemeye girebilirsin';
-  $('chEdit').onclick = () => { if (!song) return; editing = !editing; edSel = null; if (editing) play(false); renderBody(); edShow(); };
+  // editing starts with a double tap on a chord and ends here
+  function edEnd() { if (!editing) return; closePop(); editing = false; edSel = null; renderBody(); edShow(); }
+  $('chEdDone').onclick = edEnd;
   $('chEdUndo').onclick = () => { if (!undoStack.length) return; const u = undoStack.pop(); song.text = u.t; if (u.o) song.own = u.o; else delete song.own; if (u.all) for (const k of ['sub', 'shp', 'jshp', 'tshp']) if (u[k]) song[k] = u[k]; else delete song[k]; if (u.was) reTok(n => u.was[n] ?? -1); ownStep = ''; mine(); persist(); parsed = parseChart(song.text); ownLoad(); edSel = null; renderBody(); renderControls(); sendSolo(); edShow(); };
   $('chEdDel').onclick = () => { if (!edSel) return; parsed.rows[edSel.r].chords.splice(edSel.k, 1); edSel = null; commit(); };
   function renameSel(anchor) {
