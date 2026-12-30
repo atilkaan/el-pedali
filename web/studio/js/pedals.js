@@ -29,7 +29,7 @@ export const vowel = (open, lips) => open < 0.06 ? '·' : Object.entries(VOWELS)
 
 export const PEDALS = {
   wah: {
-    name: 'Wah', color: '#ff6b1a', expr: 'pos',
+    name: 'Wah', color: '#ef6a5e', expr: 'pos',
     params: { pos: { l: 'Konum', min: 0, max: 1, def: 0.5 }, q: { l: 'Rezonans', min: 1, max: 12, def: 5 } },
     make(ac) {
       const i = ac.createGain(), o = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
@@ -98,7 +98,7 @@ export const PEDALS = {
     },
   },
   phaser: {
-    name: 'Phaser', color: '#5be37d', expr: 'rate',
+    name: 'Phaser', color: '#6fc3ae', expr: 'rate',
     params: { rate: { l: 'Hız', min: 0.05, max: 8, def: 0.5, u: 'Hz', log: 1 }, depth: { l: 'Derinlik', min: 0, max: 1, def: 0.7 }, fb: { l: 'Geri besleme', min: 0, max: 0.85, def: 0.4 } },
     make(ac) {
       const i = ac.createGain(), o = ac.createGain(), fb = ac.createGain(), m = lfo(ac, 0.5, 500);

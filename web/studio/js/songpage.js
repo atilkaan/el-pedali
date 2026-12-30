@@ -160,8 +160,10 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
 
   // ---------- library ----------
   function renderLib() {
-$('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } listFill();
+$('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } headFill(); listFill();
   }
+  // the name of the song over the sheet; touching it opens the list
+  function headFill() { $('chHeadT').textContent = song ? song.title : 'Şarkı seç'; $('chHeadM').textContent = song ? [artistOf(song), transposeSym(song.key, song.shift, flatsOn()), song.capo ? 'Kapo ' + song.capo : '', song.bpm + ' BPM'].filter(Boolean).join(' · ') : 'Listeyi açmak için dokun'; }
   // all songs (or the active list) with a star each
   function songRows(q, none, sort = false) {
     q = fold(q); const n = sets.numbered(), items = sets.apply(lib, s => fold(s.title)).map((s, i) => [s, i + 1]); if (!n) items.sort((a, b) => a[0].title.localeCompare(b[0].title, 'tr'));
@@ -253,6 +255,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     curRow = -1; $('chBody').scrollTop = keepTop;
   }
   function renderControls() {
+    headFill(); tcUpdate(true);
     const sk = transposeSym(song.key, song.shift, flatsOn());
     $('chOrig').textContent = `Orijinal ton: ${song.key}`;
     const minor = isMinor(song.key), fl = flatsOn();
@@ -415,7 +418,6 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   }
   function flowShow() {
     const on = !!S.chart.stFlow && !soloUi.open && !arpUi.open; $('stFlow').hidden = !on; $('liveStage').classList.toggle('flow', on); $('stChordBtn').classList.toggle('on', on); flowKey = '';
-    const h = $('stFlowT'); h.setAttribute('aria-expanded', on); h.lastElementChild.textContent = on ? 'Gizle' : 'Akorlar'; h.setAttribute('aria-label', on ? 'Gizle: alttaki akor kutularını kapat' : 'Akorlar: alttaki akor kutularını göster');
     if (on && stageOn) stageFrame();
   }
   // chord diagram for the stage: the chord you tapped on the sheet
@@ -437,16 +439,15 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     if ($('stChordPanel').hidden || !sym) return; const key = sym + shown(sym) + '|' + (pinSym ? 'p' : 'f') + (shapeOf(sym) || ''); if (key === cdKey && !force) return;
     cdKey = key; fillDiag('cd', sym, !!pinSym); kindFill(sym);
   }
-  // the same card on the Şarkı tab (under the chord buttons); can be hidden
+  // the same card on the Şarkı tab (in the Akor drawer)
   let tcPin = null, tcKey = '';
   const tcSym = () => tcPin || (playing && S.chart.auto ? curSymNow() : selSym || parsed?.seq?.[0]);
   function tcUpdate(force) {
-    if (stageOn && !force) return; const on = !!S.chart.cdOn, tx = on ? '🎸 Akor şeklini gizle' : '🎸 Akor şeklini göster'; $('tcCard').hidden = !on || !song; if ($('tcToggle').textContent !== tx) $('tcToggle').textContent = tx; if (!on || !song || !parsed) return;
+    if (stageOn && !force) return; $('tcCard').hidden = !song; if (!song || !parsed) return;
     const sym = tcSym(); if (!sym) return; const key = sym + shown(sym) + '|' + (tcPin ? 'p' : 'f') + (shapeOf(sym) || ''); if (key === tcKey && !force) return;
-    tcKey = key; fillDiag('tc', sym, !!tcPin);
+    tcKey = key; fillDiag('tc', sym, !!tcPin); const t = document.querySelector('[data-dr=chords] span'); if (t) t.textContent = 'Akor: ' + shown(sym);
   }
   const tcStep = d => { stepShape(tcSym(), d, true); tcUpdate(true); };
-  $('tcToggle').onclick = () => { S.chart.cdOn = !S.chart.cdOn; save(); tcKey = ''; tcUpdate(true); };
   $('tcPrev').onclick = () => tcStep(-1); $('tcNext').onclick = () => tcStep(1); $('tcFollow').onclick = () => { tcPin = null; tcKey = ''; tcUpdate(true); };
   const cdStep = d => { const s = pinSym || curSymNow(); stepShape(s, d, true); diagUpdate(s, true); };
   // the kind of one chord (D7 → D9, D13…), its shape, and "the same for all D7"
@@ -517,7 +518,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   function stageMeta() {
     const k = transposeSym(song.key, song.shift, flatsOn()), sh = song.shift;
     $('stTitle').textContent = song.title; const fl = flatsOn(); $('stKey').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${esc(transposeSym(song.key, i, fl))}${i === 0 && innerWidth > 999 ? ' (orj.)' : ''}</option>`).join(''); $('stKey').value = ((sh % 12) + 12) % 12; void k; $('stCapo').value = song.capo;
-    soloUi.refresh(); if (stageOn) arpUi.draw(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
+    soloUi.refresh(); if (stageOn) arpUi.draw(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stModB').firstElementChild.textContent = triOn() ? 'Tarz: Triad' : jz ? 'Tarz: Caz' : 'Tarz'; $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
     // only the chords change: tempo, drums and the accompaniment's rhythm stay as they are
   const modeSet = (jazz, tri) => { delete song.jazz; delete song.tri; if (tri) song.tri = tri; else if (jazz) song.jazz = 1; persist(); rerender(); stageMeta(); cdKey = ''; flowKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(tri ? '🎸 ' + TRI[tri] : jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
@@ -535,8 +536,6 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   const foldShow = () => { const on = !!S.chart.stFold, b = $('stFold'); $('liveStage').classList.toggle('fold', on); b.setAttribute('aria-expanded', !on); b.lastElementChild.textContent = on ? 'Düğmeler' : 'Gizle'; b.setAttribute('aria-label', on ? 'Düğmeler: üstteki düğmeleri göster' : 'Üstteki düğmeleri gizle'); };
   $('stFold').onclick = () => { const row = rowEls[curRow], y = row?.offsetTop; S.chart.stFold = !S.chart.stFold; save(); foldShow(); if (row) $('chBody').scrollTop += row.offsetTop - y; highlight(false); const bar = $('stBar'); bar.inert = true; setTimeout(() => { bar.inert = false; }, 350); /* a double tap must not press what appears under the finger */ };
   foldShow();
-  // the same handle on the chord boxes below (one state with the "Akor" button above)
-  $('stFlowT').onclick = () => { $('stChordBtn').click(); highlight(false); for (const id of ['stBody', 'stFlow']) { $(id).inert = true; setTimeout(() => { $(id).inert = false; }, 350); } };
   $('chStage').onclick = stageOpen; $('stClose').onclick = stageClose;
   $('stPlay').onclick = () => $('chPlay').click(); $('stRew').onclick = () => $('chRew').click();
   const stSz = d => { S.chart.stSz = Math.max(18, Math.min(80, S.chart.stSz + d)); save(); renderBody(); highlight(true); };
@@ -749,14 +748,15 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     tcPin = sym; tcKey = ''; paintStrip(); tcUpdate(true);
   }
   // ---------- events ----------
+  let akT; $('chHead').onclick = () => { $('chListBox').open = !$('chListBox').open; };
   $('chBody').onclick = e => {
     if (editing) return editClick(e); if (Date.now() < dragEnd) return; // the click that ends a drag
     const b = e.target.closest('b'), r = e.target.closest('.chrow');
     if (b && stageOn) stageTap(b.dataset.sym);
-    else if (b) tapChord(b.dataset.sym);
+    else if (b) { tapChord(b.dataset.sym); if (!playing) { const { r, k } = b.dataset; clearTimeout(akT); akT = setTimeout(() => { if (editing || stageOn || playing) return; dispatchEvent(new CustomEvent('elpedali-dock', { detail: { tab: 'chart', key: 'chords' } })); const x = $('chBody').querySelector(`.gl b[data-r="${+r}"][data-k="${+k}"]`)?.closest('.chrow'), c = $('chBody'); if (x && x.offsetTop + x.offsetHeight > c.scrollTop + c.clientHeight) c.scrollTop = x.offsetTop + x.offsetHeight - c.clientHeight; }, 380); } } // the drawer waits for a possible second tap: a double tap edits the chord
     else if (r && !(Date.now() < scrubEnd)) { const gl = r.querySelector('.gl'), rc = gl?.getBoundingClientRect(); seek(+r.dataset.r + (rc ? Math.max(0, Math.min(0.999, (e.clientX - rc.left) / rc.width)) : 0)); }
   };
-  $('chBody').addEventListener('dblclick', e => { if (stageOn) return; if (editing) { const b = e.target.closest('b'); if (b && edSel) renameSel(b); return; } const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); editing = true; edSel = { r, k }; renderBody(); edShow(); });
+  $('chBody').addEventListener('dblclick', e => { if (stageOn) return; if (editing) { const b = e.target.closest('b'); if (b && edSel) renameSel(b); return; } const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.matches?.('.gl b')); if (!b || !song) return; const r = +b.dataset.r, k = +b.dataset.k; play(false); clearTimeout(akT); dispatchEvent(new CustomEvent('elpedali-dock', { detail: { tab: 'chart', key: '' } })); editing = true; edSel = { r, k }; renderBody(); edShow(); });
   $('chStrip').onclick = e => { const b = e.target.closest('button'); if (b) tapChord(b.dataset.sym); };
   $('chMinus').onclick = () => song && setShift(song.shift - 1); $('chPlus').onclick = () => song && setShift(song.shift + 1);
   $('chKeySel').onchange = e => setShift(+e.target.value);

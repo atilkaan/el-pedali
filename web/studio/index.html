@@ -4,30 +4,34 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://lrclib.net https://akorpro.com.tr https://www.akorpro.com.tr https://repertuarim.com https://www.repertuarim.com https://r.jina.ai https://api.allorigins.win https://gleitz.github.io https://raw.githubusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141210">
+<meta name="theme-color" content="#181818">
 <title>El Pedalı Stüdyo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="nocam">
 <div class="app">
   <section class="stage" id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
     <p class="camoff" id="camOff" hidden>Kamera kapalı<small>Ses ve şarkılar çalışmaya devam eder</small></p>
-    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="mute camb off" id="btnCam" aria-label="Kamerayı aç" title="Kamerayı aç"><svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><path d="M2 4h14v12H2zM16 9l8-4v10l-8-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path class="cx" d="M3 19 21 1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>AÇ</b></button><label id="akBox" title="Sola: tuşlar silikleşir, kamera öne çıkar. Sağa: tuşlar dolgunlaşır.">Tuşlar<input type="range" id="keyA" min="0" max="100" step="1" aria-label="Tuşların görünürlüğü: solda silik, sağda dolgun"></label></div>
+    <div class="mutebar"><button class="mute" id="btnMute" aria-pressed="false" aria-label="Tüm sesi kapat">MUTE</button><button class="mute stopb" id="btnStop" aria-label="Çalan her şeyi durdur">DURDUR</button><button class="mute camb off" id="btnCam" aria-label="Kamerayı aç" title="Kamerayı aç"><svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><path d="M2 4h14v12H2zM16 9l8-4v10l-8-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path class="cx" d="M3 19 21 1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>AÇ</b><span class="ct">Kamera</span></button><label id="akBox" title="Sola: tuşlar silikleşir, kamera öne çıkar. Sağa: tuşlar dolgunlaşır.">Tuşlar<input type="range" id="keyA" min="0" max="100" step="1" aria-label="Tuşların görünürlüğü: solda silik, sağda dolgun"></label></div>
     <div class="top">
       <div>
         <h1>El Pedalı</h1>
         <div class="chips"><span class="chip" id="stHands">Eller: —</span><span class="chip" id="stFps">— fps</span><span class="chip" id="stLat">— ms</span></div>
       </div>
       <div class="topbtns">
+        <div class="moremenu" id="moreMenu">
         <button class="round" id="btnHow" data-l="Yardım" aria-label="Nasıl kullanılır?" title="Nasıl kullanılır?">?</button>
         <button class="round" id="btnFull" data-l="Ekran" aria-label="Tam ekran" title="Tam ekran">⛶</button>
         <button class="round" id="btnFlip" data-l="Çevir" aria-label="Kamerayı çevir" title="Kamerayı çevir">⟲</button>
+        <button class="round" id="btnArr" data-l="Düzenle" aria-pressed="false" aria-label="Ekranı düzenle" title="Bu ekrandaki grupların sırasını değiştir">⇅</button>
+        </div>
         <button class="round rec" id="btnRec" data-l="Kayıt" aria-label="Kayıt" title="Video kaydı"><span></span></button>
+        <button class="round" id="btnMore" aria-controls="moreMenu" aria-expanded="false" aria-label="Diğer: yardım, tam ekran, kamerayı çevir, ekranı düzenle"><i></i><i></i><i></i></button>
       </div>
     </div>
     <div class="gauges" id="gauges"></div>
@@ -37,7 +41,7 @@
     <dialog id="howDlg" class="how"><div class="howh"><h2>Nasıl kullanılır?</h2><button class="xbtn" id="howClose" aria-label="Kapat">✕</button></div><div id="howBody"></div></dialog>
     <div class="start" id="startScr">
       <div>
-        <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#ff6b1a" stroke="#7a2e04" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
+        <svg viewBox="0 0 160 170" aria-hidden="true"><rect x="10" y="130" width="140" height="34" rx="8" fill="#2c2621"/><rect x="22" y="12" width="116" height="122" rx="10" fill="#c6342b" stroke="#7d1c16" stroke-width="3" transform="rotate(-8 80 130)"/></svg>
         <h2>Stüdyo</h2>
         <p>Sağ elin pedal, sol elin footswitch: yumruk = efekt aç/kapa, 1-2-3 parmak = preset.</p>
         <button class="big" id="btnStart"><span class="b1">Başlat</span><span class="b2">📷 Kamerayı aç</span></button>
@@ -50,9 +54,8 @@
   <section class="panel">
     <nav class="tabs" id="tabs">
       <button data-t="pedals">Efekt</button><button data-t="chart">Şarkı</button><button data-t="solo">Çal</button><button data-t="hands">Ayarlar</button>
-      <button id="btnArr" aria-pressed="false" aria-label="Düzenle" title="Bu ekrandaki grupların sırasını değiştir"><b>⇅</b><span>Düzenle</span></button>
     </nav>
-    <div id="arrBox" hidden><p>Başlıktan tut, sürükle.</p><button id="arrReset">İlk sıraya dön</button></div>
+    <div id="arrBox" hidden><p>Başlıktan tut, sürükle.</p><button id="arrReset">İlk sıraya dön</button><button id="arrDone" class="go">✓ Bitti</button></div>
 
     <div class="tab" id="t-pedals">
       <div class="presets" id="presets"></div>
@@ -65,7 +68,8 @@
 
 
     <div class="tab" id="t-chart">
-      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart" class="sel">Akorlar</button><button data-go="orig">Orijinal</button><button data-go="kara">Karaoke</button></div>
+      <button id="chHead" aria-label="Şarkı seç, listeyi aç"><b id="chHeadT"></b><small id="chHeadM"></small></button>
       <details id="chListBox" class="pick"><summary><span class="chsum"><small>Seçili şarkı</small><b id="chNow"></b><em id="chNowL"></em></span><span class="pickb"><b class="o">Şarkı seç</b><b class="c">Kapat</b><small id="chNum"></small></span></summary>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
@@ -94,8 +98,7 @@
       </details>
       </details>
       <div class="fillbox" hidden></div>
-        <div class="keyrow"><div class="kt"><span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><select id="chKeySel" aria-label="Ton seç"></select><button id="chPlus" aria-label="Yarım ses yukarı">+</button></div><label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label></div>
-        <div class="playrow"><button class="big2 go" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar" title="Başa sar">⏮</button><button class="big2" id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster">🎭 SAHNE EKRANI</button></div>
+        <div class="playrow"><button class="big2 go" id="chPlay">▶ Başlat</button><button id="chRew" aria-label="Başa sar" title="Başa sar">⏮</button><button class="big2" id="chStage" title="Şarkıyı tam ekran, büyük akorlarla göster">Sahne ekranı</button></div>
         <p class="small" id="chShape"></p>
         <div class="edbar" id="chEdBar" hidden>
           <div class="row"><button id="chEdDel">Sil</button><button id="chEdUndo">↶ Geri al</button><button id="chEdDone">✓ Bitti</button></div>
@@ -103,9 +106,9 @@
         </div>
         <p class="small edtip">Akoru değiştirmek için üstüne çift dokun.</p>
         <div class="chwrap"><button id="chFollow" hidden>⤓ Şimdiki yere dön</button><div class="chart" id="chBody" aria-live="off"></div></div>
+        <div class="keyrow"><div class="kt"><span>Ton</span><button id="chMinus" aria-label="Yarım ses aşağı">−</button><select id="chKeySel" aria-label="Ton seç"></select><button id="chPlus" aria-label="Yarım ses yukarı">+</button></div><label>Kapo <select id="chCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label></div>
         <div class="chords" id="chStrip"></div>
         <div class="varrow" id="chVar"></div>
-        <div class="row two"><button id="tcToggle">🎸 Akor şeklini göster</button></div>
         <div id="tcCard" hidden>
           <div id="tcSvg"></div>
           <div class="tcr">
@@ -114,7 +117,7 @@
             <div class="cdn"><button id="tcPrev" aria-label="Önceki şekil">◀</button><span id="tcIdx"></span><button id="tcNext" aria-label="Sonraki şekil">▶</button><button id="tcFollow">▶ Çalanı takip et</button></div>
           </div>
         </div>
-        <details id="chSet"><summary>⚙ Şarkı ayarları <small>tempo, davul, eşlik, görünüm</small></summary>
+        <div id="chSet">
           <h4>Tempo ve davul</h4>
           <div class="row"><label>BPM <input type="number" id="chBpm" min="50" max="220"></label><label>Davul ritmi <select id="chPat"></select></label></div>
           <label class="check"><input type="checkbox" id="chDr"> Başlatınca davul da çalsın</label>
@@ -130,6 +133,8 @@
           <label class="check"><input type="checkbox" id="chCBass"> Bas notayı da çal</label>
           <label class="check"><input type="checkbox" id="chCFx"> Efekt zincirinden geçir</label>
           <label class="check"><input type="checkbox" id="chAuto"> Akorlar şarkıyla kendiliğinden değişsin <small>(kapalıysa akoru ben seçerim: akora dokun)</small></label>
+          </div>
+        <div id="chView">
           <h4>Sayfa görünümü</h4>
           <div class="row"><label>Yazı boyu <input type="range" id="chSize" min="13" max="34" step="1"></label><label>Satır başına ölçü: <b id="chBarsV">2</b> <input type="range" id="chBars" min="0.5" max="8" step="0.5"></label></div>
           <div class="row"><label>Akor hizası <select id="chSnap"><option value="0">Serbest</option><option value="0.5">½ vuruş</option><option value="1">1 vuruş</option><option value="2">½ ölçü</option><option value="4">1 ölçü</option></select></label><label>Yazım <select id="chFlat"><option value="auto">Otomatik</option><option value="#">♯ diyez</option><option value="b">♭ bemol</option></select></label></div>
@@ -138,13 +143,14 @@
           <label>Notalar <select id="chNotes"><option value="chord">Sadece akor notaları</option><option value="scale">Solo ekranındaki gam</option></select></label>
           <label class="check"><input type="checkbox" id="chSolo"> Akorları ve gamı Solo ekranına gönder (ton değişince güncellenir)</label>
           <button data-go="solo">Ses, çalma tarzı, oktav ve ♯♭ ayarları → Solo</button>
-        </details>
+        </div>
     </div>
 
     <div class="tab" id="t-solo">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo" class="sel">Solo ve arpej</button><button data-go="pad">Pad</button><button data-go="looper">Looper</button><button data-go="drums">Davul</button></div>
       <div id="loopBox">
-        <div class="seg two" id="loopSrc" role="group" aria-label="Akorlar nereden gelsin"><button data-f="song">🎵 Şarkının akorları</button><button data-f="own">✏️ Kendi dizim</button></div>
+        <div class="seg two" id="loopSrc" role="group" aria-label="Akorlar nereden gelsin"><button data-f="song">Şarkının akorları</button><button data-f="own">Kendi dizim</button></div>
+        <button id="loopEd" aria-pressed="false">Akorları düzenle</button>
         <div id="loopSaved" role="group" aria-label="Kayıtlı dizilerim"></div>
         <div id="loopForm" hidden><label>Dizinin adı <input type="text" id="loopName" maxlength="30" placeholder="Nakarat" autocomplete="off"></label><button id="loopSave" class="go">Kaydet</button><button id="loopNo">Vazgeç</button><button id="loopDel" class="del">Sil</button><p class="small">Akorlar, süreleri ve ses ayarları birlikte saklanır. Aynı adla kaydedersen üzerine yazar.</p></div>
         <div class="lph">
@@ -170,7 +176,7 @@
       <button class="btn" id="perfModeS" style="margin:6px 0">🎛 Performans modu: iki el düzenini yükle</button> <button class="btn" data-help="perf" style="margin:6px 0" aria-label="Performans modu nasıl kullanılır?">?</button>
       <label class="check"><input type="checkbox" id="soPad"> Akor pedi (akor sürekli çalsın)</label>
       <p class="small" id="soInfo2"></p>
-      <details class="chp"><summary>⚙ Ayarlar</summary>
+      <details class="chp flat"><summary>⚙ Ayarlar</summary>
         <div class="grid2">
           <label>Ton <select id="soKey"></select></label>
           <label>Aralık <select id="soOct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option></select></label>
@@ -192,10 +198,8 @@
           <label>Oktav <select id="soArpOct"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <label>Ses düzeyi <input type="range" id="soArpLevel" min="0" max="1.5" step="0.01"></label>
           <label>Bas <input type="range" id="soArpBass" title="Her ölçü başında akorun kök sesi kalın çalar" min="0" max="1" step="0.01"></label>
-          <label>Yankı <input type="range" id="soArpDly" min="0" max="1" step="0.01"></label>
-          <label>Reverb <input type="range" id="soArpVerb" min="0" max="1" step="0.01"></label>
         </div>
-        <label class="check"><input type="checkbox" id="arpOwn"> ✏️ Kendi desenim</label>
+        <label class="check"><input type="checkbox" id="arpOwn"> Kendi desenim</label>
         <div id="arpCells" role="group" aria-label="Kendi desenin: bir ölçü" hidden></div>
         <p class="small" id="arpCellsT" hidden>Kutuya dokun: çal → vurgulu → sus.</p>
         <details class="chp" id="arpMore"><summary>Daha fazla: el ile kontrol, kendi sesin, swing</summary>
@@ -212,10 +216,14 @@
           <label class="check abg"><input type="checkbox" id="soArpBg"> Başka ekrandayken de çalsın</label>
         </details>
       </div>
+      <div id="arpEcho"><div class="grid2 arg">
+          <label>Yankı <input type="range" id="soArpDly" min="0" max="1" step="0.01"></label>
+          <label>Reverb <input type="range" id="soArpVerb" min="0" max="1" step="0.01"></label>
+      </div></div>
     </div>
 
     <div class="tab" id="t-pad">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad" class="sel">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">Solo ve arpej</button><button data-go="pad" class="sel">Pad</button><button data-go="looper">Looper</button><button data-go="drums">Davul</button></div>
       <div class="padgrid" id="padGrid"></div>
       <h3 id="padSel">Pad 1</h3>
       <div class="row"><label>Ses dosyası <input type="file" id="padFile" accept="audio/*"></label><button id="padClear">Boşalt</button></div>
@@ -233,7 +241,7 @@
     </div>
 
     <div class="tab" id="t-looper">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper" class="sel">🔁 Looper</button><button data-go="drums">🥁 Davul</button></div>
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">Solo ve arpej</button><button data-go="pad">Pad</button><button data-go="looper" class="sel">Looper</button><button data-go="drums">Davul</button></div>
       <div class="loopview">
         <div class="loopstate" id="loopState">Boş</div>
         <div class="loopbar"><i id="loopPos"></i></div>
@@ -250,7 +258,7 @@
     </div>
 
     <div class="tab" id="t-kara">
-      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig">🎧 Orijinal</button><button data-go="kara" class="sel">🎤 Karaoke</button></div>
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">Akorlar</button><button data-go="orig">Orijinal</button><button data-go="kara" class="sel">Karaoke</button></div>
       <div class="orcard krcard" id="krCard">
         <div class="iorow kradd"><button id="krAdd" class="io in"><b>🎵 Mp3 / MIDI yükle</b><small>birkaç dosya seçebilirsin</small></button><button id="krDir" class="io out"><b>📁 Klasörümü ekle</b><small>MD arşivindeki bütün şarkılar</small></button></div><input type="file" id="krFile" hidden><input type="file" id="krDirIn" webkitdirectory multiple hidden>
         <div id="krScan" hidden><button class="xbtn" id="krScanX" aria-label="Kapat">✕</button><p id="krScanT" role="status"></p><div id="krScanL"></div><button id="krScanOk" class="big2"></button></div>
@@ -277,7 +285,7 @@
       </div>
     </div>
     <div class="tab" id="t-orig">
-      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">🎼 Akorlar</button><button data-go="orig" class="sel">🎧 Orijinal</button><button data-go="kara">🎤 Karaoke</button></div>
+      <div class="subnav" role="group" aria-label="Şarkı görünümü"><button data-go="chart">Akorlar</button><button data-go="orig" class="sel">Orijinal</button><button data-go="kara">Karaoke</button></div>
       <details id="orListBox" class="pick"><summary><span class="chsum"><small>Orijinal kayıtlar</small><b id="orNowT"></b></span><span class="pickb"><b class="o">Şarkı seç</b><b class="c">Kapat</b><small id="orCount"></small></span></summary>
       <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
       <div class="pool" hidden></div>
@@ -296,7 +304,7 @@
       </div>
     </div>
     <div class="tab" id="t-drums">
-      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">🎹 Solo</button><button data-go="pad">🔲 Pad</button><button data-go="looper">🔁 Looper</button><button data-go="drums" class="sel">🥁 Davul</button></div>
+      <div class="subnav four" role="group" aria-label="Çal görünümü"><button data-go="solo">Solo ve arpej</button><button data-go="pad">Pad</button><button data-go="looper">Looper</button><button data-go="drums" class="sel">Davul</button></div>
       <div class="row">
         <button class="big2 go" id="drPlay">▶ Davul</button>
         <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
@@ -311,7 +319,7 @@
     </div>
 
     <div class="tab" id="t-tuner">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">✋ Eller</button><button data-go="tuner" class="sel">🎵 Akort</button><button data-go="io">🔌 Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner" class="sel">Akort</button><button data-go="io">Ses · MIDI</button></div>
       <div class="tuner">
         <div class="note" id="tnNote">—</div>
         <div class="needle"><i id="tnNeedle"></i><b></b></div>
@@ -322,7 +330,7 @@
     </div>
 
     <div class="tab" id="t-hands">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands" class="sel">✋ Eller</button><button data-go="tuner">🎵 Akort</button><button data-go="io">🔌 Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands" class="sel">Eller</button><button data-go="tuner">Akort</button><button data-go="io">Ses · MIDI</button></div>
       <div class="row">
         <label>Hareket komutları (footswitch) eli
           <select id="gHand"><option value="L">Sol el</option><option value="R">Sağ el</option><option value="off">Kapalı</option></select></label>
@@ -341,15 +349,16 @@
     </div>
 
     <div class="tab" id="t-io">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">✋ Eller</button><button data-go="tuner">🎵 Akort</button><button data-go="io" class="sel">🔌 Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner">Akort</button><button data-go="io" class="sel">Ses · MIDI</button></div>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>
       </div>
+      <p class="small">Gecikme: <b id="ioLat">— ms</b></p>
       <label>Giriş kazancı <input type="range" id="inGain" min="0" max="4" step="0.01"></label>
       <label>Ana ses <input type="range" id="master" min="0" max="1.5" step="0.01"></label>
       <label class="check"><input type="checkbox" id="monitor"> Efektli sesi dinle (kapatırsan sadece kayıt/MIDI)</label>
-      <details class="chp" id="midiBox"><summary>🎛 MIDI</summary>
+      <details class="chp flat" id="midiBox"><summary>🎛 MIDI</summary>
       <div class="row">
         <button id="btnMidi">MIDI'yi aç</button>
         <label>Çıkış <select id="midiOut"><option value="">—</option></select></label>
@@ -359,7 +368,7 @@
       <div class="row"><button id="midiAdd">+ CC ekle</button></div>
       <p class="small" id="midiInfo" role="status"></p>
       </details>
-      <details class="chp" id="bkBox"><summary>🎚 Ses bankam (kendi ses · davul paketi)</summary>
+      <details class="chp flat" id="bkBox"><summary>🎚 Ses bankam (kendi ses · davul paketi)</summary>
         <h4>Altyapı sesi</h4>
         <div class="row"><button id="bkAdd">➕ Ses yükle</button><input type="file" id="bkFile" accept="audio/*" multiple hidden></div>
         <div id="bkList"></div>
@@ -437,25 +446,26 @@
 </div>
 <div id="liveStage" hidden>
   <div class="stbar" id="stBar">
-    <div class="sttitle"><div class="stt"><b id="stTitle"></b><button id="slBtn" class="add" aria-controls="stSolo">🎼 Solo ekle</button></div><small id="stMeta"></small></div>
-    <div class="stx"><button id="stMute" aria-pressed="false" aria-label="Tüm sesi kapat" title="Tüm sesi kapat / aç"><svg viewBox="0 0 28 24" width="30" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="won" d="M17 9a4.2 4.2 0 0 1 0 6M20.500 5.500a9 9 0 0 1 0 13"/><path class="woff" d="M18 8.500l7 7M25 8.500l-7 7"/></svg></button><button class="xbtn" id="stClose" aria-label="Sahne ekranını kapat">✕</button></div>
-    <div class="stctl"><button class="go" id="stPlay">▶ Başlat</button><button id="stRew" aria-label="Başa sar" title="Başa sar">⏮</button><button id="stSong" class="songb" aria-label="Şarkı seç, listeyi aç"><i class="ic">📖 </i>Şarkılar</button><button id="stChordBtn" aria-label="Akor akışı: sıradaki akoru önceden göster"><i class="ic">🎸 </i>Akor</button><button id="stJazz" aria-pressed="false" aria-label="Akorları caz akorlarına çevir" title="Akorları caz akorlarına çevir"><i class="ic">🎷 </i>Caz</button><label class="sttri" title="Akorları üç telli küçük basışlarla çal"><span><i class="ic">△ </i>Triad</span><select id="stTri" aria-label="Triad: akorları üç telli küçük basışlarla çal"></select></label>
-      <span class="stgap"></span><span class="sttr"><em>Ton</em><button id="stDown" aria-label="Yarım ton aşağı">−</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">+</button></span><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="stsz"><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button></span></div>
+    <div class="sttitle"><div class="stt"><b id="stTitle"></b></div><small id="stMeta"></small></div>
+    <div class="stx"><button class="go" id="stPlay">▶ Başlat</button><button id="stRew" aria-label="Başa sar" title="Başa sar">⏮</button><button id="stMute" aria-pressed="false" aria-label="Tüm sesi kapat" title="Tüm sesi kapat / aç"><svg viewBox="0 0 28 24" width="30" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="won" d="M17 9a4.2 4.2 0 0 1 0 6M20.500 5.500a9 9 0 0 1 0 13"/><path class="woff" d="M18 8.500l7 7M25 8.500l-7 7"/></svg></button><button class="xbtn" id="stClose" aria-label="Sahne ekranını kapat">✕</button></div>
     <button id="stFold" aria-expanded="true" aria-label="Üstteki düğmeleri gizle"><i></i><span>Gizle</span></button>
   </div>
   <div class="stbody" id="stBody"></div>
-  <div class="sfh"><button id="stFlowT" aria-controls="stFlow"><i></i><span>Akorlar</span></button></div>
-  <div class="sfa"><button id="stArpT" aria-controls="stArp" aria-expanded="false"><i></i><span>🎹 Arpej</span></button><button id="stRiseT" class="rise" hidden><b>⏫</b></button></div>
-  <div id="stFlow" hidden>
+  <div class="dtabs sttabs" id="stTabs" role="group" aria-label="Sahne sekmeleri">
+    <button id="stSong" class="dtab mavi" aria-label="Şarkı seç, listeyi aç"><span>Şarkılar</span></button><button id="stTonB" class="dtab sari" aria-expanded="false" aria-controls="stTonP"><span>Ton</span></button><button id="stModB" class="dtab mor" aria-expanded="false" aria-controls="stModP"><span>Tarz</span></button><button id="stChordBtn" class="dtab yesil" aria-controls="stFlow" aria-label="Akor akışı: sıradaki akoru önceden göster"><span>Akor</span></button><button id="stArpT" class="dtab kirmizi" aria-controls="stArp" aria-expanded="false"><span>Arpej</span></button><button id="slBtn" class="dtab koyu add" aria-controls="stSolo"><span>Solo ekle</span></button><button id="stRiseT" class="rise" hidden><b>⏫</b></button>
+  </div>
+  <div id="stTonP" class="stpane sari" role="region" aria-label="Ton, kapo ve yazı boyu" hidden><span class="sttr"><em>Ton</em><button id="stDown" aria-label="Yarım ton aşağı">−</button><select id="stKey" aria-label="Ton seç"></select><button id="stUp" aria-label="Yarım ton yukarı">+</button></span><label class="stcapo">Kapo <select id="stCapo" aria-label="Kapo"></select></label><span class="stsz"><em>Yazı</em><button id="stMinus" aria-label="Yazıyı küçült">A−</button><button id="stPlus" aria-label="Yazıyı büyüt">A+</button></span></div>
+  <div id="stModP" class="stpane mor" role="region" aria-label="Akor tarzı" hidden><button id="stJazz" aria-pressed="false" title="Akorları caz akorlarına çevir">Caz akorları</button><label class="sttri" title="Akorları üç telli küçük basışlarla çal"><span>Triad</span><select id="stTri" aria-label="Triad: akorları üç telli küçük basışlarla çal"></select></label></div>
+  <div id="stFlow" class="dw" hidden>
     <div class="sfc" role="group" aria-label="Şimdiki akor" id="sfNow"></div>
     <div class="sfc nx" role="group" aria-label="Sıradaki akor"><div id="sfNext"></div></div>
     <div class="sfc th" role="group" aria-label="Daha sonraki akorlar" id="sfThen"></div>
   </div>
-  <div id="stArp" role="region" aria-label="Arpej" hidden>
+  <div id="stArp" class="dw" role="region" aria-label="Arpej" hidden>
     <div class="arh"><button id="stArpP" class="go"></button><button id="stRise" class="rise"><b>⏫</b><span>Yükselt</span></button><span id="stArpS" role="status"></span><label class="check"><input type="checkbox" id="stArpC" aria-label="Eşlik akorları da çalsın"> <span>Eşlik <em>de çalsın</em></span></label><button class="xbtn" id="stArpX" aria-label="Arpej şeridini kapat">✕</button></div>
     <div id="stArpIn"></div>
   </div>
-  <div id="stSolo" hidden>
+  <div id="stSolo" class="dw" hidden>
     <div class="slbar"><button class="go" id="slPlay" aria-label="Soloyu dinle">▶ <span>Dinle</span></button><button id="slPrev" aria-label="Önceki ölçüler">‹</button><span id="slPos" role="status"></span><button id="slNext" aria-label="Sonraki ölçüler">›</button><button id="slNeck" aria-label="Gitar sapını göster ya da gizle" title="Gitar sapı"><svg viewBox="0 0 26 18" width="26" height="18" aria-hidden="true"><path d="M1 3h24M1 9h24M1 15h24M7 1v16M14 1v16M20 1v16" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="10.5" cy="9" r="3" fill="currentColor"/></svg></button><button id="slEdit" aria-label="Soloyu düzenle" title="Düzenle">✏️</button><button class="xbtn" id="slX" aria-label="Solo şeridini kapat">✕</button></div>
     <div class="slrow"><div id="slTab"><div></div><i id="slCur" hidden></i></div><div id="slFret"></div></div>
   </div>
@@ -476,7 +486,7 @@
       <div class="sda"><button class="go" id="sdPlay">▶ <span>Dinle</span></button><button class="mainb" id="sdSave">Kaydet</button><button id="sdDel" hidden>Soloyu sil</button></div>
     </div>
   </div>
-  <div id="stList" hidden>
+  <div id="stList" class="dw" hidden>
     <div class="slh"><h2 id="stListT">Şarkılar</h2><button class="xbtn" id="stListX" aria-label="Kapat">✕</button></div>
     <div class="setbar"><select class="setsel" aria-label="Liste seç"></select><button class="setopen">📋 Listelerim</button></div>
     <div class="pool" hidden></div>
