@@ -637,7 +637,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   function edShow() {
     $('chEdBar').hidden = !editing;
     const c = edSel && parsed.rows[edSel.r]?.chords[edSel.k]; if (!c) edSel = null;
-    $('chEdHelp').textContent = c ? `Seçili: ${shown(c.tok || c.sym)} — Backspace/Delete = sil, çift tıkla = değiştir, sürükle = taşı.` : 'Akoru sürükle = taşı · Delete/Backspace = sil · ← → = 1 sütun kaydır · çift tıkla ya da Enter = adını değiştir. Akora dokun = seç. Seçiliyken sözün üstünde başka yere dokun = taşı. Hiçbiri seçili değilken boş yere dokun = yeni akor ekle.';
+    $('chEdHelp').textContent = c ? `${shown(c.tok || c.sym)} seçildi. Çift dokun: değiştir. Sürükle ya da başka yere dokun: taşı. Klavyede ← → kaydırır, Delete siler.` : 'Akora dokun: seç. Çift dokun: değiştir. Sürükle: taşı. Hiçbiri seçili değilken boş yere dokun: yeni akor ekle.';
   }
   // editing starts with a double tap on a chord and ends here
   function edEnd() { if (!editing) return; closePop(); editing = false; edSel = null; renderBody(); edShow(); }

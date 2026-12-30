@@ -49,7 +49,7 @@ self.FILES = {
  "js/solo.js": "6273577a06ce61cc",
  "js/solos.js": "42e361caa5e58c41",
  "js/songfiles.js": "ea2692ef8f3ff8b4",
- "js/songpage.js": "37ca66617f6b3176",
+ "js/songpage.js": "ec4e8f55cedd87c2",
  "js/stagesolo.js": "58cbf95936a87038",
  "js/store.js": "58d6fcd37db21f38",
  "js/tab.js": "c646f05b4b459d2b",
