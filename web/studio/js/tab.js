@@ -9,6 +9,17 @@ export const clean = t => t.replace(/\r/g, '').replace(/[\u2010-\u2015\u2212\u25
 // text → { bars: [{ n: [{ s, f, p, t, b, v }], c: [{ p, sym }] }], bad }.  s: string 0 = thin e, f: fret (-1 = muted), p: place in the bar 0…1,
 // t: how it is reached (h p / \), b: bent, v: vibrato. bad: groups that do not have six strings
 // where things stand in the (cleaned) text, for the editor: sys[y] = { l: line of each string, pre: length of its "e|", W: columns }; bars: y, a (first column), w; notes: x (column), z (length of the number), e (column after its last sign)
+// a whole copied page → only its tab: every group of six string lines, with the chords or the part name above it. '' when there is none
+export function onlyTab(text) {
+  const L = clean(text || '').split('\n'), out = [];
+  for (let i = 0; i < L.length;) {
+    if (!isLine(L[i])) { i++; continue; }
+    let j = i; while (j < L.length && isLine(L[j])) j++;
+    if (j - i >= 6) { const up = (L[i - 1] || '').trimEnd(), w = up.trim().split(/\s+/); if (up && (w.every(isChord) || /^\s*\[?[^|]*\b(solo|intro|riff|outro|giriş|ara)\b[^|]*$/i.test(up) && up.length < 60)) out.push(up); out.push(...L.slice(i, i + (j - i) - (j - i) % 6).map(l => l.trimEnd()), ''); }
+    i = j;
+  }
+  return out.join('\n').trimEnd().slice(0, 20000);
+}
 export function parseTab(text) {
   const L = clean(text || '').split('\n'), segs = [], sys = []; let bad = 0;
   for (let i = 0; i < L.length;) {

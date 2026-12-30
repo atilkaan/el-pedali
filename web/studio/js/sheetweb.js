@@ -12,7 +12,7 @@ const RELAYS = [
   { n: 'allorigins 2', at: 2500, max: 5, f: (u, signal) => fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(u), { credentials: 'omit', signal }).then(body).then(t => String(JSON.parse(t).contents || '')) },
 ];
 const LIMIT = 75000, TRY = 30000;
-async function body(r) { if (!r.ok) { const e = new Error('HTTP ' + r.status); e.stop = r.status === 401 || r.status === 402 || r.status === 403; throw e; } return r.text(); }
+async function body(r) { if (!r.ok) { const e = new Error('HTTP ' + r.status); e.stop = r.status === 401 || r.status === 402 || r.status === 403; if (r.status === 404) e.page = await r.text().catch(() => ''); throw e; } return r.text(); }
 // good: does this page hold what we came for? (an error page of a relay does not). onTry(n): the nth request starts
 export function fetchHtml(url, onTry, good = h => /<pre[\s>]/i.test(h), none = 'sayfada akor bulunamadı') {
   return new Promise((done, fail) => {
@@ -24,7 +24,7 @@ export function fetchHtml(url, onTry, good = h => /<pre[\s>]/i.test(h), none = '
       for (let i = 0; i < r.max && !over; i++) {
         const ac = new AbortController(), off = () => ac.abort(), t = setTimeout(off, TRY); all.signal.addEventListener('abort', off); onTry?.(++n);
         try { const h = await r.f(url, ac.signal); if (good(h)) { end(done, h); return; } last = none; }
-        catch (e) { if (over) return; last = e.name === 'AbortError' ? 'zaman aşımı' : e.name === 'TypeError' || e.name === 'SyntaxError' ? 'ara servise ulaşılamadı' : 'ara servis ' + e.message; if (e.stop) break; }
+        catch (e) { if (over) return; if (e.page && good(e.page)) { end(done, e.page); return; } last = e.name === 'AbortError' ? 'zaman aşımı' : e.name === 'TypeError' || e.name === 'SyntaxError' ? 'ara servise ulaşılamadı' : 'ara servis ' + e.message; if (e.stop) break; }
         finally { clearTimeout(t); all.signal.removeEventListener('abort', off); }
         await wait(1200 * (i + 1));
       }
