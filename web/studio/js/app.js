@@ -62,7 +62,14 @@ hands.ranges = S.ranges; hands.gestureHand = S.gHand; hands.smooth = S.smooth; h
 const mouth = new Mouth(), SOURCES = { ...HAND_SOURCES, ...FACE_SOURCES }, isMouth = k => k[0] === 'M', valOf = k => isMouth(k) ? mouth.val[k] : hands.val[k];
 const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
-let perf = null, arr = null;
+let perf = null, arr = null, camOn = false;
+// ---------- the look ----------
+const TEMA = { dosya: '#181818', pedal: '#141210' };
+function tema(k) {
+  if (!Object.hasOwn(TEMA, k)) k = 'dosya'; S.tema = k; document.documentElement.dataset.tema = k; document.querySelector('meta[name=theme-color]').content = TEMA[k];
+  for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.temaSec === k);
+}
+tema(S.tema); $('temas').onclick = e => { const b = e.target.closest('button'); if (b) { tema(b.dataset.temaSec); save(); } };
 
 // ---------- toast ----------
 let toastT;
@@ -70,7 +77,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // ---------- tabs ----------
 // 4 main tabs; each one opens the screen last used in its group (S.sub)
-const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands' };
+const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands', tema: 'hands' };
 S.sub = S.sub && typeof S.sub === 'object' ? S.sub : {};
 function showTab(t) {
   if (!$('t-' + t)) t = 'pedals'; const m = MAIN[t] || t; S.tab = t; S.sub[m] = t; document.body.dataset.tab = t; save();
@@ -84,7 +91,7 @@ arr = initArrange({ S, save, $, toast });
 new ResizeObserver(() => document.documentElement.style.setProperty('--navh', $('tabs').offsetHeight + 'px')).observe($('tabs'));
 // while the camera fills the screen (recording, or full screen with the camera on) nothing hides it, not even a bar behind the top buttons: the page is cut off below the tabs instead
 const cut = () => {
-  const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('glass', on); B.toggle('faint', on && S.keyA < 96);
+  const B = document.body.classList, rec = B.contains('recon'), on = rec || (B.contains('full') && camOn); B.toggle('nocam', !camOn && !on); B.toggle('glass', on); B.toggle('faint', on && S.keyA < 96);
   const full = on && B.contains('full'), off = full && !S.fsOpen, h = $('fsFold'); h.hidden = !full; B.toggle('keysoff', off);
   h.lastElementChild.textContent = off ? 'Tuşlar' : 'Gizle'; h.setAttribute('aria-expanded', !off); h.setAttribute('aria-label', off ? 'Tuşlar: bütün tuşları göster' : 'Gizle: tuşları gizle, yalnız kamera kalsın');
   const t = $('tabs'), y = t.getBoundingClientRect().bottom;
@@ -310,7 +317,7 @@ $('inGain').value = S.inGain; $('inGain').oninput = e => { S.inGain = +e.target.
 $('master').value = S.master; $('master').oninput = e => { S.master = +e.target.value; if (eng.master) eng.master.gain.value = S.master; save(); };
 $('monitor').checked = S.monitor; $('monitor').onchange = e => { S.monitor = e.target.checked; eng.setMonitor(S.monitor); save(); };
 $('latMode').value = S.latMode; $('latMode').onchange = e => { S.latMode = e.target.value; save(); toast('Sayfayı yenileyince geçerli'); };
-function showLat() { const l = eng.latencyMs(); $('stLat').textContent = l == null ? '— ms' : `~${l} ms`; }
+function showLat() { const l = eng.latencyMs(); $('stLat').textContent = l == null ? '— ms' : `~${l} ms`; $('ioLat').textContent = $('stLat').textContent; }
 
 // ---------- MIDI ----------
 $('midiCh').value = S.midi.ch; $('midiCh').onchange = e => { S.midi.ch = Math.max(1, Math.min(16, +e.target.value || 1)); save(); };
@@ -351,7 +358,7 @@ async function openCam() {
   const s = stream; s.getVideoTracks()[0].onended = () => { if (stream === s) closeCam(); }; camShow(true); // taken by another app or unplugged
 }
 // the camera button: closing the camera leaves the sound alone; the hands and the mouth let go of everything they were holding
-let camOn = false, camBusy = false;
+let camBusy = false;
 function camShow(on) {
   camOn = on; const b = $('btnCam'), t = on ? 'Kamerayı kapat' : 'Kamerayı aç'; b.classList.toggle('off', !on); b.querySelector('b').textContent = on ? 'KAPAT' : 'AÇ'; b.title = t; b.setAttribute('aria-label', t); $('btnFlip').disabled = !on; $('camOff').hidden = on || !running; cut();
 }
@@ -418,7 +425,7 @@ $('btnStart').onclick = begin;
 
 // ---------- drawing ----------
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
-const HAND_COL = { R: '#ff6b1a', L: '#4f9dff' };
+const HAND_COL = { R: '#fbe955', L: '#4f9dff' };
 function drawHands(c, P, s, flip = false) {
   for (const h of hands.lms) {
     const col = HAND_COL[h.lab];
@@ -449,7 +456,7 @@ function drawStage() {
 function drawRecOverlay(c, W, H, P) {
   if (takes.dust) dust.draw(c, P, Math.min(W, H), performance.now()); if (!takes.text) return;
   drawHands(c, P, 2); if (mouthOn) mouth.draw(c, P, 2);
-  c.fillStyle = '#ff6b1a'; c.font = '900 64px "Big Shoulders Display",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
+  c.fillStyle = '#fbe955'; c.font = '900 64px "Newsreader",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
   // pedal chips
   let x = 36, y = H - 60; c.font = '700 26px "IBM Plex Sans",sans-serif';
   for (const p of S.chain) {
@@ -464,11 +471,11 @@ function drawRecOverlay(c, W, H, P) {
     const gx = W - 70 - i * 64, top = 160, bh = H - 420, v = live[p.id] ?? 0;
     c.fillStyle = '#000a'; c.beginPath(); c.roundRect(gx, top, 36, bh, 18); c.fill();
     c.fillStyle = PEDALS[p.type].color; c.beginPath(); c.roundRect(gx, top + bh * (1 - v), 36, bh * v, 18); c.fill();
-    c.font = '900 34px "Big Shoulders Display",sans-serif'; c.fillText(Math.round(v * 127), gx - 4, top + bh + 44);
+    c.font = '900 34px "Newsreader",sans-serif'; c.fillText(Math.round(v * 127), gx - 4, top + bh + 44);
   });
   const ls = eng.loopState?.state;
-  if (ls && ls !== 'empty') { c.fillStyle = ls === 'rec' ? '#ff3b3b' : '#fff'; c.font = '700 30px "IBM Plex Sans",sans-serif'; c.fillText('⟳ ' + loopLabel(ls), 36, 150); }
-  const t = $('toast'); if (t.classList.contains('show')) { c.font = '900 64px "Big Shoulders Display",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(t.textContent, W / 2, H * 0.45); c.textAlign = 'start'; }
+  if (ls && ls !== 'empty') { c.fillStyle = ls === 'rec' ? '#c6342b' : '#fff'; c.font = '700 30px "IBM Plex Sans",sans-serif'; c.fillText('⟳ ' + loopLabel(ls), 36, 150); }
+  const t = $('toast'); if (t.classList.contains('show')) { c.font = '900 64px "Newsreader",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(t.textContent, W / 2, H * 0.45); c.textAlign = 'start'; }
 }
 
 // ---------- recorder ----------

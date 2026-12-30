@@ -87,14 +87,14 @@ export function diagram(shape, w = 170, nums = false) {
   let s = `<svg viewBox="0 0 ${w} ${H}" width="${w}" role="img" class="cdg">`;
   for (let i = 0; i < 6; i++) s += `<line x1="${X0 + i * dx}" y1="${Y0}" x2="${X0 + i * dx}" y2="${Y0 + dy * 5}" stroke="#bbb" stroke-width="${i < 2 ? 2.4 : i < 4 ? 1.8 : 1.2}"/>`;
   for (let j = 0; j <= 5; j++) s += `<line x1="${X0}" y1="${Y0 + j * dy}" x2="${X0 + dx * 5}" y2="${Y0 + j * dy}" stroke="${j === 0 && base === 1 ? '#fff' : '#777'}" stroke-width="${j === 0 && base === 1 ? 5 : 1.5}"/>`;
-  if (base > 1) s += `<text x="4" y="${Y0 + dy / 2 + 6}" fill="#ffd23f" font-size="17" font-weight="800">${base}</text>`;
+  if (base > 1) s += `<text x="4" y="${Y0 + dy / 2 + 6}" fill="#fbe955" font-size="17" font-weight="800">${base}</text>`;
   const barreFret = shape.barre ? lo : null;
-  if (barreFret) { const idx = f.map((x, i) => x === barreFret ? i : -1).filter(i => i >= 0), a = idx[0], b = idx[idx.length - 1]; if (b > a) s += `<rect x="${X0 + a * dx - 9}" y="${Y0 + (barreFret - base) * dy + dy / 2 - 9}" width="${(b - a) * dx + 18}" height="18" rx="9" fill="#ffd23f"/>`; }
+  if (barreFret) { const idx = f.map((x, i) => x === barreFret ? i : -1).filter(i => i >= 0), a = idx[0], b = idx[idx.length - 1]; if (b > a) s += `<rect x="${X0 + a * dx - 9}" y="${Y0 + (barreFret - base) * dy + dy / 2 - 9}" width="${(b - a) * dx + 18}" height="18" rx="9" fill="#fbe955"/>`; }
   f.forEach((x, i) => {
     const cx = X0 + i * dx;
     if (x === -1) s += `<text x="${cx}" y="${Y0 - 10}" fill="#ff6b6b" font-size="18" font-weight="800" text-anchor="middle">×</text>`;
     else if (x === 0) s += `<circle cx="${cx}" cy="${Y0 - 14}" r="6" fill="none" stroke="#9ff" stroke-width="2.4"/>`;
-    else { const cy = Y0 + (x - base) * dy + dy / 2; s += `<circle cx="${cx}" cy="${cy}" r="11" fill="#ffd23f"/>`; }
+    else { const cy = Y0 + (x - base) * dy + dy / 2; s += `<circle cx="${cx}" cy="${cy}" r="11" fill="#fbe955"/>`; }
   });
   (nums ? f.map(x => x < 0 ? 'x' : x) : ['E', 'A', 'D', 'G', 'B', 'e']).forEach((n, i) => { s += `<text x="${X0 + i * dx}" y="${H - 4}" ${nums ? `fill="#fff" font-size="${n > 9 ? 18 : 22}" font-weight="800" font-family="ui-monospace,Menlo,monospace"` : 'fill="#9aa" font-size="13"'} text-anchor="middle">${n}</text>`; });
   return s + '</svg>';

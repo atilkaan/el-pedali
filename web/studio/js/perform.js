@@ -52,11 +52,11 @@ export function initPerform(ctx) {
   $('padFit').onchange = e => { S.pads[selPad].fit = e.target.checked; save(); };
   function drawPadLine() {
     const cv = $('padLine'); if (!cv || S.tab !== 'pad') return; const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(46 * dpr), p = S.pads[selPad]; if (!w) return; if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; const c = cv.getContext('2d');
-    const beats = p.loopBeats > 0 ? p.loopBeats : 4; c.fillStyle = '#1a1612'; c.fillRect(0, 0, w, h);
-    for (let b = 0; b <= beats; b++) { const x = b / beats * (w - 2 * dpr) + dpr, bar = b % 4 === 0; c.fillStyle = bar ? '#ff6b1a' : '#6b6258'; c.fillRect(x - dpr / 2, bar ? 4 * dpr : 14 * dpr, dpr, h - (bar ? 8 : 20) * dpr); }
+    const beats = p.loopBeats > 0 ? p.loopBeats : 4; c.fillStyle = '#1c1c1c'; c.fillRect(0, 0, w, h);
+    for (let b = 0; b <= beats; b++) { const x = b / beats * (w - 2 * dpr) + dpr, bar = b % 4 === 0; c.fillStyle = bar ? '#fbe955' : '#5a5652'; c.fillRect(x - dpr / 2, bar ? 4 * dpr : 14 * dpr, dpr, h - (bar ? 8 : 20) * dpr); }
     if (pads) {
       const ph = pads.phase(selPad); if (ph >= 0) { const x = ph * (w - 2 * dpr) + dpr; c.fillStyle = '#fff'; c.fillRect(x - 1.5 * dpr, 0, 3 * dpr, h); }
-      if (pads.waiting(selPad)) { const f = pads.info[selPad], x = 1 * dpr; c.fillStyle = '#ffd24a'; c.fillRect(x, 0, 4 * dpr, h); c.font = `${11 * dpr}px sans-serif`; c.fillText('hizalama bekliyor…', 10 * dpr, h - 6 * dpr); }
+      if (pads.waiting(selPad)) { const f = pads.info[selPad], x = 1 * dpr; c.fillStyle = '#fbe955'; c.fillRect(x, 0, 4 * dpr, h); c.font = `${11 * dpr}px sans-serif`; c.fillText('hizalama bekliyor…', 10 * dpr, h - 6 * dpr); }
     }
     document.querySelectorAll('#padGrid .ph').forEach(el => { const ph = pads?.phase(+el.dataset.ph) ?? -1; el.style.width = ph >= 0 ? ph * 100 + '%' : '0'; });
   }
@@ -183,9 +183,9 @@ export function initPerform(ctx) {
     const step = Math.abs(X(1) - X(0)); let gap = Infinity; accs.forEach((a, i) => { if (i) gap = Math.min(gap, Math.abs(X(a.pos) - X(accs[i - 1].pos))); });
     const kw = Math.max(9 * dpr, Math.min(46 * dpr, gap * 0.86, step * 0.9)), fs = Math.max(8 * dpr, Math.min(15 * dpr, kw * 0.52));
     for (const a of accs) {
-      const x = X(a.pos), hot = nowN?.acc === a, nm = accName(a.n); c.fillStyle = hot ? '#5be37d' : '#0b0908d9'; c.strokeStyle = hot ? '#fff' : '#ffd23f99'; c.lineWidth = 1.5 * dpr;
+      const x = X(a.pos), hot = nowN?.acc === a, nm = accName(a.n); c.fillStyle = hot ? '#6fc3ae' : '#0b0908d9'; c.strokeStyle = hot ? '#fff' : '#fbe95599'; c.lineWidth = 1.5 * dpr;
       c.beginPath(); c.roundRect(x - kw / 2, y0 - 10 * dpr, kw, y1 - y0 + 10 * dpr, 7 * dpr); c.fill(); c.stroke();
-      c.font = `700 ${fs}px "IBM Plex Sans",sans-serif`; nm.forEach((t, k) => label(t, x, y1 - 8 * dpr - (nm.length - 1 - k) * fs * 1.15, hot ? '#06210e' : '#ffd23f'));
+      c.font = `700 ${fs}px "IBM Plex Sans",sans-serif`; nm.forEach((t, k) => label(t, x, y1 - 8 * dpr - (nm.length - 1 - k) * fs * 1.15, hot ? '#06210e' : '#fbe955'));
     }
   }
   function drawStrip() {
@@ -195,11 +195,11 @@ export function initPerform(ctx) {
     const X = q => (notes.length > 1 ? q / (notes.length - 1) : 0.5) * (w - 40 * dpr) + 20 * dpr, A = accOn(), top = A ? h / 2 : 24 * dpr, ly = A ? h - 8 * dpr : 16 * dpr;
     notes.forEach((n, i) => {
       const x = X(i), tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, songSet().key));
-      c.fillStyle = root ? '#ff6b1a' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, top, (root ? 4 : 2) * dpr, h - top - (A ? 24 * dpr : 0));
+      c.fillStyle = root ? '#fbe955' : tone ? '#f3ece4' : '#5d544b'; c.fillRect(x - (root ? 2 : 1) * dpr, top, (root ? 4 : 2) * dpr, h - top - (A ? 24 * dpr : 0));
       if (notes.length <= 22 || tone || root) { c.font = `600 ${(notes.length > 22 ? 9 : 11) * dpr}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.fillText(midiName(n), x, ly); }
     });
     if (A) drawAccs(c, X, 0, h / 2 - 2 * dpr, dpr, (t, x, y, col) => { c.textAlign = 'center'; c.fillStyle = col; c.fillText(t, x, y); });
-    const cx = soloX * (w - 40 * dpr) + 20 * dpr, hi = A && up; c.fillStyle = '#5be37d'; if (!hi) c.fillRect(cx - 2 * dpr, A ? h / 2 : 0, 4 * dpr, A ? h / 2 : h);
+    const cx = soloX * (w - 40 * dpr) + 20 * dpr, hi = A && up; c.fillStyle = '#6fc3ae'; if (!hi) c.fillRect(cx - 2 * dpr, A ? h / 2 : 0, 4 * dpr, A ? h / 2 : h);
   }
 
   // ================= gestures / keys / panic =================
@@ -242,13 +242,13 @@ export function initPerform(ctx) {
       for (let i = 0; i < 8; i++) {
         const vc = i % 4, row = i >> 2, col = flip ? 3 - vc : vc, x = col * cw, y = h * GRID.y0 + row * rh, p = S.pads[i];
         const hot = now - (hitFlash[i] || 0) < 180 || pads?.act[i];
-        c.fillStyle = hot ? '#ff6b1acc' : p.fileId ? '#000a' : '#0006'; c.fillRect(x + 4 * dpr, y + 4 * dpr, cw - 8 * dpr, rh - 8 * dpr);
+        c.fillStyle = hot ? '#fbe955cc' : p.fileId ? '#000a' : '#0006'; c.fillRect(x + 4 * dpr, y + 4 * dpr, cw - 8 * dpr, rh - 8 * dpr);
         c.strokeStyle = '#fff6'; c.lineWidth = 2 * dpr; c.strokeRect(x + 4 * dpr, y + 4 * dpr, cw - 8 * dpr, rh - 8 * dpr);
         label(`${PAD_KEYS[i].toUpperCase()} · ${p.name || 'boş'}`, x + cw / 2, y + rh / 2 + 6 * dpr, '#fff');
       }
       for (const hd of hands.lms) {
         const a = hd.lm[4], b = hd.lm[8], [x, y] = P({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        c.fillStyle = '#5be37d'; c.beginPath(); c.arc(x, y, 8 * dpr, 0, 7); c.fill();
+        c.fillStyle = '#6fc3ae'; c.beginPath(); c.arc(x, y, 8 * dpr, 0, 7); c.fill();
         const st = pinch[hd.lab], pr = hd.f.pinch;
         if (!st && pr < 0.3) {
           pinch[hd.lab] = true; const col = Math.floor(x / cw), row = Math.floor((y - h * GRID.y0) / rh);
@@ -263,18 +263,18 @@ export function initPerform(ctx) {
       const ty = A ? Math.max(h * 0.2, Math.min(h * 0.75, h * S.solo.accY)) : h * 0.16, end = Math.min(h * 0.86, h - 62 * dpr); accLine = (ty - oy) / (ey - oy);
       notes.forEach((n, i) => {
         const x = X(i), tone = isTone(n, ch), root = isRoot(n, scaleRoot(ch, songSet().key));
-        c.fillStyle = root ? '#ff6b1acc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, ty, root ? 3 * dpr : 2 * dpr, end - ty);
-        c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`; if (tone) label(midiName(n), x, A ? end + 15 * dpr : h * 0.14, root ? '#ff6b1a' : '#fff');
+        c.fillStyle = root ? '#fbe955cc' : tone ? '#ffffff88' : '#ffffff33'; c.fillRect(x - dpr, ty, root ? 3 * dpr : 2 * dpr, end - ty);
+        c.font = `600 ${12 * dpr}px "IBM Plex Sans",sans-serif`; if (tone) label(midiName(n), x, A ? end + 15 * dpr : h * 0.14, root ? '#fbe955' : '#fff');
       });
       if (A) {
         drawAccs(c, X, Math.min(h * 0.12, ty - 60 * dpr), ty - 4 * dpr, dpr, label);
-        c.fillStyle = up && nowN ? '#5be37d' : '#ffd23f'; c.fillRect(0, ty - 1 * dpr, w, 2 * dpr);
-        c.font = `600 ${11 * dpr}px "IBM Plex Sans",sans-serif`; label('♯♭ elini bu çizginin üstüne kaldır', w / 2, ty + 14 * dpr, '#ffd23f');
+        c.fillStyle = up && nowN ? '#6fc3ae' : '#fbe955'; c.fillRect(0, ty - 1 * dpr, w, 2 * dpr);
+        c.font = `600 ${11 * dpr}px "IBM Plex Sans",sans-serif`; label('♯♭ elini bu çizginin üstüne kaldır', w / 2, ty + 14 * dpr, '#fbe955');
       }
-      const cx = at(soloX), hi = A && up; c.fillStyle = '#5be37d'; if (hi) c.fillRect(cx - 2 * dpr, ty - 6 * dpr, 4 * dpr, 12 * dpr); else c.fillRect(cx - 2 * dpr, ty, 4 * dpr, end - ty);
+      const cx = at(soloX), hi = A && up; c.fillStyle = '#6fc3ae'; if (hi) c.fillRect(cx - 2 * dpr, ty - 6 * dpr, 4 * dpr, 12 * dpr); else c.fillRect(cx - 2 * dpr, ty, 4 * dpr, end - ty);
       if (nowN) { // the note being played, large, beside the line
         const t = nowN.acc ? accName(nowN.n).join(' / ') : midiName(Math.round(nowN.n)), fs = 26 * dpr; c.font = `800 ${fs}px "IBM Plex Sans",sans-serif`; const tw = c.measureText(t).width + 20 * dpr, bx = Math.max(tw / 2 + 4 * dpr, Math.min(w - tw / 2 - 4 * dpr, cx)), by = ty + (end - ty) * 0.5;
-        c.fillStyle = '#5be37d'; c.beginPath(); c.roundRect(bx - tw / 2, by - fs, tw, fs * 1.4, 10 * dpr); c.fill(); label(t, bx, by - fs * 0.05, '#06210e');
+        c.fillStyle = '#6fc3ae'; c.beginPath(); c.roundRect(bx - tw / 2, by - fs, tw, fs * 1.4, 10 * dpr); c.fill(); label(t, bx, by - fs * 0.05, '#06210e');
       }
     }
   }

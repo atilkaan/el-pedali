@@ -49,7 +49,7 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
 
   // ---------- the strip ----------
   function button() {
-    const s = song(), b = $('slBtn'), has = !!s?.solo; b.innerHTML = has ? '🎼 Solo' : '🎼 Solo ekle'; b.className = has ? 'has' + (open ? ' sel' : '') : 'add'; b.ariaLabel = has ? open ? 'Solo şeridini kapat' : 'Solo şeridini aç' : 'Bu şarkıya solo ekle'; if (has) b.setAttribute('aria-expanded', open); else b.removeAttribute('aria-expanded');
+    const s = song(), b = $('slBtn'), has = !!s?.solo; b.firstElementChild.textContent = has ? 'Solo' : 'Solo ekle'; b.className = 'dtab koyu ' + (has ? 'has' + (open ? ' sel' : '') : 'add'); b.ariaLabel = has ? open ? 'Solo şeridini kapat' : 'Solo şeridini aç' : 'Bu şarkıya solo ekle'; if (has) b.setAttribute('aria-expanded', open); else b.removeAttribute('aria-expanded');
   }
   function show(v) {
     if (!v && demo?.where === 'strip') stop(); open = v && !!song()?.solo; $('stSolo').hidden = !open; $('liveStage').classList.toggle('solo', open); button();

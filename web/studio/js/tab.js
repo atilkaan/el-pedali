@@ -1,7 +1,7 @@
 // Guitar tab as text → notes, moved to another key, drawn as a tab line and as a guitar neck. No DOM in here.
 import { isChord } from './chart.js';
 export const OPEN = [64, 59, 55, 50, 45, 40];                 // e B G D A E
-export const COLS = ['#ff9466', '#ffd23f', '#74e58f', '#52cfff', '#94a9ff', '#dc9dff'], NAMES = ['e', 'B', 'G', 'D', 'A', 'E'];
+export const COLS = ['#ff9466', '#fbe955', '#6fc3ae', '#52cfff', '#94a9ff', '#dc9dff'], NAMES = ['e', 'B', 'G', 'D', 'A', 'E'];
 export const TOP = 22, PRE = /^\s*(?:[A-Ha-h][#b]?\s*)?[|:\[\]]*/, LINE = /^\s*(?:[A-Ha-h][#b]?\s*)?[|:\[\]]*[-0-9hpbrsxXtTvVoO~\/\\|()<>\[\]{}^*.=:\s]+$/;
 export const isLine = l => LINE.test(l) && ((l.match(/-/g) || []).length > 3 || /^\s*[A-Ha-h][#b]?\s*\|-/.test(l));
 export const clean = t => t.replace(/\r/g, '').replace(/[\u2010-\u2015\u2212\u2500]/g, '-').replace(/[\u2502\u2503\uFF5C]/g, '|').replace(/\t/g, '    ');
@@ -125,13 +125,13 @@ export function neck({ lo, hi, w, h, marks = [], links = [], id, tap = false }) 
   const o = { far: 0, dim: 1, soon: 2, next: 3, now: 4 }, seen = m => m.f >= lo && m.f <= hi, spot = m => [g.mid(m.f) + aside(marks, m) * R, pad + m.s * gap], size = k => k === 'now' ? R + 1 : k === 'next' ? R : k === 'soon' ? R * .82 : k === 'dim' ? R * .8 : Math.min(4, gap * .3);
   for (const m of [...marks].sort((a, b) => o[a.k] - o[b.k])) { if (!seen(m)) continue; const [cx, cy] = spot(m), x = r1(cx), y = r1(cy), c = COLS[m.s], r = r1(size(m.k)), num = (cl, z, dx = 0) => `<text class="${cl}" x="${r1(cx + dx)}" y="${r1(cy + z * .36)}" font-size="${r1(z)}">${m.f}</text>`;
     s += m.k === 'now' ? `<circle cx="${x}" cy="${y}" r="${r1(R + 6)}" fill="${c}" opacity=".34"/><circle class="nw" cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2.6"/>${num('nnm', R * 1.12)}`
-      : m.k === 'next' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#140a04" stroke-width="1.6"/>${num('nnm', R * 1.12)}`
+      : m.k === 'next' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#111111" stroke-width="1.6"/>${num('nnm', R * 1.12)}`
       : m.k === 'soon' || m.k === 'dim' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#160c07" fill-opacity="${m.k === 'dim' ? .8 : .92}" stroke="${c}" stroke-width="2"/>${num('nnl', R)}` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".6"/>`;
     if (m.n > 1) s += `<g class="ntm"><rect x="${r1(cx + r * .5)}" y="${r1(cy - r - 5)}" width="19" height="13" rx="6.5"/><text x="${r1(cx + r * .5 + 9.5)}" y="${r1(cy - r + 5)}">×${m.n}</text></g>`; }
   // arrows run from edge to edge; on one string (or nearly) they bow away from it, upwards, near the top edge downwards
   for (const [p, q, faint] of links) { if (!seen(p) || !seen(q) || (p.s === q.s && p.f === q.f)) continue; const [x1, y1] = spot(p), [x2, y2] = spot(q), dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), ra = size(p.k) + 2.5, rb = size(q.k) + 2.5; if (d < ra + rb + 3) continue;
     const flat = Math.abs(dy) < gap * .5, side = y1 < R * 2.2 ? 1 : -1, bow = flat ? side * Math.min(gap * 1.05 + 2, 9 + d * .16) : 0, mx = (x1 + x2) / 2 + (flat ? 0 : -dy / d * 5), my = (y1 + y2) / 2 + bow * 1.5 + (flat ? 0 : dx / d * 5), un = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, [ax, ay] = un(mx - x1, my - y1), [bx, by] = un(mx - x2, my - y2), sx = x1 + ax * ra, sy = y1 + ay * ra, ex = x2 + bx * rb, ey = y2 + by * rb, A = 6.5, path = `M${r1(sx)} ${r1(sy)}Q${r1(mx)} ${r1(my)} ${r1(ex + bx * 4)} ${r1(ey + by * 4)}`, tip = `M${r1(ex)} ${r1(ey)}L${r1(ex + bx * A - by * A * .62)} ${r1(ey + by * A + bx * A * .62)}L${r1(ex + bx * A + by * A * .62)} ${r1(ey + by * A - bx * A * .62)}Z`;
-    s += `<g class="nar" opacity="${faint ? .5 : 1}"><path d="${path}" fill="none" stroke="#140a04" stroke-width="5" stroke-linecap="round"/><path d="${tip}" fill="#fff" stroke="#140a04" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><path d="${path}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`; }
+    s += `<g class="nar" opacity="${faint ? .5 : 1}"><path d="${path}" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round"/><path d="${tip}" fill="#fff" stroke="#111111" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><path d="${path}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`; }
   return s + '</svg>';
 }
 // frets the notes need, at least five wide

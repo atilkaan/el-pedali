@@ -180,6 +180,8 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   $('soChords').addEventListener('change', e => { const i = +e.target.closest('.lc').dataset.i, v = e.target.value; if (e.target.matches('.lr')) setRoot(i, +v); else if (e.target.matches('.ln')) setLen(i, +v); else setKind(i, v); });
   $('soChords').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(+b.dataset.c); api.tap(+b.dataset.c, chords()[+b.dataset.c]); mark(true); } });
   $('loopSrc').onclick = e => { const b = e.target.closest('button'); if (b) source(b.dataset.f); };
+  // the boxes for changing the chords stay away until they are wanted: the chord buttons get the room
+  $('loopEd').onclick = () => { const v = $('loopBox').classList.toggle('led'); $('loopEd').setAttribute('aria-pressed', v); $('loopEd').classList.toggle('sel', v); $('loopEd').textContent = v ? 'Düzenlemeyi bitir' : 'Akorları düzenle'; };
   $('loopMinus').onclick = () => count(names().length - 1); $('loopPlus').onclick = () => count(names().length + 1); $('loopN').onchange = e => count(+e.target.value);
   $('loopLook').onchange = e => { const v = e.target.value; edit(() => { o.look = v; for (const x of o.loop) delete x.v; }); };
   $('loopOld').onclick = () => { const n = shape(); wear(o.old); o.old = n; if (o.from === 'song') source('own'); else done(); };
@@ -245,7 +247,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   // ---------- the strip on the stage: the same boxes, moved there while it is open ----------
   function show(v) {
     if (v === open) return; open = v; $('stArp').hidden = !v; $('liveStage').classList.toggle('arpo', v);
-    if (v) { for (const id of ['loopBox', 'arpSet']) { const n = $(id), h = document.createComment(id); n.before(h); homes.push([h, n]); $('stArpIn').append(n); } } else { for (const [h, n] of homes) { h.after(n); h.remove(); } homes = []; }
+    if (v) { for (const id of ['loopBox', 'arpSet', 'arpEcho']) { const n = $(id), h = document.createComment(id); n.before(h); homes.push([h, n]); $('stArpIn').append(n); } } else { for (const [h, n] of homes) { h.after(n); h.remove(); } homes = []; }
     drawn = ''; asking = false; draw(); api.page().arpShown(v);
   }
   $('stArpT').onclick = () => show(!open); $('stArpX').onclick = () => show(false); $('stArpP').onclick = () => turn(!isOn());
