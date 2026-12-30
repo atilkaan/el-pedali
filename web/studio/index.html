@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://lrclib.net https://akorpro.com.tr https://www.akorpro.com.tr https://repertuarim.com https://www.repertuarim.com https://r.jina.ai https://api.allorigins.win https://generativelanguage.googleapis.com https://gleitz.github.io https://raw.githubusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://lrclib.net https://akorpro.com.tr https://www.akorpro.com.tr https://repertuarim.com https://www.repertuarim.com https://r.jina.ai https://api.allorigins.win https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai https://gleitz.github.io https://raw.githubusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#181818">
 <script src="js/tema.js"></script>
@@ -483,7 +483,13 @@
     <div class="sdin">
       <div class="sdh"><div><h2 id="sdTitle">Solo ekle</h2><small id="sdSong"></small></div><button class="xbtn" id="sdX" aria-label="Kapat">✕</button></div>
       <div id="sdFind"></div>
-      <form id="sdKeyBox" hidden><label for="sdGem">Gemini anahtarın (bir kez)</label><div><input id="sdGem" type="password" autocomplete="off" spellcheck="false" placeholder="Anahtarı yapıştır"><button class="go">Kaydet</button></div><small><a target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Ücretsiz anahtar al ↗</a> Google hesabınla açılır. Anahtar yalnız bu cihazda durur. Gemini’ye şarkının adı, tonu, temposu ve akorları gider; ücretsiz kullanımda Google bunları ürünlerini geliştirmek için kullanabilir.</small></form>
+      <form id="sdKeyBox" hidden>
+        <label>Yapay zekâ <select id="sdAiP"></select></label>
+        <label>Anahtar <input id="sdGem" type="password" autocomplete="off" spellcheck="false"></label>
+        <label>Model <input id="sdAiM" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <small><a id="sdAiL" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Anahtar al ↗</a> <span id="sdAiN"></span> Anahtar yalnız bu cihazda durur ve yalnız seçtiğin firmaya gider. Şarkının sözleri gönderilmez.</small>
+        <div><button class="go">Kaydet ve bul</button><button type="button" id="sdAiDel">Anahtarı sil</button></div>
+      </form>
       <p id="sdTip"></p>
       <div class="sdtx"><textarea id="sdText" rows="7" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Solo tabı"></textarea><i id="sdMark" hidden></i></div>
       <small id="sdMsg" role="status"></small>
