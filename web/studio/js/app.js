@@ -63,6 +63,13 @@ const mouth = new Mouth(), SOURCES = { ...HAND_SOURCES, ...FACE_SOURCES }, isMou
 const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
 let perf = null, arr = null, camOn = false;
+// ---------- the look ----------
+const TEMA = { dosya: '#181818', pedal: '#141210' };
+function tema(k) {
+  if (!Object.hasOwn(TEMA, k)) k = 'dosya'; S.tema = k; document.documentElement.dataset.tema = k; document.querySelector('meta[name=theme-color]').content = TEMA[k];
+  for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.temaSec === k);
+}
+tema(S.tema); $('temas').onclick = e => { const b = e.target.closest('button'); if (b) { tema(b.dataset.temaSec); save(); } };
 
 // ---------- toast ----------
 let toastT;
@@ -70,7 +77,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // ---------- tabs ----------
 // 4 main tabs; each one opens the screen last used in its group (S.sub)
-const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands' };
+const MAIN = { orig: 'chart', kara: 'chart', pad: 'solo', looper: 'solo', drums: 'solo', tuner: 'hands', io: 'hands', tema: 'hands' };
 S.sub = S.sub && typeof S.sub === 'object' ? S.sub : {};
 function showTab(t) {
   if (!$('t-' + t)) t = 'pedals'; const m = MAIN[t] || t; S.tab = t; S.sub[m] = t; document.body.dataset.tab = t; save();

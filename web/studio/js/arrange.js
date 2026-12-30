@@ -16,6 +16,7 @@ const TABS = {
   drums: { p: [['play', '#drPlay'], ['pat', '#patterns'], ['bpm', '#bpm'], ['vol', '#drVol']], g: [['beat', 'Ritim', ['play', 'pat']], ['tempo', 'Tempo ve ses', ['bpm', 'vol'], 'sari']] },
   tuner: { p: [['tuner', '.tuner'], ['str', '#strings']], g: [['tuner', 'Akort göstergesi', ['tuner']], ['str', 'Teller', ['str'], 'yesil']] },
   hands: { p: [['hand', '#gHand'], ['map', '[data-gc=all]'], ['cal', '#btnCal'], ['live', '#live']], g: [['map', 'Hareket listesi', ['map']], ['hand', 'El seçimi', ['hand'], 'mavi'], ['cal', 'Kalibrasyon', ['cal'], 'sari'], ['live', 'Canlı el', ['live'], 'kirmizi']] },
+  tema: { p: [['tema', '#temas']], g: [['tema', 'Tema', ['tema']]] },
   io: { p: [['audio', '#srcSel'], ['midi', '#midiBox'], ['bank', '#bkBox']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['midi', 'MIDI', ['midi'], 'mor'], ['bank', 'Ses bankam', ['bank'], 'yesil']] },
 };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };

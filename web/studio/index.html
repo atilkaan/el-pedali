@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://lrclib.net https://akorpro.com.tr https://www.akorpro.com.tr https://repertuarim.com https://www.repertuarim.com https://r.jina.ai https://api.allorigins.win https://gleitz.github.io https://raw.githubusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#181818">
+<script src="js/tema.js"></script>
 <title>El Pedalı Stüdyo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -29,6 +30,7 @@
         <button class="round" id="btnFull" data-l="Ekran" aria-label="Tam ekran" title="Tam ekran">⛶</button>
         <button class="round" id="btnFlip" data-l="Çevir" aria-label="Kamerayı çevir" title="Kamerayı çevir">⟲</button>
         <button class="round" id="btnArr" data-l="Düzenle" aria-pressed="false" aria-label="Ekranı düzenle" title="Bu ekrandaki grupların sırasını değiştir">⇅</button>
+        <button class="round" id="btnTema" data-go="tema" data-l="Tema" aria-label="Tema seç" title="Tema seç">◐</button>
         </div>
         <button class="round rec" id="btnRec" data-l="Kayıt" aria-label="Kayıt" title="Video kaydı"><span></span></button>
         <button class="round" id="btnMore" aria-controls="moreMenu" aria-expanded="false" aria-label="Diğer: yardım, tam ekran, kamerayı çevir, ekranı düzenle"><i></i><i></i><i></i></button>
@@ -319,7 +321,7 @@
     </div>
 
     <div class="tab" id="t-tuner">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner" class="sel">Akort</button><button data-go="io">Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner" class="sel">Akort</button><button data-go="io">Ses · MIDI</button><button data-go="tema">Tema</button></div>
       <div class="tuner">
         <div class="note" id="tnNote">—</div>
         <div class="needle"><i id="tnNeedle"></i><b></b></div>
@@ -330,7 +332,7 @@
     </div>
 
     <div class="tab" id="t-hands">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands" class="sel">Eller</button><button data-go="tuner">Akort</button><button data-go="io">Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands" class="sel">Eller</button><button data-go="tuner">Akort</button><button data-go="io">Ses · MIDI</button><button data-go="tema">Tema</button></div>
       <div class="row">
         <label>Hareket komutları (footswitch) eli
           <select id="gHand"><option value="L">Sol el</option><option value="R">Sağ el</option><option value="off">Kapalı</option></select></label>
@@ -348,8 +350,16 @@
       <div class="live" id="live"></div>
     </div>
 
+    <div class="tab" id="t-tema">
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner">Akort</button><button data-go="io">Ses · MIDI</button><button data-go="tema" class="sel">Tema</button></div>
+      <div class="temas" id="temas" role="group" aria-label="Uygulamanın görünümü">
+        <button data-tema-sec="dosya" aria-pressed="true"><span class="tmp" aria-hidden="true"><b>Şarkı</b><i></i><em>AmFC</em><p><u></u><u></u><u></u><u></u></p></span><span>Dosya sekmeleri</span><small>Koyu zemin. Ayarlar alttaki renkli sekmelerden açılır.</small></button>
+        <button data-tema-sec="pedal" aria-pressed="false"><span class="tmp ped" aria-hidden="true"><b>Şarkı</b><i></i><p><u></u><u></u><u></u></p><em>AmFC</em></span><span>Pedal turuncusu</span><small>Şarkı turuncu pedal kutusunda. Ayarlar onun altındaki düğmelerden açılır.</small></button>
+      </div>
+    </div>
+
     <div class="tab" id="t-io">
-      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner">Akort</button><button data-go="io" class="sel">Ses · MIDI</button></div>
+      <div class="subnav" role="group" aria-label="Ayarlar görünümü"><button data-go="hands">Eller</button><button data-go="tuner">Akort</button><button data-go="io" class="sel">Ses · MIDI</button><button data-go="tema">Tema</button></div>
       <div class="row">
         <label>Giriş <select id="srcSel"></select></label>
         <label>Gecikme modu <select id="latMode"><option value="interactive">Düşük gecikme</option><option value="balanced">Dengeli (çıtırtı varsa)</option></select></label>

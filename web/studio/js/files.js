@@ -1,7 +1,7 @@
 // Written by tools/kontrol.mjs: the files of this version and their fingerprints
 self.FILES = {
- "index.html": "49b61a8fe3771b33",
- "style.css": "ed0b1dbae518174f",
+ "index.html": "c73e96704ca53881",
+ "style.css": "d4567f072e3ef80c",
  "manifest.json": "8541eb5a242018ed",
  "icon-192.png": "876d3f6b39a7afe0",
  "icon-512.png": "b9c4fb16f9beb488",
@@ -14,9 +14,9 @@ self.FILES = {
  "img/hand-10000.jpg": "be5df66e84287cdc",
  "img/hand-11111.jpg": "7eff5534c20045f5",
  "img/hand-pinch.jpg": "67278a6fd00a8f81",
- "js/app.js": "e6660b0a9b326acd",
+ "js/app.js": "c87e4bf23f628de6",
  "js/arp.js": "95b65722cb09de57",
- "js/arrange.js": "9a5a999a205c2a72",
+ "js/arrange.js": "8924b5860a56fa26",
  "js/audio.js": "d07a94b1b4fcf698",
  "js/autofill.js": "591a49befa780a4b",
  "js/bank.js": "b73967672410326b",
@@ -30,7 +30,7 @@ self.FILES = {
  "js/face.js": "02f4e90a89d6d310",
  "js/gestures.js": "ac3bf09c674c6609",
  "js/hand.js": "3ceda585dd3a65a1",
- "js/howto.js": "444b13f869578a87",
+ "js/howto.js": "bd62459e9b9d2dec",
  "js/jazz.js": "7a21d72312d8818d",
  "js/karaoke.js": "d6d6a7c3bbb3a67d",
  "js/karaokes.js": "73f2bf1b7b38e4e7",
@@ -56,10 +56,11 @@ self.FILES = {
  "js/tab.js": "19cc8c1cf140aca1",
  "js/tabedit.js": "9db84a03fdc8d0b4",
  "js/takes.js": "11f11d8cb75f5def",
+ "js/tema.js": "7973286f4aa75554",
  "js/tones.js": "824549ad5952afe0",
  "js/triads.js": "16b7c7c93cf73861",
  "js/tuner.js": "5cc21656554869e5",
- "js/version.js": "1c710aeac492d571",
+ "js/version.js": "b7f9979b0b885de2",
  "js/worklets.js": "a484b2d008261bc0",
  "js/yayli.js": "da14f47032419be6"
 };
