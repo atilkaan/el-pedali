@@ -6,6 +6,7 @@ import { transposeSym, pcOf, splitChord, isMinor, KEY_ROOTS } from './chart.js';
 import { fold } from './setlists.js';
 import { SOLOS } from './solos.js';
 import { findTabs, getTab, isTabUrl } from './tabweb.js';
+import { loadKey, saveKey, writeSolo } from './gemini.js';
 
 const PAGE = new Map(SOLOS.map(([t, u, full]) => [fold(t), { u, full }]));
 const EXAMPLE = 'e|---------------------|\nB|--------5--8--5------|\nG|--5--7-----------7---|\nD|---------------------|\nA|---------------------|\nE|---------------------|';
@@ -107,8 +108,8 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     $('sdRow').innerHTML = '<option value="">Belli değil, elimle açarım</option>' + a.map((r, i) => `<option value="${i}">${i + 1}. satır${r.section && r.section !== 'N' ? ' · ' + esc(r.section) : ''} · ${esc((r.lyric.trim() || r.chords.map(c => c.sym).join(' ')).slice(0, 26))}</option>`).join(''); $('sdRow').value = sol ? sol.r ?? '' : guess < 0 ? '' : guess;
     const m = isMinor(s.key) ? 'm' : '', at = pc(sol?.k || s.key); $('sdKey').innerHTML = KEY_ROOTS.map((_, i) => { const n = transposeSym('C' + m, i, api.flats()); return `<option value="${n}"${i === at ? ' selected' : ''}>${n}${i === pc(s.key) ? ' (orijinal)' : i === ((pc(s.key) + s.shift) % 12 + 12) % 12 ? ' (şu anki)' : ''}</option>`; }).join('');
     const hit = PAGE.get(fold(s.title)), q = 'https://www.google.com/search?q=' + encodeURIComponent(`${s.title} ${api.artist()} gitar solo tab`), site = hit && (/songsterr/.test(hit.u) ? 'Songsterr' : 'Ultimate Guitar');
-    $('sdFind').innerHTML = '<button id="sdGet"></button><button id="sdPaste">📋 Kopyaladığımı yaz</button>' + (hit && site === 'Songsterr' ? `<a class="btn hit" target="_blank" rel="noopener" href="${esc(hit.u)}">${site} ↗</a>` : '') + `<a class="btn" target="_blank" rel="noopener" href="${esc(q)}">Google ↗</a>`;
-    web = { l: null, i: 0 }; getLabel(); $('sdGet').onclick = () => fromWeb(); $('sdPaste').onclick = fromClip; $('sdTip').textContent = TIP;
+    $('sdFind').innerHTML = '<button id="sdGet"></button><button id="sdAi"></button><button id="sdPaste">📋 Kopyaladığımı yaz</button>' + (hit && site === 'Songsterr' ? `<a class="btn hit" target="_blank" rel="noopener" href="${esc(hit.u)}">${site} ↗</a>` : '') + `<a class="btn" target="_blank" rel="noopener" href="${esc(q)}">Google ↗</a>`;
+    web = { l: null, i: 0 }; getLabel(); aiLabel(); $('sdKeyBox').hidden = true; $('sdAi').onclick = fromAi; $('sdGet').onclick = () => fromWeb(); $('sdPaste').onclick = fromClip; $('sdTip').textContent = TIP;
     was = JSON.stringify(draft()); dp = 0; $('soloDlg').hidden = false; $('soloDlg').scrollTop = 0; reread(); cur = E.curOf(prev.t.notes[0]); paint2({ turn: false }); const f = prev.bars.flatMap(b => b.n.map(x => x.f)).filter(x => x > 0), mid = f.length ? (Math.min(...f) + Math.max(...f)) / 2 : 7; fret.scrollLeft = neckGeo(0, 22, NW).mid(Math.round(mid)) - fret.clientWidth / 2;
   }
   const close = () => { if (JSON.stringify(draft()) !== was && area.value.trim() && !close.sure) { close.sure = true; setTimeout(() => { close.sure = false; }, 4000); toast('Kaydedilmedi. Kapatmak için ✕’e bir daha bas'); return; } close.sure = false; dialog(false); };
@@ -208,6 +209,18 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     } catch (e) { if (!mine()) return; end = 'Tab alınamadı'; $('sdTip').textContent = `Tab alınamadı (${e.message}). Yeniden dene ya da Google’dan sayfayı kopyala, “Kopyaladığımı yaz”a dokun.`; }
     getLabel(); toast(end);
   }
+  // a solo written by Gemini for the chords where the solo is played (without a chosen line: the first ones)
+  const aiLabel = t => { const b = $('sdAi'); b.disabled = !!t; b.textContent = t || '✨ Gemini’ye yazdır'; };
+  function aiKey(text) { $('sdKeyBox').hidden = false; $('sdGem').value = ''; $('sdGem').focus(); if (text) toast(text); }
+  async function fromAi() {
+    if (!loadKey()) { aiKey(); return; } const w = web, s = song(), mine = () => w === web && !$('soloDlg').hidden, a = api.rows(), r = $('sdRow').value, chords = a.slice(r === '' ? 0 : +r).flatMap(x => x.chords.map(c => c.sym)).slice(0, 8); let end = '';
+    aiLabel('⏳ Yazıyor'); try {
+      const t = await writeSolo({ title: s.title, artist: api.artist() || '', key: s.key, bpm: s.bpm, chords }, AbortSignal.timeout(80000)); if (!mine()) return;
+      $('sdKey').selectedIndex = pc(s.key); put(t); end = 'Gemini soloyu yazdı'; $('sdTip').textContent = 'Bunu Gemini yazdı, kayıttaki solonun aynısı olmayabilir. Dinle, beğenmediğin notayı sapta düzelt ya da yeniden yazdır.';
+    } catch (e) { if (!mine()) return; end = e.message; if (e.key) aiKey(); }
+    aiLabel(); toast(end);
+  }
+  $('sdKeyBox').onsubmit = e => { e.preventDefault(); const v = $('sdGem').value; if (!v.trim() || !saveKey(v)) { toast('Bu bir Gemini anahtarına benzemiyor'); return; } $('sdGem').value = ''; $('sdKeyBox').hidden = true; fromAi(); };
   area.addEventListener('beforeinput', e => {
     const t = e.inputType, v = area.value, a = area.selectionStart, b = area.selectionEnd; due = null; pasteAt = a; if (demo) stop(); if (t === 'historyUndo') { e.preventDefault(); back(); return; } if (e.isComposing || /Composition/.test(t)) return;
     const r = /^delete/.test(t) ? E.eraseText(v, a, b, /Forward/.test(t) ? 1 : -1) : /^insert(Text|FromPaste|ReplacementText)$/.test(t) ? E.typeText(v, a, b, e.data ?? e.dataTransfer?.getData('text/plain') ?? '') : null; if (!r) return; if (e.cancelable) { e.preventDefault(); wrote(r.v, r.a); } else due = r;
