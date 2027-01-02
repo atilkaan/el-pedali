@@ -2,7 +2,7 @@
 // APP: the files of this version, put away together when the version arrives and then served from here, so a slow network cannot hold the app up on stage.
 // KEEP: big files that never change under the same name (hand and face models, fonts, recorded sounds). They stay when a new version comes; a changed one gets a new name.
 importScripts('js/files.js');
-const V = 'v115', APP = 'elpedali-' + V, KEEP = 'elpedali-kalici-1', ROOT = new URL('./', location.href).pathname;
+const V = 'v116', APP = 'elpedali-' + V, KEEP = 'elpedali-kalici-1', ROOT = new URL('./', location.href).pathname;
 const big = p => p.startsWith('vendor/') || p.startsWith('ses/');
 const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {

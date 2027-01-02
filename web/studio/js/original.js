@@ -32,16 +32,16 @@ export function initOriginal({ S, $, esc, toast, lib, picked, onPlay }) {
   function list() {
     const q = fold($('orSearch').value), all = shownSongs().filter(s => !q || fold(s.title + ' ' + s.artist).includes(q));
     $('orCount').textContent = shownSongs().length + ' şarkı';
-    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return songRow(esc, { k: s.k, title: s.title, artist: (songFiles.has(s.k) ? '🎵 ' : '') + (ok ? s.artist : 'link ekle'), attr: `data-k="${esc(s.k)}"`, lead: `<i>${ok ? (on && playing ? '❚❚' : '▶') : '＋'}</i>`, cur: on, cls: 'orrow' }); }).join('') || sets.emptyHtml(songs().length, q, esc, '');
+    $('orList').innerHTML = all.map(s => { const ok = has(s.k), on = s.k === sel; return songRow(esc, { k: s.k, title: s.title, artist: (songFiles.has(s.k) ? '\ue00e ' : '') + (ok ? s.artist : 'link ekle'), attr: `data-k="${esc(s.k)}"`, lead: `<i>${ok ? (on && playing ? '\ue004' : '\ue001') : '\ue00a'}</i>`, cur: on, cls: 'orrow' }); }).join('') || sets.emptyHtml(songs().length, q, esc, '');
   }
   function head() {
     const s = songs().find(x => x.k === sel); $('orTitle').textContent = s ? s.title : 'Şarkı seç'; $('orNowT').innerHTML = s ? esc(s.title) + (s.artist ? ` <span>${esc(s.artist)}</span>` : '') : 'Şarkı seçilmedi';
     $('orArtist').textContent = !s ? '' : songFiles.has(sel) ? (s.artist ? s.artist + ' · ' : '') + 'kendi dosyan' : own[sel] ? 'Kendi linkin' : s.artist; $('orLink').value = '';
     $('orLink').placeholder = idsOf(sel).length ? 'Başka bir kayıt için YouTube linki yapıştır' : 'YouTube linkini yapıştır'; $('orSave').textContent = idsOf(sel).length ? 'Linki değiştir' : 'Linki kaydet';
-    const f = songFiles.has(sel); $('orFile').textContent = f ? '🎵 Dosyayı değiştir' : "🎵 Kendi mp3'ünü yükle"; $('orFileDel').hidden = !f; $('orPnl').hidden = f;
+    const f = songFiles.has(sel); $('orFile').textContent = f ? '\ue00e Dosyayı değiştir' : "\ue00e Kendi mp3'ünü yükle"; $('orFileDel').hidden = !f; $('orPnl').hidden = f;
     $('orReset').hidden = !(own[sel] && base.has(sel));
   }
-  function paint() { document.body.classList.toggle('orplay', local && playing); $('orPlay').textContent = playing ? '❚❚ Durdur' : '▶ Çal'; $('orPlay').classList.toggle('on', playing); for (const b of $('orList').querySelectorAll('button[data-k]')) { const on = b.dataset.k === sel; b.parentNode.classList.toggle('cur', on); if (has(b.dataset.k)) b.firstChild.textContent = on && playing ? '❚❚' : '▶'; } }
+  function paint() { document.body.classList.toggle('orplay', local && playing); $('orPlay').textContent = playing ? '\ue004 Durdur' : '\ue001 Çal'; $('orPlay').classList.toggle('on', playing); for (const b of $('orList').querySelectorAll('button[data-k]')) { const on = b.dataset.k === sel; b.parentNode.classList.toggle('cur', on); if (has(b.dataset.k)) b.firstChild.textContent = on && playing ? '\ue004' : '\ue001'; } }
   const say = t => { $('orMsg').innerHTML = t; $('orMsg').hidden = !t; };
   function next() { // error on this video: try the next known recording of the same song
     const bad = tries.shift(); if (tries.length) { load(tries[0]); return; }

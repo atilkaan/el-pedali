@@ -31,14 +31,14 @@ export function initGestures({ S, save, $, toast, onChange }) {
     return (sc && ACTIONS.find(a => a.scope === sc && get(a.id) === g)) || ACTIONS.find(a => a.scope === 'g' && get(a.id) === g) || null;
   }
   const chip = a => { const c = conflicts(a.id), sh = shadows(a.id), g = get(a.id);
-    return `<button class="gbtn ${c.length ? 'warn' : ''}" data-act="${a.id}" title="${c.length ? 'Çakışma: ' + c.map(x => x.label).join(', ') : sh.length ? 'Bu ekranda ' + sh.map(x => x.label).join(', ') + ' yerine geçer' : 'El hareketini değiştir'}"><span>${a.label}</span><b>${c.length ? '⚠ ' : ''}✋ ${GL[g]}</b></button>`; };
+    return `<button class="gbtn ${c.length ? 'warn' : ''}" data-act="${a.id}" title="${c.length ? 'Çakışma: ' + c.map(x => x.label).join(', ') : sh.length ? 'Bu ekranda ' + sh.map(x => x.label).join(', ') + ' yerine geçer' : 'El hareketini değiştir'}"><span>${a.label}</span><b>${c.length ? '\ue021 ' : ''}\ue010 ${GL[g]}</b></button>`; };
   function mount() {
     document.querySelectorAll('[data-gc]').forEach(el => {
       const sc = el.dataset.gc;
       if (sc === 'all') el.innerHTML = Object.entries(SCOPES).map(([k, n]) => `<h4>${n}</h4><div class="gchips">${ACTIONS.filter(a => a.scope === k).map(chip).join('')}</div>`).join('');
       else el.innerHTML = ACTIONS.filter(a => a.scope === sc || (sc === 'looper' && a.id === 'loop')).map(chip).join('');
     });
-    const w = $('gWarn'); if (w) { const bad = ACTIONS.filter(a => conflicts(a.id).length); w.hidden = !bad.length; w.textContent = bad.length ? '⚠ Çakışan el hareketleri var: ' + bad.map(a => `${a.label} (${GL[get(a.id)]})`).join(', ') + '. Birine farklı bir hareket ata; uyarı o zaman kalkar.' : ''; }
+    const w = $('gWarn'); if (w) { const bad = ACTIONS.filter(a => conflicts(a.id).length); w.hidden = !bad.length; w.textContent = bad.length ? '\ue021 Çakışan el hareketleri var: ' + bad.map(a => `${a.label} (${GL[get(a.id)]})`).join(', ') + '. Birine farklı bir hareket ata; uyarı o zaman kalkar.' : ''; }
     onChange?.();
   }
   const dlg = document.createElement('dialog'); dlg.className = 'how gdlg'; document.body.appendChild(dlg);
@@ -46,17 +46,17 @@ export function initGestures({ S, save, $, toast, onChange }) {
   function render() {
     const a = act(cur), g = get(cur), c = conflicts(cur), sh = shadows(cur);
     const owner = x => { const o = ACTIONS.find(b => b.scope === a.scope && b.id !== a.id && get(b.id) === x); return o ? o.label : ''; };
-    dlg.innerHTML = `<div class="howh"><h2>${a.label}</h2><button class="xbtn" id="gClose" aria-label="Kapat">✕</button></div>
+    dlg.innerHTML = `<div class="howh"><h2>${a.label}</h2><button class="xbtn" id="gClose" aria-label="Kapat">\ue005</button></div>
       <p class="small">${SCOPES[a.scope]} hangi el hareketi bunu yapsın? Hareketi yarım saniye sabit tut.</p>
-      ${c.length ? `<div class="gw">⚠ Çakışma: <b>${GL[g]}</b> hareketi şu işleve de atanmış: ${c.map(x => x.label).join(', ')}. Alternatif bir hareket seç (ya da öbür işlevi değiştir). Bu uyarı çakışma bitene kadar kalkmaz.</div>` : ''}
+      ${c.length ? `<div class="gw">\ue021 Çakışma: <b>${GL[g]}</b> hareketi şu işleve de atanmış: ${c.map(x => x.label).join(', ')}. Alternatif bir hareket seç (ya da öbür işlevi değiştir). Bu uyarı çakışma bitene kadar kalkmaz.</div>` : ''}
       ${!c.length && sh.length ? `<div class="gi">ℹ Bu ekranda ${GL[g]}, "${sh.map(x => x.label).join(', ')}" yerine bunu yapar.</div>` : ''}
-      <div class="hgrid">${Object.keys(GL).map(k => { const o = k === 'none' ? '' : owner(k); return `<button class="gpick ${k === g ? 'sel' : ''} ${o ? 'used' : ''}" data-g="${k}"><div class="hg">${k === 'none' ? '<div class="gno">✕</div>' : art(FING[k].map(Boolean))}</div><b>${GL[k]}</b><span>${o ? 'Kullanımda: ' + o : k === g ? 'Seçili' : ''}</span></button>`; }).join('')}</div>`;
+      <div class="hgrid">${Object.keys(GL).map(k => { const o = k === 'none' ? '' : owner(k); return `<button class="gpick ${k === g ? 'sel' : ''} ${o ? 'used' : ''}" data-g="${k}"><div class="hg">${k === 'none' ? '<div class="gno">\ue005</div>' : art(FING[k].map(Boolean))}</div><b>${GL[k]}</b><span>${o ? 'Kullanımda: ' + o : k === g ? 'Seçili' : ''}</span></button>`; }).join('')}</div>`;
   }
   dlg.onclick = e => {
     if (e.target.id === 'gClose') return dlg.close();
     const b = e.target.closest('.gpick'); if (!b) return;
     S.gmap[cur] = b.dataset.g; save(); render(); mount();
-    if (conflicts(cur).length) toast('⚠ Çakışma var, alternatif seç'); else toast(`${act(cur).label}: ${GL[b.dataset.g]}`);
+    if (conflicts(cur).length) toast('\ue021 Çakışma var, alternatif seç'); else toast(`${act(cur).label}: ${GL[b.dataset.g]}`);
   };
   document.addEventListener('click', e => { const b = e.target.closest('.gbtn'); if (!b) return; cur = b.dataset.act; render(); try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } });
   mount();

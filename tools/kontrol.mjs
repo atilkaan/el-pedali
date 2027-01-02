@@ -8,7 +8,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url)), APP = ROOT + 'web/st
 const js = readdirSync(APP + 'js').filter(f => f.endsWith('.js')).map(f => 'js/' + f).sort();
 
 // ---- the file list (path → first 16 digits of its SHA-256), read by sw.js and by the update step in app.js
-const names = ['index.html', 'style.css', 'manifest.json', ...readdirSync(APP).filter(f => /^icon/.test(f)), ...readdirSync(APP + 'img').map(f => 'img/' + f), ...js.filter(f => f !== 'js/files.js')];
+const names = ['index.html', 'style.css', 'olcu.css', 'sade.css', 'manifest.json', ...readdirSync(APP).filter(f => /^icon/.test(f)), ...readdirSync(APP + 'img').map(f => 'img/' + f), ...js.filter(f => f !== 'js/files.js')];
 const list = '// Written by tools/kontrol.mjs: the files of this version and their fingerprints\nself.FILES = ' + JSON.stringify(Object.fromEntries(names.map(f => [f, createHash('sha256').update(readFileSync(APP + f)).digest('hex').slice(0, 16)])), null, 1) + ';\n';
 if (process.argv.includes('--yaz')) writeFileSync(APP + 'js/files.js', list);
 if (!existsSync(APP + 'js/files.js') || read('js/files.js') !== list) say('js/files.js', 'eski: node tools/kontrol.mjs --yaz');
@@ -24,7 +24,7 @@ if (!v || v !== s) say('sürüm', `version.js ${v}, sw.js ${s}`); if (!readFileS
 // ---- security
 const HOSTS = ['www.youtube.com', 'lrclib.net', 'akorpro.com.tr', 'r.jina.ai', 'api.allorigins.win', 'gleitz.github.io', 'raw.githubusercontent.com', 'www.w3.org', 'www.google.com', 'www.songsterr.com', 'tabs.ultimate-guitar.com', 'www.ultimate-guitar.com', 'generativelanguage.googleapis.com', 'aistudio.google.com', 'api.openai.com', 'platform.openai.com', 'api.anthropic.com', 'platform.claude.com', 'openrouter.ai']; // google and songsterr: only links the user opens
 // values that are written into the page as they are, because the app makes them itself (fixed names, numbers). A new one is looked at first, then added here; anything typed, imported or fetched goes through esc()
-const OWN = ['d.name', "d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name", 'PEDALS[c.type].name', 'p.name', 'a.id', 'a.label', 'none', 'name', "c.map(x => x.label).join(', ')", "sh.map(x => x.label).join(', ')", 'nm(v)', 'nm(bare(sym))', 'transposeSym(song.key, i, fl)', 'site', 'midiLabel(24 + i)', 'midiLabel(m)', 'p.l', 'l', 'txt', 'srcOpts(c.expr.src)', "i < 3 && G ? G.label('pre' + (i + 1)).toLowerCase() : ''", 'tools ?? star(k, esc, title)', "song.sub?.[r.chords[k].sym] || ownOf(r.chords[k].tok) ? 'var' : ''", "c.custom ? ' <small>(bu şekilde ekle)</small>' : used.has(c.name) ? ' <small>şarkıda</small>' : ''"];
+const OWN = ['d.name', "d.src ? d.name + ' (ağzınla)' : d.name", 'PEDALS[c.type].name', 'p.name', 'a.id', 'a.label', 'none', 'name', "c.map(x => x.label).join(', ')", "sh.map(x => x.label).join(', ')", 'nm(v)', 'nm(bare(sym))', 'transposeSym(song.key, i, fl)', 'site', 'midiLabel(24 + i)', 'midiLabel(m)', 'p.l', 'l', 'txt', 'srcOpts(c.expr.src)', "i < 3 && G ? G.label('pre' + (i + 1)).toLowerCase() : ''", 'tools ?? star(k, esc, title)', "song.sub?.[r.chords[k].sym] || ownOf(r.chords[k].tok) ? 'var' : ''", "c.custom ? ' <small>(bu şekilde ekle)</small>' : used.has(c.name) ? ' <small>şarkıda</small>' : ''"];
 const holes = t => { const out = []; for (let i = 0; (i = t.indexOf('${', i)) >= 0; i += 2) { let d = 1, j = i + 2; while (j < t.length && d) { if (t[j] === '{') d++; else if (t[j] === '}') d--; j++; } out.push(t.slice(i + 2, j - 1)); } return out; };
 for (const f of js) {
   const t = read(f); if (f === 'js/files.js') continue;

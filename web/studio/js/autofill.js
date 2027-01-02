@@ -14,8 +14,8 @@ async function samples(blob) {
 export function initFill({ S, save, $, esc, REC, songFiles, songChords, putAuto, autoOf, busy, title, kind, key, midi, todo, words, after }) {
   let on = 0, st = null, end = '', up = false, more = []; const boxes = () => document.querySelectorAll('.fillbox'); // on: 0 idle, 1 running, 2 asked to stop
   function show() {
-    const l = on || !up ? [] : todo(), n = l.filter(k => kind(k)).length, h = on ? `<p role="status"><b>🎼 ${st.wait ? 'Müzik çalarken bekliyor' : 'Akorlar ve sözler ekleniyor'}</b><small>${st.i} / ${st.n}${st.name ? ' · ' + esc(st.name) : ''}${st.left ? ` · yaklaşık ${st.left} dk kaldı` : ''}</small></p><progress max="${st.n}" value="${st.i - 1}"></progress><button data-f="stop">Durdur</button>`
-      : `${end ? `<p role="status">${esc(end)}</p><button class="xbtn" data-f="ok" aria-label="Kapat">✕</button>` : ''}${l.length ? `<button class="big2" data-f="go">🎼 ${n || l.length} şarkının ${n ? 'akorunu ve sözünü' : 'sözünü'} ekle</button><small>${n ? 'Akorlar kendi kaydından çıkarılır, sözler internette aranır.' : 'Sözler internette aranır. Akorunu da eklemek için şarkının mp3’ünü yükle.'}</small>` : ''}`;
+    const l = on || !up ? [] : todo(), n = l.filter(k => kind(k)).length, h = on ? `<p role="status"><b>\ue027 ${st.wait ? 'Müzik çalarken bekliyor' : 'Akorlar ve sözler ekleniyor'}</b><small>${st.i} / ${st.n}${st.name ? ' · ' + esc(st.name) : ''}${st.left ? ` · yaklaşık ${st.left} dk kaldı` : ''}</small></p><progress max="${st.n}" value="${st.i - 1}"></progress><button data-f="stop">Durdur</button>`
+      : `${end ? `<p role="status">${esc(end)}</p><button class="xbtn" data-f="ok" aria-label="Kapat">\ue005</button>` : ''}${l.length ? `<button class="big2" data-f="go">\ue027 ${n || l.length} şarkının ${n ? 'akorunu ve sözünü' : 'sözünü'} ekle</button><small>${n ? 'Akorlar kendi kaydından çıkarılır, sözler internette aranır.' : 'Sözler internette aranır. Akorunu da eklemek için şarkının mp3’ünü yükle.'}</small>` : ''}`;
     for (const b of boxes()) { b.innerHTML = h; b.hidden = !h; b.classList.toggle('msg', !on && !!end); }
   }
   async function start(only) {
@@ -35,7 +35,7 @@ export function initFill({ S, save, $, esc, REC, songFiles, songChords, putAuto,
       if (more.length) { list.push(...more.filter(x => !seen.has(x) && !list.includes(x))); more = []; }
     }
     await flush(); const cut = on === 2; on = 0; S.kr.fill = false; save();
-    end = [c.all ? `✓ ${c.all} şarkı akorlarıyla şarkı listene eklendi${c.bare ? `, ${c.bare} tanesinin sözü bulunamadı` : ', hepsinin sözü var'}.` : '', c.words ? `${c.words} şarkının sözü eklendi, kaydı olmadığı için akoru çıkarılamadı.` : '', c.none ? `${c.none} şarkıda akor ya da söz bulunamadı.` : '', c.bad ? `${c.bad} dosya okunamadı.` : '', net > 2 ? 'Söz arşivine ulaşılamadı, sözler şarkıyı açınca yeniden aranır.' : '', full ? 'Cihazda yer kalmadı, kalanlar eklenemedi.' : '', cut ? 'Durduruldu.' : ''].filter(Boolean).join(' '); show();
+    end = [c.all ? `\ue006 ${c.all} şarkı akorlarıyla şarkı listene eklendi${c.bare ? `, ${c.bare} tanesinin sözü bulunamadı` : ', hepsinin sözü var'}.` : '', c.words ? `${c.words} şarkının sözü eklendi, kaydı olmadığı için akoru çıkarılamadı.` : '', c.none ? `${c.none} şarkıda akor ya da söz bulunamadı.` : '', c.bad ? `${c.bad} dosya okunamadı.` : '', net > 2 ? 'Söz arşivine ulaşılamadı, sözler şarkıyı açınca yeniden aranır.' : '', full ? 'Cihazda yer kalmadı, kalanlar eklenemedi.' : '', cut ? 'Durduruldu.' : ''].filter(Boolean).join(' '); show();
   }
   document.addEventListener('click', e => { const b = e.target.closest?.('.fillbox [data-f]'); if (!b) return; const f = b.dataset.f; if (f === 'go') start(); else if (f === 'stop') { on = 2; S.kr.fill = false; save(); b.disabled = true; b.textContent = 'Duruyor…'; } else { end = ''; show(); } });
   addEventListener('elpedali-lib', () => { if (!on) show(); });

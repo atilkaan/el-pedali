@@ -4,7 +4,7 @@ import { initDock } from './dock.js';
 // Pieces: [key, selector of the first element of the piece (or of something inside it), needs an open song]; a piece runs until the next one starts.
 const TABS = {
   pedals: { p: [['presets', '#presets'], ['add', '#btnBypass'], ['chain', '#chain']],
-    g: [['chain', 'Pedal zinciri', ['add', 'chain']], ['presets', 'Presetler', ['presets'], 'kirmizi']] },
+    g: [['presets', 'Presetler', ['presets'], 'kirmizi'], ['chain', 'Pedal zinciri', ['add', 'chain']]] },
   chart: { p: [['head', '#chHead'], ['list', '#chListBox'], ['play', '.playrow', 1], ['sheet', '#chEdBar', 1], ['key', '.keyrow', 1], ['strip', '#chStrip', 1], ['set', '#chSet', 1], ['view', '#chView', 1]],
     g: [['song', 'Şarkı', ['head', 'play']], ['sheet', 'Akorlar ve sözler', ['sheet']], ['chords', 'Akor', ['strip'], 'mor'], ['key', 'Ton', ['key'], 'sari'], ['set', 'Eşlik', ['set'], 'yesil'], ['list', 'Şarkılar', ['list'], 'mavi'], ['view', 'Görünüm', ['view'], 'kirmizi']] },
   orig: { p: [['list', '#orListBox'], ['player', '#orCard']], g: [['player', 'Orijinal kayıt', ['player']], ['list', 'Şarkılar', ['list'], 'mavi']] },
@@ -19,6 +19,8 @@ const TABS = {
   tema: { p: [['tema', '#temas']], g: [['tema', 'Tema', ['tema']]] },
   io: { p: [['audio', '#srcSel'], ['midi', '#midiBox'], ['bank', '#bkBox']], g: [['audio', 'Ses girişi ve çıkışı', ['audio']], ['midi', 'MIDI', ['midi'], 'mor'], ['bank', 'Ses bankam', ['bank'], 'yesil']] },
 };
+// in the look "sade" these groups lie in the page: they are what the screen is for
+const INLINE = new Set(['pedalspresets']), lies = m => m.dataset.c && !(m.hasAttribute('data-in') && document.documentElement.dataset.tema === 'sade');
 const el = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
 export function initArrange({ S, save, $, toast }) {
   if (!S.layout || typeof S.layout !== 'object') S.layout = {}; delete S.order; if (S.layout4) { Object.assign(S.layout, S.layout4); delete S.layout4; } // order made on the trial page
@@ -31,10 +33,10 @@ export function initArrange({ S, save, $, toast }) {
       if (cur) cur.appendChild(n);
     }
     for (const [k, name, ks, c] of g) {
-      const m = els[t][k] = el('section', 'mod'), h = el('div', 'modh'), b = el('div', 'modb'), parts = ks.map(x => piece[x]).filter(Boolean); m.dataset.m = k; if (c) { m.classList.add(c); m.dataset.c = c; m.dataset.n = name; }
+      const m = els[t][k] = el('section', 'mod'), h = el('div', 'modh'), b = el('div', 'modb'), parts = ks.map(x => piece[x]).filter(Boolean); m.dataset.m = k; if (c) { m.classList.add(c); m.dataset.c = c; m.dataset.n = name; if (INLINE.has(t + k)) m.dataset.in = ''; }
       if (parts.every(x => x.classList.contains('song'))) m.classList.add('song');
       const mk = (d, s, w) => { const x = el('button', 'modmv', s); x.dataset.d = d; x.setAttribute('aria-label', `${name}: ${w}`); return x; };
-      h.append(el('span', 'modg', '☰'), el('h2', '', name), mk(-1, '▲', 'yukarı'), mk(1, '▼', 'aşağı')); b.append(...parts); m.append(h, b); m.setAttribute('aria-label', name); tab.appendChild(m);
+      h.append(el('span', 'modg', '\ue017'), el('h2', '', name), mk(-1, '\ue00c', 'yukarı'), mk(1, '\ue00d', 'aşağı')); b.append(...parts); m.append(h, b); m.setAttribute('aria-label', name); tab.appendChild(m);
     }
     place(t);
   }
@@ -48,7 +50,7 @@ export function initArrange({ S, save, $, toast }) {
   function place(t) {
     const o = order(t).map(k => els[t][k]), tab = $('t-' + t), p = Math.max(0, o.findIndex(fixed));
     for (let i = 0; i < p; i++) o[p].before(o[i]); for (let i = p + 1; i < o.length; i++) tab.appendChild(o[i]);
-    tab.classList.toggle('one', o.filter(m => !m.dataset.c).length < 2); if (on) dock.off(t); else dock.fill(t, o.filter(m => m.dataset.c));
+    tab.classList.toggle('one', o.filter(m => !lies(m)).length < 2); if (on) dock.off(t); else dock.fill(t, o.filter(lies));
   }
   const panel = $('tabs').closest('.panel'), calm = matchMedia('(prefers-reduced-motion:reduce)'), shown = e => e && e.offsetParent !== null;
   const near = (m, d) => { let n = m; do n = d < 0 ? n.previousElementSibling : n.nextElementSibling; while (n && !(n.classList.contains('mod') && shown(n))); return n; };
@@ -59,7 +61,7 @@ export function initArrange({ S, save, $, toast }) {
   }
   const keep = () => { S.layout[S.tab] = [...$('t-' + S.tab).querySelectorAll(':scope > .mod')].map(m => m.dataset.m); save(); ends(); };
   // the small "?" of the screen sits at the end of the main tabs
-  const help = el('button', 'mhelp', '?'); help.setAttribute('aria-label', 'Bu ekran nasıl kullanılır?'); help.title = 'Bu ekran nasıl kullanılır?';
+  const help = el('button', 'mhelp', '\ue037'); help.setAttribute('aria-label', 'Bu ekran nasıl kullanılır?'); help.title = 'Bu ekran nasıl kullanılır?';
   const helpPlace = () => { help.dataset.help = S.tab; if (!help.parentNode) $('tabs').append(help); };
   function ends() { helpPlace(); if (on) for (const m of $('t-' + S.tab)?.querySelectorAll(':scope > .mod') || []) for (const b of m.querySelectorAll('.modmv')) b.disabled = !near(m, +b.dataset.d); }
   function mode(v) {
@@ -92,5 +94,5 @@ export function initArrange({ S, save, $, toast }) {
   document.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; move(); } });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const { m } = drag; drag = null; m.classList.remove('drag'); m.style.transform = ''; keep(); };
   document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
-  ends(); return { refresh: ends };
+  ends(); return { refresh: ends, look: () => { for (const t in TABS) place(t); } };
 }

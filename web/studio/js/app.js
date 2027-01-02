@@ -1,3 +1,4 @@
+import { acc, face } from './renk.js';
 import { PEDALS, scale, unscale } from './pedals.js';
 import { Engine } from './audio.js';
 import { PATTERNS } from './drums.js';
@@ -23,7 +24,7 @@ async function hardRefresh() {
 }
 document.querySelectorAll('.verTag').forEach(t => { t.textContent = VERSION;
   fetch('js/version.js', { cache: 'no-store' }).then(r => r.text()).then(s => { const v = /'(v\d+)'/.exec(s)?.[1]; if (v && v !== VERSION) {
-    t.textContent = `${VERSION} → ${v} ⟳`; t.classList.add('old'); t.title = 'Yeni sürüm var, güncellemek için dokun'; t.onclick = hardRefresh;
+    t.textContent = `${VERSION} → ${v} \ue047`; t.classList.add('old'); t.title = 'Yeni sürüm var, güncellemek için dokun'; t.onclick = hardRefresh;
     if (!sessionStorage.getItem('elp-auto-' + v)) { sessionStorage.setItem('elp-auto-' + v, '1'); hardRefresh(); } // once per version, at startup
   } }).catch(() => {}); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,11 +65,13 @@ const live = {}; // id -> current 0..1 expression value
 const toastRef = t => toast(t);
 let perf = null, arr = null, camOn = false;
 // ---------- the look ----------
-const TEMA = { dosya: '#181818', pedal: '#141210' };
+const TEMA = { sade: '#111214', dosya: '#181818', pedal: '#141210' };
 function tema(k) {
-  if (!Object.hasOwn(TEMA, k)) k = 'dosya'; S.tema = k; document.documentElement.dataset.tema = k; document.querySelector('meta[name=theme-color]').content = TEMA[k];
+  if (!Object.hasOwn(TEMA, k)) k = 'sade'; S.tema = k; document.documentElement.dataset.tema = k; document.querySelector('meta[name=theme-color]').content = TEMA[k];
   for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.temaSec === k);
+  arr?.look();
 }
+if (S.temaV !== 2) { S.temaV = 2; S.tema = 'sade'; S.dock = {}; }
 tema(S.tema); $('temas').onclick = e => { const b = e.target.closest('button'); if (b) { tema(b.dataset.temaSec); save(); } };
 
 // ---------- toast ----------
@@ -102,10 +105,10 @@ addEventListener('scroll', cut, { passive: true, capture: true }); addEventListe
 { const o = new MutationObserver(cut), f = { attributes: true, attributeFilter: ['class', 'hidden'] }; o.observe(document.body, f); for (const e of $('tabs').parentNode.children) o.observe(e, f); }
 
 // ---------- pedal chain UI ----------
-$('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? '👄 ' + d.name + ' (ağzınla)' : d.name}</option>`).join('');
+$('addPedal').innerHTML += Object.entries(PEDALS).sort((a, b) => !!b[1].src - !!a[1].src).map(([k, d]) => `<option value="${k}">${d.src ? d.name + ' (ağzınla)' : d.name}</option>`).join('');
 $('addPedal').onchange = e => {
   const t = e.target.value; if (!t) return; e.target.value = ''; const src = PEDALS[t].src, at = src ? S.chain.findIndex(c => c.type === 'delay' || c.type === 'reverb') : -1; // the talk box speaks before the echoes
-  S.chain.splice(at < 0 ? S.chain.length : at, 0, pedal(t, true, {}, src)); chainChanged(); if (src) { S.bypass = false; applyOn(); toast(camOn ? 'Aç: A · büz: O, U · gülümse: E, İ' : '👄 Şimdi kamerayı aç, ağzını görsün'); }
+  S.chain.splice(at < 0 ? S.chain.length : at, 0, pedal(t, true, {}, src)); chainChanged(); if (src) { S.bypass = false; applyOn(); toast(camOn ? 'Aç: A · büz: O, U · gülümse: E, İ' : '\ue012 Şimdi kamerayı aç, ağzını görsün'); }
 };
 const srcOpts = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>Yok (sabit)</option>` + Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${n}</option>`).join('');
 function paramCtl(c, k, p) {
@@ -120,10 +123,10 @@ function renderChain() {
     const d = PEDALS[c.type], numeric = Object.entries(d.params).filter(([, p]) => !p.opts);
     return `<div class="pd ${c.on ? '' : 'off'}" style="--c:${d.color}" data-i="${i}">
       <div class="hd"><span class="nm">${d.name}</span>
-        <button data-a="up" aria-label="Yukarı" title="Öne al">↑</button><button data-a="down" aria-label="Aşağı" title="Sona al">↓</button><button data-a="del" aria-label="Sil" title="Pedalı sil">✕</button>
+        <button data-a="up" aria-label="Yukarı" title="Öne al">\ue01d</button><button data-a="down" aria-label="Aşağı" title="Sona al">\ue01e</button><button data-a="del" aria-label="Sil" title="Pedalı sil">\ue005</button>
         <button class="sw ${c.on ? 'on' : ''}" data-a="on">${c.on ? 'AÇIK' : 'KAPALI'}</button></div>
       <div class="ps">${Object.entries(d.params).map(([k, p]) => paramCtl(c, k, p)).join('')}</div>
-      <div class="ex"><i>${isMouth(c.expr.src) ? '👄' : '✋'}</i> <select data-e="src" aria-label="El ya da ağız kontrolü">${srcOpts(c.expr.src)}</select>
+      <div class="ex"><i>${isMouth(c.expr.src) ? '\ue012' : '\ue010'}</i> <select data-e="src" aria-label="El ya da ağız kontrolü">${srcOpts(c.expr.src)}</select>
         → <select data-e="param" aria-label="Kontrol edilen ayar">${numeric.map(([k, p]) => `<option value="${k}"${k === c.expr.param ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
         <label class="check"><input type="checkbox" data-e="inv"${c.expr.inv ? ' checked' : ''}> ters</label></div>
     </div>`;
@@ -147,7 +150,7 @@ $('chain').addEventListener('input', e => {
     c.params[el.dataset.k] = v; eng.setParam(i, el.dataset.k, v);
     const out = card.querySelector(`[data-out="${el.dataset.k}"]`); if (out) out.textContent = fmt(p, v);
   }
-  if (el.dataset.e === 'src') { c.expr.src = el.value; card.querySelector('.ex i').textContent = isMouth(el.value) ? '👄' : '✋'; renderGauges(); }
+  if (el.dataset.e === 'src') { c.expr.src = el.value; card.querySelector('.ex i').textContent = isMouth(el.value) ? '\ue012' : '\ue010'; renderGauges(); }
   if (el.dataset.e === 'param') { eng.setParam(i, c.expr.param, c.params[c.expr.param]); c.expr.param = el.value; }
   if (el.dataset.e === 'inv') c.expr.inv = el.checked;
   save();
@@ -156,7 +159,7 @@ function chainChanged() { eng.build(S.chain); applyOn(); renderChain(); save(); 
 function applyOn() { S.chain.forEach((c, i) => eng.setOn(i, c.on && !S.bypass)); renderBoard(); renderGauges(); }
 $('btnBypass').onclick = () => { S.bypass = !S.bypass; applyOn(); save(); };
 
-function renderBoard() { $('btnBypass').textContent = S.bypass ? '✕ Efektler kapalı' : '✓ Efektler açık'; $('btnBypass').classList.toggle('warn', S.bypass); $('btnBypass').classList.toggle('on', !S.bypass);
+function renderBoard() { $('btnBypass').textContent = S.bypass ? '\ue005 Efektler kapalı' : '\ue006 Efektler açık'; $('btnBypass').classList.toggle('warn', S.bypass); $('btnBypass').classList.toggle('on', !S.bypass);
   $('board').innerHTML = S.chain.map((c, i) => `<button data-i="${i}" class="${c.on && !S.bypass ? 'on' : ''}" aria-pressed="${c.on && !S.bypass}" title="Dokun: aç / kapat" style="--c:${PEDALS[c.type].color}">${PEDALS[c.type].name}</button>`).join(''); }
 // the pedals over the camera picture are switches too: reachable from every screen
 $('board').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (S.bypass) { S.bypass = false; toast('Efektler açık'); } else { const c = S.chain[+b.dataset.i]; c.on = !c.on; } applyOn(); renderChain(); save(); };
@@ -218,7 +221,7 @@ function perfMode() {
   const sel = (id, v) => { const el = $(id); if (el && el.value !== v) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } };
   chk('chAuto', true); chk('chComp', true); chk('soAuto', false); sel('soStyle', 'pose'); sel('chNotes', 'chord'); sel('soSus', 'on');
   save(); G.mount();
-  toast('🎛 Performans modu: SOL el = akor (1-4 parmak) + oktav (açık el) · SAĞ el = nota · Boşluk = başlat/durdur');
+  toast('\ue024 Performans modu: SOL el = akor (1-4 parmak) + oktav (açık el) · SAĞ el = nota · Boşluk = başlat/durdur');
 }
 $('perfModeS').onclick = perfMode;
 $('gHand').value = S.gHand; $('gHand').onchange = e => { S.gHand = hands.gestureHand = e.target.value; save(); };
@@ -246,7 +249,7 @@ $('lpUndo').onclick = () => eng.loop('undo');
 let lyKey = '';
 function renderLayers(ls) {
   const key = ls.map(l => +l.mute).join('') + ':' + ls.length; if (key === lyKey) return; lyKey = key;
-  $('lpLayers').innerHTML = ls.map((l, i) => `<div class="ly${l.mute ? ' m' : ''}" data-i="${i}"><span>${i ? 'Katman ' + (i + 1) : 'Temel'}</span><input type="range" min="0" max="1.5" step="0.01" value="${l.vol}" aria-label="Katman ${i + 1} sesi"><button data-a="mute" class="${l.mute ? 'warn' : ''}" aria-label="Katmanı sustur">M</button><button data-a="del" aria-label="Katmanı sil">🗑</button></div>`).join('');
+  $('lpLayers').innerHTML = ls.map((l, i) => `<div class="ly${l.mute ? ' m' : ''}" data-i="${i}"><span>${i ? 'Katman ' + (i + 1) : 'Temel'}</span><input type="range" min="0" max="1.5" step="0.01" value="${l.vol}" aria-label="Katman ${i + 1} sesi"><button data-a="mute" class="${l.mute ? 'warn' : ''}" aria-label="Katmanı sustur">M</button><button data-a="del" aria-label="Katmanı sil">\ue025</button></div>`).join('');
 }
 $('lpLayers').oninput = e => { const r = e.target.closest('.ly'); if (r) eng.loop('vol', { i: +r.dataset.i, v: +e.target.value }); };
 $('lpLayers').onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.ly'); if (b && r) eng.loop(b.dataset.a, { i: +r.dataset.i }); };
@@ -258,7 +261,7 @@ eng.onLoop = st => {
   $('loopState').textContent = loopLabel(st.state) + (st.len ? ` · ${(st.len / st.sr).toFixed(1)} sn` : '');
   $('loopPos').style.width = st.len ? (st.pos / st.len * 100) + '%' : st.state === 'rec' ? '100%' : '0';
   $('loopPos').style.background = st.state === 'rec' ? 'var(--red)' : st.state === 'dub' ? '#f2c230' : 'var(--pedal)';
-  $('lpStep').textContent = { empty: '● Kayıt', rec: '■ Bitir', play: '+ Overdub', dub: '■ Overdub bitir', stopped: '● Kayıt' }[st.state];
+  $('lpStep').textContent = { empty: '\ue003 Kayıt', rec: '\ue002 Bitir', play: '+ Overdub', dub: '\ue002 Overdub bitir', stopped: '\ue003 Kayıt' }[st.state];
   $('lpStep').classList.toggle('warn', st.state === 'rec' || st.state === 'dub');
   $('lpUndo').disabled = !st.canUndo; renderLayers(st.layers || []);
 };
@@ -276,7 +279,7 @@ $('drVol').value = S.drVol; $('drVol').oninput = e => { S.drVol = +e.target.valu
 $('drPlay').onclick = () => {
   if (!eng.drums) return toast('Önce Başlat');
   if (eng.drums.running) eng.drums.stop(); else { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(); }
-  $('drPlay').textContent = eng.drums.running ? '■ Durdur' : '▶ Davul'; $('drPlay').classList.toggle('on', eng.drums.running);
+  $('drPlay').textContent = eng.drums.running ? '\ue002 Durdur' : '\ue001 Davul'; $('drPlay').classList.toggle('on', eng.drums.running);
 };
 
 perf = initPerform({ S, save, eng, hands, toast, $, esc });
@@ -335,7 +338,7 @@ $('btnMidi').onclick = async () => {
 $('midiOut').onchange = e => { midi.pick(e.target.value); S.midi.out = e.target.value; save(); renderMidiOuts(); };
 function renderMidiMap() {
   $('midiMap').innerHTML = S.midi.map.map((m, i) => `<div class="mm" data-m="${i}"><select data-mf="src">${Object.entries(SOURCES).map(([k, n]) => `<option value="${k}"${k === m.src ? ' selected' : ''}>${n}</option>`).join('')}</select>
-    CC <input type="number" min="0" max="127" value="${+m.cc || 0}" data-mf="cc"><button data-mf="del" aria-label="Sil">✕</button></div>`).join('');
+    CC <input type="number" min="0" max="127" value="${+m.cc || 0}" data-mf="cc"><button data-mf="del" aria-label="Sil">\ue005</button></div>`).join('');
 }
 $('midiMap').addEventListener('input', e => { const row = e.target.closest('.mm'); if (!row) return; const m = S.midi.map[+row.dataset.m]; if (e.target.dataset.mf === 'src') m.src = e.target.value; if (e.target.dataset.mf === 'cc') m.cc = Math.max(0, Math.min(127, +e.target.value || 0)); save(); });
 $('midiMap').addEventListener('click', e => { if (e.target.dataset.mf !== 'del') return; S.midi.map.splice(+e.target.closest('.mm').dataset.m, 1); renderMidiMap(); save(); });
@@ -425,15 +428,15 @@ $('btnStart').onclick = begin;
 
 // ---------- drawing ----------
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
-const HAND_COL = { R: '#fbe955', L: '#4f9dff' };
+const HAND_COL = { get R() { return acc(); }, get L() { return document.documentElement.dataset.tema === 'sade' ? '#f4f5f6' : '#4f9dff'; } };
 function drawHands(c, P, s, flip = false) {
   for (const h of hands.lms) {
     const col = HAND_COL[h.lab];
     c.lineWidth = 3 * s; c.strokeStyle = '#ffffffcc';
     for (const [a, b] of BONES) { const [x1, y1] = P(h.lm[a]), [x2, y2] = P(h.lm[b]); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
     for (let i = 0; i < 21; i++) { const [x, y] = P(h.lm[i]); c.fillStyle = i === 9 ? col : '#fff'; c.beginPath(); c.arc(x, y, (i === 9 ? 10 : 3.5) * s, 0, 7); c.fill(); }
-    const [x, y] = P(h.lm[0]); c.font = `700 ${16 * s}px "IBM Plex Sans",sans-serif`; c.fillStyle = col;
-    const gest = { fist: '✊', '1': '1', '2': '2', '3': '3', four: '4', palm: '' }[h.f.gesture] ?? '';
+    const [x, y] = P(h.lm[0]); c.font = `700 ${16 * s}px EPI,"IBM Plex Sans",sans-serif`; c.fillStyle = col;
+    const gest = { fist: '\ue043', '1': '1', '2': '2', '3': '3', four: '4', palm: '' }[h.f.gesture] ?? '';
     const txt = (h.lab === 'R' ? 'SAĞ' : 'SOL') + (S.gHand === h.lab && gest ? '  ' + gest : '');
     c.save(); c.translate(x, y + 28 * s); if (flip) c.scale(-1, 1); c.textAlign = 'center'; c.fillText(txt, 0, 0); c.restore();
   }
@@ -456,9 +459,9 @@ function drawStage() {
 function drawRecOverlay(c, W, H, P) {
   if (takes.dust) dust.draw(c, P, Math.min(W, H), performance.now()); if (!takes.text) return;
   drawHands(c, P, 2); if (mouthOn) mouth.draw(c, P, 2);
-  c.fillStyle = '#fbe955'; c.font = '900 64px "Newsreader",Impact,sans-serif'; c.fillText('El Pedalı', 36, 96);
+  c.fillStyle = acc(); c.font = '900 64px ' + face(); c.fillText('El Pedalı', 36, 96);
   // pedal chips
-  let x = 36, y = H - 60; c.font = '700 26px "IBM Plex Sans",sans-serif';
+  let x = 36, y = H - 60; c.font = '700 26px EPI,"IBM Plex Sans",sans-serif';
   for (const p of S.chain) {
     const d = PEDALS[p.type], on = p.on && !S.bypass, tw = c.measureText(d.name).width + 28;
     if (x + tw > W - 140) { x = 36; y -= 52; }
@@ -471,11 +474,11 @@ function drawRecOverlay(c, W, H, P) {
     const gx = W - 70 - i * 64, top = 160, bh = H - 420, v = live[p.id] ?? 0;
     c.fillStyle = '#000a'; c.beginPath(); c.roundRect(gx, top, 36, bh, 18); c.fill();
     c.fillStyle = PEDALS[p.type].color; c.beginPath(); c.roundRect(gx, top + bh * (1 - v), 36, bh * v, 18); c.fill();
-    c.font = '900 34px "Newsreader",sans-serif'; c.fillText(Math.round(v * 127), gx - 4, top + bh + 44);
+    c.font = '900 34px ' + face(); c.fillText(Math.round(v * 127), gx - 4, top + bh + 44);
   });
   const ls = eng.loopState?.state;
-  if (ls && ls !== 'empty') { c.fillStyle = ls === 'rec' ? '#c6342b' : '#fff'; c.font = '700 30px "IBM Plex Sans",sans-serif'; c.fillText('⟳ ' + loopLabel(ls), 36, 150); }
-  const t = $('toast'); if (t.classList.contains('show')) { c.font = '900 64px "Newsreader",sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(t.textContent, W / 2, H * 0.45); c.textAlign = 'start'; }
+  if (ls && ls !== 'empty') { c.fillStyle = ls === 'rec' ? '#c6342b' : '#fff'; c.font = '700 30px EPI,"IBM Plex Sans",sans-serif'; c.fillText('\ue047 ' + loopLabel(ls), 36, 150); }
+  const t = $('toast'); if (t.classList.contains('show')) { c.font = '900 64px ' + face(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(t.textContent, W / 2, H * 0.45); c.textAlign = 'start'; }
 }
 
 // ---------- recorder ----------
@@ -497,7 +500,7 @@ function loop(now) {
   if (held) { requestAnimationFrame(loop); return; } // nothing to track or draw behind a finished video
   if (video.readyState >= 2 && video.currentTime !== lastT) {
     lastT = video.currentTime;
-    mouthOn = needMouth(); if (mouthOn && !mouth.state) mouth.load().then(() => toast('👄 Ağzın hazır'), () => toast('Ağız takibi yüklenemedi, internete bağlanıp yeniden dene'));
+    mouthOn = needMouth(); if (mouthOn && !mouth.state) mouth.load().then(() => toast('\ue012 Ağzın hazır'), () => toast('Ağız takibi yüklenemedi, internete bağlanıp yeniden dene'));
     // both models on every picture when there is time for it, else they take turns
     const both = mouthOn && mouth.det, share = both && handMs + mouthMs > 34, t0 = performance.now(); turn ^= 1;
     if (hands.lms.length || hands.cal) handAt = now; const look = now - handAt < 1500 || now - lookT > 95;
