@@ -1,0 +1,214 @@
+/* ====================== the look "Sade" (v116, the default) ======================
+   Order of the layers: imp (beats an !important of style.css) · base = style.css · olcu = olcu.css (8-point grid) · this file, outside the layers, lies over all of them.
+   Tokens: colours 60-30-10 (surface · raised · accent), spacing 8 16 24 32 48, four text styles, glass only on what floats. */
+@layer imp,base,olcu;
+[data-tema=sade]{
+ --surface:#111214;--raised:#1b1d20;--control:#2a2d32;--border:#3b3f46;--text:#f4f5f6;--text2:#a9aeb6;--accent:#ff8a3d;--onaccent:#1a0d04;
+ --s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:48px;
+ --font:EPI,'IBM Plex Sans',system-ui,sans-serif;--title:600 32px/40px var(--font);--headline:600 24px/32px var(--font);--body:400 16px/24px var(--font);--caption:400 13px/16px var(--font);
+ --r:16px;--rc:24px;--rs:32px;
+ --glass:#22252ab8;--glassb:blur(16px) saturate(1.5);--gtext:#e2e4e7;--W:min(100%,544px);
+ /* names the older rules use */
+ --bg:var(--surface);--panel:var(--surface);--card:var(--raised);--line:var(--border);--btn:var(--control);--btnl:transparent;--ink:var(--text);--dim:var(--text2);--yel:var(--accent);--pedal:var(--accent);--pedal2:var(--accent);--ok:var(--accent);--red:var(--control);--song:var(--text);--songd:var(--raised);--tr:#4a4f57;--yrgb:255 138 61;
+ --serif:var(--font);--mono:var(--font);--lyr:var(--font);--sw:600;
+ --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9aeb6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+}
+[data-tema=sade] :is(.mavi,.sari,.yesil,.mor,.kirmizi,.koyu){--dc:transparent;--di:var(--text)}
+[data-tema=sade] :is(.pd,.gauge,.board button,.lc){--c:var(--accent)}
+
+/* ---------- type: every text is Body, then the few that are not. The chord sheet and the words on stage keep the size the player sets ---------- */
+[data-tema=sade] body :where(:not(.chart,.chart *,#krBig *,#krCatL *,svg *,.hw *,.ic,option,#slTab *,#slFret *,#sdPrev *,#sdNeck *,#tcSvg *,#cdSvg *,canvas)){font-family:var(--font);font-size:16px;line-height:24px;font-weight:400;letter-spacing:0}
+[data-tema=sade] body :where(b,strong,h4,.go,.mainb,.big,[data-t].sel,.subnav .sel,.dtab[aria-expanded=true],.dtab[data-up="1"]):where(:not(.chart *,#krBig *,svg *,#slTab *,#slFret *,#sdPrev *)){font-weight:600}
+[data-tema=sade] body :where(h1,#chHeadT,#stTitle,#orTitle,#krTitle,.loopstate,.start h2){font:var(--title);color:var(--text)}
+[data-tema=sade] body :where(h2,h3,.pd .nm,.cdh b,#tcName,#cdName,.toast,.soinfo:not(.small),#krSTitle){font:var(--headline);color:var(--text)}
+[data-tema=sade] body :where(small,.small,small *,.small *,.chip,kbd,label:not(.check,.sttri,.stcapo),#live *,.edtip,.ortime *,.chords em,.krtop span,.verTag,.round::after,.hc span,.gauge,.tabs [data-t]){font-size:13px;line-height:16px}
+[data-tema=sade] body :where(small,.small,.edtip,label:not(.check)){color:var(--text2)}[data-tema=sade] body label.check{color:var(--text)}
+[data-tema=sade] body :where(button,.btn,select,input,textarea){font-size:16px;line-height:24px}
+[data-tema=sade] .note{font:600 96px/1.2 var(--font);color:var(--text)}[data-tema=sade] .note.ok{color:var(--accent)}
+
+/* ---------- controls: 48 high, one radius, no frame, no shadow ---------- */
+[data-tema=sade] :is(button,.btn){min-height:48px;padding:8px 16px;border:0;border-radius:var(--r);background:var(--control);color:var(--text);box-shadow:none;text-shadow:none}
+[data-tema=sade] :is(select,input[type=text],input[type=url],input[type=number],input[type=password],input[type=file],textarea){min-height:48px;padding:8px 16px;border:0;border-radius:var(--r);background-color:var(--control);color:var(--text);box-shadow:none}
+[data-tema=sade] ::placeholder{color:var(--text2);opacity:1}
+[data-tema=sade] button:is(.go,.go.on,.big,.mainb){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] button:is(.sel,.on):not(.go,.dtab,[data-t],[data-go]){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] button:is(.sel,.on,.go,.big) :is(small,em,span,b,kbd,i){color:inherit}
+[data-tema=sade] button.warn{background:var(--control);color:var(--text)}
+[data-tema=sade] button:disabled{background:var(--raised);color:var(--text2);opacity:.6;filter:none}
+[data-tema=sade] :is(button,.btn,select,input,summary,textarea,a):focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[data-tema=sade] .xbtn{width:48px;height:48px;min-height:48px;padding:0;flex:none}
+[data-tema=sade] input[type=checkbox]{width:24px;height:24px;border:1.5px solid var(--text2);border-radius:8px;background-color:transparent}
+[data-tema=sade] input[type=checkbox]:checked{border-color:var(--accent);background-color:var(--accent)}
+[data-tema=sade] input[type=range]{--rc:var(--text);height:48px;min-height:48px}
+[data-tema=sade] label.check{min-height:48px;gap:16px}
+[data-tema=sade] :is(details,.orcard,.krcard,.loopview,.tuner,.pd,.fillbox,.accbox){border:0;border-radius:var(--rc);background:var(--raised);box-shadow:none}
+[data-tema=sade] summary{min-height:48px}[data-tema=sade] summary::after{background:var(--arrow) center/24px no-repeat}
+[data-tema=sade] a:not(.btn){color:var(--text)}
+
+/* ---------- the page ---------- */
+[data-tema=sade] .panel{padding:0 16px;background:var(--surface)}
+[data-tema=sade] .mod{margin-bottom:24px}[data-tema=sade] .modb>.mp+.mp{margin-top:16px}
+[data-tema=sade] .row,[data-tema=sade] .grid2{gap:16px;margin:0 0 16px}[data-tema=sade] label{margin:0;gap:8px}
+[data-tema=sade] .verFix{display:none}[data-tema=sade] [data-tab=tema] .verFix{display:block;position:fixed;top:24px;left:56.5%;right:auto;translate:-50%;opacity:1;color:var(--text2)}
+[data-tema=sade] .tab.sel::before{font:var(--title);color:var(--text);margin:0 0 16px;order:-1}
+[data-tema=sade] .tab>.subnav{order:-2}
+[data-tema=sade] #t-pedals::before{content:'Efekt'}[data-tema=sade] #t-solo::before{content:'Solo ve arpej'}[data-tema=sade] #t-pad::before{content:'Pad'}[data-tema=sade] #t-looper::before{content:'Looper'}[data-tema=sade] #t-drums::before{content:'Davul'}
+[data-tema=sade] #t-tuner::before{content:'Akort'}[data-tema=sade] #t-hands::before{content:'El hareketleri'}[data-tema=sade] #t-io::before{content:'Ses ve MIDI'}[data-tema=sade] #t-tema::before{content:'Tema'}
+[data-tema=sade] .subnav,[data-tema=sade] .subnav.four{gap:24px;padding:0;margin:0 0 8px;background:none;border:0;border-radius:0}
+[data-tema=sade] .subnav button{flex:none;min-height:48px;min-width:44px;padding:0;background:none;color:var(--text2);border-radius:0;display:flex;align-items:center;justify-content:flex-start}
+[data-tema=sade] .subnav button.sel{background:none;color:var(--text)}
+[data-tema=sade] .modh{margin:0 0 8px}[data-tema=sade] .panel:not(.arranging) .tab:not(#t-solo) .modh{display:none}
+
+/* ---------- glass: only what floats ---------- */
+[data-tema=sade] :is(body:not(.glass) .tabs,body:not(.glass) .mutebar,body:not(.glass) .topbtns,.dockb,.dock:has(.dbody:not([hidden])),#chFollow,.toast,.sttabs,.stpane,#liveStage :is(#stFlow,#stArp,#stSolo,#stChordPanel,#stUndo),#stFold,#stList,#setDlg #setMove,#arrBox){
+ background:var(--glass);-webkit-backdrop-filter:var(--glassb);backdrop-filter:var(--glassb);border:0;box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff52,inset 0 -1px 0 #ffffff29;color:var(--text)}
+.refr[data-tema=sade] :is(body:not(.glass) .tabs,.dockb,.sttabs,#chFollow){backdrop-filter:url(#cam) var(--glassb)}
+@media (prefers-reduced-transparency:reduce){[data-tema=sade]{--glass:#22252a}}
+[data-tema=sade] dialog{background:#1b1d20f0;-webkit-backdrop-filter:var(--glassb);backdrop-filter:var(--glassb);border:0;border-radius:var(--rs);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff52;padding:16px}
+[data-tema=sade] dialog::backdrop{background:#000a}
+
+/* top row: two quiet capsules */
+[data-tema=sade] body:not(.glass) .mutebar,[data-tema=sade] body:not(.glass) .topbtns:not(#x){gap:0;padding:0;border-radius:24px;height:48px}
+[data-tema=sade] body:not(.glass) .mutebar{left:16px;top:8px}[data-tema=sade] body:not(.glass) .top{left:16px;right:16px;top:8px}[data-tema=sade] body:not(.glass) .topbtns:not(#x){position:relative;top:0}
+[data-tema=sade] body:not(.glass) :is(.mutebar .mute,.topbtns>.round){width:56px;min-width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:24px;background:none;color:var(--gtext);font-size:0;display:flex;align-items:center;justify-content:center;gap:0}
+[data-tema=sade] body:not(.glass) :is(#btnMute,#btnStop,#btnRec,#btnMore)::before{font:var(--body);color:inherit}
+[data-tema=sade] body:not(.glass) #btnMute::before{content:'\e042'}[data-tema=sade] body:not(.glass) #btnMute[aria-pressed=true]::before{content:'\e040'}[data-tema=sade] body:not(.glass) #btnStop::before{content:'\e002'}[data-tema=sade] body:not(.glass) #btnRec::before{content:'\e003'}[data-tema=sade] body:not(.glass) #btnMore::before{content:'\e04d'}
+[data-tema=sade] body:not(.glass) :is(#btnRec span,#btnMore i,.camb b,.camb .ct){display:none}[data-tema=sade] .ic{font:var(--body)}
+[data-tema=sade] body:not(.glass) :is(#btnRec,.mutebar .camb)::after{display:none}[data-tema=sade] body:not(.glass) #btnRec.on::after{display:block;margin-left:8px;font-size:13px;color:inherit}[data-tema=sade] body:not(.glass) .topbtns>#btnRec.on{width:auto;padding:0 16px}
+[data-tema=sade] body:not(.glass) :is(#btnMute[aria-pressed=true],#btnRec.on,.mutebar .camb:not(.off)){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] body:not(.glass) .moremenu{top:56px;padding:8px;gap:0;border-radius:24px;background:#22252afa;box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff52}
+[data-tema=sade] body:not(.glass) .moremenu .round{padding:0 16px;gap:16px;border-radius:16px;background:none;font-size:16px;color:var(--text)}[data-tema=sade] body:not(.glass) .moremenu .round::after{font:var(--body)}
+[data-tema=sade] body.nocam .stage{padding-top:64px;background:var(--surface)}
+
+/* bottom bar: the four main screens; the round button beside it opens the sheet with the settings of this screen */
+[data-tema=sade] body:not(.glass) .tabs{order:9;position:sticky;top:auto;bottom:max(16px,env(safe-area-inset-bottom));z-index:5;width:calc(var(--W) - 72px);height:64px;margin:-80px 0 max(16px,env(safe-area-inset-bottom)) calc((100% - var(--W))/2);padding:8px;gap:0;border-radius:32px;overflow:visible}
+[data-tema=sade] body:not(.glass) .panel:not(:has(.tab.sel>.dock:not([hidden]))) .tabs{width:var(--W)}
+[data-tema=sade] body:not(.glass) .tabs button[data-t]{flex:1;height:48px;min-height:48px;padding:0;border:0;border-radius:24px;background:none;color:var(--gtext);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+[data-tema=sade] .tabs button[data-t]::before{font:var(--body)}
+[data-tema=sade] .tabs [data-t=pedals]::before{content:'\e04c'}[data-tema=sade] .tabs [data-t=chart]::before{content:'\e00e'}[data-tema=sade] .tabs [data-t=solo]::before{content:'\e01a'}[data-tema=sade] .tabs [data-t=hands]::before{content:'\e02a'}
+[data-tema=sade] body:not(.glass) .tabs button[data-t].sel{background:#ffffff1f;color:var(--accent)}
+[data-tema=sade] .tabs .mhelp{display:none}
+[data-tema=sade] body:not(.glass) .tab.sel:not(#t-chart){padding-bottom:96px}[data-tema=sade] body:not(.glass) .arranging .tab.sel{padding-bottom:96px}
+[data-tema=sade] .dockb{display:none}
+[data-tema=sade] .dock{position:sticky;bottom:max(96px,calc(80px + env(safe-area-inset-bottom)));z-index:6;width:min(100%,720px);margin:auto auto 0;border-radius:var(--rs)}
+[data-tema=sade] .dockb{display:grid;place-items:center;position:absolute;right:calc((100% - var(--W))/2);top:calc(100% + 16px);width:64px;height:64px;padding:0;border-radius:32px;color:var(--gtext)}
+[data-tema=sade] .dtabs{display:none}[data-tema=sade] .dock:has(.dbody:not([hidden])) .dtabs,[data-tema=sade] .sttabs{display:flex}
+[data-tema=sade] .dtabs{gap:0;padding:8px;margin:0;overflow-x:auto}
+[data-tema=sade] button.dtab,[data-tema=sade] #liveStage.fold .dtab{flex:1 0 auto;height:48px;min-height:48px;margin:0;padding:0 16px;border:0;border-radius:24px;background:none;color:var(--gtext);-webkit-mask:none;mask:none}
+[data-tema=sade] button.dtab:is([aria-expanded=true],[data-up="1"]){background:#ffffff1f;color:var(--accent)}[data-tema=sade] .dtab span{text-decoration:none}
+[data-tema=sade] .dtab:only-child{justify-content:start;background:none;color:var(--text);pointer-events:none}
+[data-tema=sade] .dbody,[data-tema=sade] .dbody.mavi{background:none;height:auto;max-height:min(48dvh,560px);padding:8px 16px 16px;border-radius:0 0 var(--rs) var(--rs)}
+[data-tema=sade] :is(.dbody,.stpane,.dw,.sari){--ink:var(--text);--dim:var(--gtext);--btn:#ffffff1a;--card:#ffffff0f;--line:#ffffff1f;--tr:#ffffff3d;--pedal:var(--accent);color:var(--text)}
+[data-tema=sade] :is(.dbody,.stpane,.dw) :is(select,input:not([type=checkbox],[type=range]),textarea,button:not(.go,.on,.sel,.dtab)){background-color:#ffffff1a;color:var(--text)}
+[data-tema=sade] :is(.dbody,.stpane,.dw) :is(small,.small,label:not(.check),::placeholder){color:var(--gtext)}[data-tema=sade] :is(.dbody,.stpane,.dw) ::placeholder{color:var(--gtext)}
+[data-tema=sade] .dbody button:is(.go,.on,.sel),[data-tema=sade] :is(.stpane,.dw) button:is(.go,.on,.sel):not(.dtab){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] .dbody h4{margin:16px 0 8px;color:var(--text)}[data-tema=sade] .dbody .mp>:first-child h4:first-child{margin-top:0}
+
+/* ---------- song: title, then play, then the sheet takes the rest ---------- */
+[data-tema=sade] #chHead{display:block;min-height:0;margin:0 0 16px;padding:0;background:none;text-align:left}
+[data-tema=sade] #chHeadT{display:block;overflow-wrap:anywhere}[data-tema=sade] #chHeadM{display:block;margin:0;font:var(--body);color:var(--text2)}[data-tema=sade] #chHeadM::after{content:' \e00d'}
+[data-tema=sade] .playrow{display:grid;grid-template-columns:1fr 48px auto;gap:8px;margin:0}[data-tema=sade] .playrow button{min-height:48px;padding:0 16px}[data-tema=sade] .playrow #chRew{padding:0}
+[data-tema=sade] .playrow #chStage{background:var(--control);color:var(--text)}
+[data-tema=sade] .edtip{display:none}[data-tema=sade] #t-chart>.mod[data-m=song]{margin-bottom:16px}
+[data-tema=sade] .chart .gl b{color:var(--accent);font-weight:600}[data-tema=sade] .chart .gl span{color:var(--text)}[data-tema=sade] .chart .gl b.now{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+[data-tema=sade] .chart .gl b::before{color:var(--text2);font-weight:400}[data-tema=sade] .chsec{color:var(--text2)}
+[data-tema=sade] .chrow.g.on .gl,[data-tema=sade] #liveStage .chrow.g.on .gl{background-color:var(--raised);border-radius:var(--r)}
+[data-tema=sade] #t-chart .chart{padding:0 0 30dvh}
+[data-tema=sade] #chCur{background:var(--accent)}
+[data-tema=sade] #chFollow{border-radius:24px;padding:0 16px}
+
+[data-tema=sade] .keyrow{gap:16px}[data-tema=sade] .keyrow #chKeySel{font-weight:400;min-width:0}
+
+/* ---------- effect ---------- */
+[data-tema=sade] body.nocam .board{display:none}[data-tema=sade] .board button{border-radius:24px;background:#111214b8;color:var(--text)}[data-tema=sade] .board button.on{background:#111214b8;color:var(--accent)}
+[data-tema=sade] .presets{gap:8px;margin:0}[data-tema=sade] .presets button{min-height:64px;padding:8px}
+[data-tema=sade] #t-pedals .row{gap:8px;margin:0 0 16px;flex-wrap:nowrap}[data-tema=sade] #btnBypass{flex:none;background:var(--control);color:var(--text)}
+[data-tema=sade] .pd,[data-tema=sade] #chain .pd{margin:0 0 16px;padding:16px;overflow:hidden}[data-tema=sade] .pd>:not(.hd){margin-left:0;margin-right:0}
+[data-tema=sade] .pd .hd{display:flex;flex-wrap:nowrap;align-items:center;gap:0;margin:0 0 8px;padding:0;background:none}
+[data-tema=sade] .pd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}[data-tema=sade] .pd.off .nm{color:var(--text2)}
+[data-tema=sade] .pd .hd button{flex:none;width:44px;padding:0;background:none;color:var(--text2)}[data-tema=sade] .pd .hd .sw{width:88px;margin-left:8px;background:var(--control);color:var(--text)}[data-tema=sade] .pd .hd .sw.on{background:var(--control);color:var(--accent)}
+[data-tema=sade] .pd .ps{gap:0 16px}[data-tema=sade] .pd .ex{gap:8px;padding:8px 0 0;margin:8px 0 0;border-top:1px solid var(--border)}[data-tema=sade] .pd .ex select{flex:1 1 96px}[data-tema=sade] .pd .ex i{font-style:normal}
+
+[data-tema=sade] #chain{gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,344px),1fr))}[data-tema=sade] #chain .pd{margin:0}[data-tema=sade] #chain .pd .nm{font:var(--headline)}
+
+/* ---------- play ---------- */
+[data-tema=sade] #loopBox{gap:16px;padding:0;background:none;border:0}[data-tema=sade] .seg{gap:8px}[data-tema=sade] #loopSrc{gap:8px;padding:0;background:none}
+[data-tema=sade] .chords{gap:8px;margin:0}[data-tema=sade] #soChords .lc button{border-radius:var(--r)}
+[data-tema=sade] #t-solo #loopBox:not(.led) .lc button{min-height:88px}[data-tema=sade] .lc button span{font:var(--headline);color:inherit}[data-tema=sade] .lc.sel{border-color:transparent;background:none}[data-tema=sade] .lc.sel button{background:var(--accent);color:var(--onaccent)}[data-tema=sade] #loopSrc button{font:var(--caption);color:inherit}[data-tema=sade] #loopSrc button.sel{color:var(--onaccent)}
+[data-tema=sade] .padgrid{gap:8px;margin:0}[data-tema=sade] .pad{min-height:88px;padding:8px}
+[data-tema=sade] .grid4{gap:8px;margin:16px 0}[data-tema=sade] .arpgo{gap:8px}[data-tema=sade] .rise{color:var(--text)}
+[data-tema=sade] .strip{border:0;border-radius:var(--r);background:var(--raised)}
+[data-tema=sade] .beats i{width:16px;height:16px;background:var(--control)}[data-tema=sade] .beats i.on{background:var(--accent)}
+[data-tema=sade] .loopbar,[data-tema=sade] .live .b{height:8px;border:0;border-radius:4px;background:var(--control)}
+[data-tema=sade] .needle{height:32px;margin:16px 0;border-radius:8px;background:var(--control)}[data-tema=sade] .needle i{background:var(--accent)}
+[data-tema=sade] .strings span{border-bottom:2px solid var(--border);padding:8px 0}[data-tema=sade] .strings span.hit{border-radius:8px;background:var(--accent);color:var(--onaccent)}
+
+/* ---------- settings, lists ---------- */
+[data-tema=sade] .gmap b,[data-tema=sade] #t-hands [data-gc] b{color:var(--text2);font-weight:400}
+[data-tema=sade] .krcard{display:flex;flex-direction:column;align-items:stretch;padding:16px}[data-tema=sade] .krcard>*{width:100%;margin-left:0;margin-right:0}[data-tema=sade] .krcard>.kradd{order:2;margin-top:16px}[data-tema=sade] .krcard>.fillbox{order:3;padding:0;background:none}[data-tema=sade] .krcard>.orinfo{order:0}[data-tema=sade] #krPlay{background:var(--control);color:var(--text)}
+[data-tema=sade] .io{background:var(--control);color:var(--text)}
+
+[data-tema=sade] .songs{border:0;border-radius:var(--r);background:none}[data-tema=sade] .songs .slr{border-bottom:1px solid var(--line)}
+[data-tema=sade] .songs :is(button,.slm){background:none;border-radius:0}[data-tema=sade] :is(.dbody,.dw) .songs button:not(.go,.on,.sel){background:none}[data-tema=sade] .songs .slm{padding:8px 0;min-height:48px;gap:16px}
+[data-tema=sade] .songs .cur{background:none}[data-tema=sade] .songs .cur b{color:var(--accent)}[data-tema=sade] .songs .slm b{font-weight:400}[data-tema=sade] .songs .cur .slm b{font-weight:600}
+[data-tema=sade] .songs button[aria-pressed=true]{color:var(--accent)}[data-tema=sade] :is(#setDlg,#krStage){background:var(--surface)}
+[data-tema=sade] .temas{gap:16px}[data-tema=sade] .temas button{padding:16px;gap:8px;border-radius:var(--rc);background:var(--raised);box-shadow:none}[data-tema=sade] .temas button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);background:var(--raised)}
+.tmp.sd{background:#111214}.tmp.sd b{font:600 24px/1 'IBM Plex Sans',sans-serif;color:#f4f5f6}.tmp.sd em{font-family:'IBM Plex Sans',sans-serif;color:#ff8a3d}.tmp.sd i{background:#ff8a3d;border-radius:8px}.tmp.sd p{border:0;margin:auto 24px 12px;padding:6px;gap:6px;border-radius:16px;background:#2a2d32}.tmp.sd p u,.tmp.sd p u:nth-child(n){flex:1;height:18px;border-radius:9px;background:#4a4f57}.tmp.sd p u:nth-child(2){background:#ff8a3d}
+
+[data-tema=sade] p{margin:8px 0}[data-tema=sade] :is(#perfModeS,#perfModeS+.btn){margin:8px 0!important}[data-tema=sade] .lc.sel button small{color:inherit}[data-tema=sade] #stChordPanel #cdX{font-size:16px}[data-tema=sade] #sdAiL{display:inline-flex;align-items:center;min-height:48px}[data-tema=sade] #recGo i{box-shadow:none}
+[data-tema=sade] .chp{background:none}
+
+/* ---------- dialogs and the guide ---------- */
+[data-tema=sade] :is(h1,h2,h3) :where(span,b){font:inherit;color:inherit}
+[data-tema=sade] .howh{background:#1b1d20;gap:16px;border-radius:var(--r)}[data-tema=sade] dialog .rech{top:-16px;background:#1b1d20}
+[data-tema=sade] .hgoals button{gap:16px;padding:8px 16px;background:var(--control)}[data-tema=sade] .hgoals b,[data-tema=sade] #recDlg h4,[data-tema=sade] .sdl b,[data-tema=sade] .hl b{color:var(--text)}[data-tema=sade] .hgoals i{font-style:normal}
+[data-tema=sade] .hsteps li{border:0;border-radius:var(--r);background:var(--surface)}[data-tema=sade] .hpic{background:var(--surface)}
+[data-tema=sade] .hpic .b,[data-tema=sade] .hpic span{border-radius:8px}
+[data-tema=sade] .gpick.sel,[data-tema=sade] .gdlg button.on,[data-tema=sade] .gdlg button.sel,[data-tema=sade] .gdlg .hc.on{background:var(--control);color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}[data-tema=sade] .gdlg button:is(.on,.sel) :is(b,span,small){color:var(--text)}
+[data-tema=sade] #sdPlay{background:var(--control);color:var(--text)}
+/* drawings: one accent, the rest in greys */
+[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [fill="#fbe955"]{fill:var(--accent)}[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [stroke="#fbe955"]{stroke:var(--accent)}
+[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [fill="#ff6b6b"]{fill:var(--text2)}[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [stroke="#9ff"]{stroke:var(--text2)}
+
+/* ---------- until the app was started, "Başlat" is the one primary button of its screen ---------- */
+[data-tema=sade] .start{background:var(--surface)}[data-tema=sade] body.nocam .start{padding:0 16px 16px}
+[data-tema=sade] body.nocam:not(.running) :is(#t-solo,#t-drums,#t-looper) button.go{background:var(--control);color:var(--text)}
+
+/* ---------- stage ---------- */
+[data-tema=sade] .stbar{gap:8px 16px;padding:16px;background:var(--surface)}
+[data-tema=sade] .stx{gap:8px}[data-tema=sade] .stx button{background:var(--control)}[data-tema=sade] .stx #stPlay{background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] #stFold{border-radius:0 0 16px 16px;min-height:44px;padding:0 16px}
+[data-tema=sade] #liveStage :is(.sttabs,.stpane,#stFlow,#stArp,#stSolo){width:min(calc(100% - 32px),720px);margin:0 auto 16px;border-radius:var(--rs)}
+[data-tema=sade] #liveStage .sttabs{flex:none;padding:8px}
+[data-tema=sade] .stpane{padding:16px;gap:16px}[data-tema=sade] #stFlow :is(.sfc,.sfc.nx){background:#ffffff0f;border-radius:var(--r)}
+[data-tema=sade] .arh{background:none}[data-tema=sade] #stArpX{display:none}[data-tema=sade] #stArp #loopSrc button{padding:8px}[data-tema=sade] #liveStage #stChordPanel{border-radius:var(--rs);padding:16px;background:#1b1d20f0}[data-tema=sade] #stChordPanel .cdk{gap:8px}[data-tema=sade] #stChordPanel :is(.cdk,.cdn) button{padding:0 8px;min-width:48px}[data-tema=sade] #liveStage.fold #stFold{border-radius:var(--r)}[data-tema=sade] #stList{padding:16px}
+@media not all and (orientation:landscape) and (max-height:500px){[data-tema=sade] #liveStage :is(.stpane,#stFlow,#stArp,#stSolo){order:1;margin-bottom:8px}[data-tema=sade] #liveStage .sttabs{order:2}}
+[data-tema=sade] #stList{border-radius:var(--rs) var(--rs) 0 0;box-shadow:inset 0 1px 0 #ffffff52;background:#1b1d20f0}
+/* the page runs on behind the bar while nothing else is open */
+[data-tema=sade] #liveStage:not(.flow,.arpo,.pane,.solo) .stbody{margin-bottom:-80px}[data-tema=sade] #liveStage:not(.flow,.arpo,.pane,.solo) .chart{padding-bottom:30dvh}
+
+/* ---------- beats an !important of style.css ---------- */
+@layer imp{
+ [data-tema=sade] .keyrow{margin:0!important}
+ [data-tema=sade] :is(.stt b,.sttitle b,#liveStage.fold .stt b){font:600 32px/40px var(--font)!important;padding:0!important}
+ [data-tema=sade] #liveStage.fold .stt b{font-size:24px!important;line-height:32px!important}
+ [data-tema=sade] .sttitle small{font:400 16px/24px var(--font)!important}
+ [data-tema=sade] select{padding-right:40px!important;background-image:var(--arrow)!important;background-position:right 8px center!important;background-size:24px!important}
+ [data-tema=sade] .stx button,[data-tema=sade] #liveStage.fold .stx #stPlay{height:48px!important;min-height:48px!important}
+ [data-tema=sade] .gl b::before,[data-tema=sade] .gl em{color:#a9aeb6!important}
+}
+@media (max-width:700px){
+ [data-tema=sade] .keyrow{flex-wrap:wrap}[data-tema=sade] .keyrow .kt{flex:1 1 100%}[data-tema=sade] .keyrow .kt>span{position:static}[data-tema=sade] .keyrow label{font-size:13px}[data-tema=sade] .keyrow label::before{content:none}[data-tema=sade] .keyrow #chCapo{width:88px}
+ [data-tema=sade] button.dtab,[data-tema=sade] button.dtab span{font-size:13px;line-height:16px}[data-tema=sade] button.dtab,[data-tema=sade] #liveStage.fold .dtab{padding:0 8px}
+ [data-tema=sade] .orfoot{flex-direction:column}[data-tema=sade] .orfoot>*{width:100%;flex:none}[data-tema=sade] .orfoot .orvid{aspect-ratio:16/9;height:auto}
+}
+@media (max-width:999px){[data-tema=sade] body:not(.nocam,.glass) .panel{flex:1 0 auto}}
+@media (orientation:landscape) and (max-height:500px){
+ [data-tema=sade] body:not(.glass) .tabs{height:48px;padding:0;margin-top:-64px;bottom:8px;margin-bottom:8px;border-radius:24px}[data-tema=sade] body:not(.glass) .tabs button[data-t]{flex-direction:row;gap:4px}
+ [data-tema=sade] .dock{bottom:72px}[data-tema=sade] .dockb{width:48px;height:48px}[data-tema=sade] #liveStage .sttabs{padding:0;margin-bottom:8px;border-radius:24px}[data-tema=sade] #liveStage:not(.flow,.arpo,.pane,.solo) .stbody{margin-bottom:-56px}
+}
+/* song rows: the lit row reaches 8px past its words, the playhead stands in that margin */
+[data-tema=sade] .chart .chrow.g{padding-inline:8px;border-radius:var(--r)}[data-tema=sade] .chart .chrow.g.on{background:var(--raised)}[data-tema=sade] .chart .chrow.g.on .gl{background-color:transparent!important}
+[data-tema=sade] #chCur{margin-left:-6px}[data-tema=sade] .chart .chsec{padding-inline:8px}
+[data-tema=sade] body:is(.running,:not(.nocam)) #lpStep{background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] .chart .chsec{height:auto;line-height:1.2;padding-block:8px 0;margin-bottom:0}

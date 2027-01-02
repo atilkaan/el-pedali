@@ -129,8 +129,8 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
   // AkorPro: the user searches, picks one song, and only that page is fetched. It becomes a song of its own; the sheets already here are not touched
   let apHits = [], apBusy = false; const apHave = h => lib.find(s => s.from === h.path);
   const apFill = () => { if (!apBusy) $('apQ').value = $('chSearch').value.trim() || (song?.title || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
-  const apSay = (t, url) => { $('apMsg').innerHTML = esc(t) + (url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">AkorPro’da aç ↗</a>` : ''); };
-  const apRows = () => { $('apList').innerHTML = apHits.map((h, i) => songRow(esc, { k: fold(h.title + ' AkorPro'), title: h.title, artist: h.artist, attr: `data-ap="${i}"`, tools: `<span class="apget">${apHave(h) ? '✓ Aç' : '＋ Al'}</span>` })).join(''); };
+  const apSay = (t, url) => { $('apMsg').innerHTML = esc(t) + (url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">AkorPro’da aç \ue016</a>` : ''); };
+  const apRows = () => { $('apList').innerHTML = apHits.map((h, i) => songRow(esc, { k: fold(h.title + ' AkorPro'), title: h.title, artist: h.artist, attr: `data-ap="${i}"`, tools: `<span class="apget">${apHave(h) ? '\ue006 Aç' : '\ue00a Al'}</span>` })).join(''); };
   const apWork = on => { apBusy = on; $('apGo').disabled = on; $('apList').classList.toggle('busy', on); };
   const apTry = t => n => apSay(tryText(t, n));
   async function apSearch() {
@@ -160,7 +160,7 @@ export function initSongPage({ S, save, eng, $, esc, toast, solo, arpUi, onOpen 
 
   // ---------- library ----------
   function renderLib() {
-$('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '📋 ' + o.join(', ') : ''; } headFill(); listFill();
+$('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(artistOf(song))}</span>` : '') : 'Şarkı seçilmedi'; { const o = song ? sets.of(fold(song.title)) : []; $('chNowL').textContent = o.length ? '\ue007 ' + o.join(', ') : ''; } headFill(); listFill();
   }
   // the name of the song over the sheet; touching it opens the list
   function headFill() { $('chHeadT').textContent = song ? song.title : 'Şarkı seç'; $('chHeadM').textContent = song ? [artistOf(song), transposeSym(song.key, song.shift, flatsOn()), song.capo ? 'Kapo ' + song.capo : '', song.bpm + ' BPM'].filter(Boolean).join(' · ') : 'Listeyi açmak için dokun'; }
@@ -315,7 +315,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     if (!song || !selSym) { $('chVar').innerHTML = ''; return; }
     const list = variantList(selSym), cur = eff(selSym), custom = new Set(song.vars?.[selSym] || []), nm = v => transposeSym(v, song.shift - song.capo, flatsOn());
     $('chVar').innerHTML = `<span class="small">Varyant — <b>${esc(nm(selSym))}</b> akoru:</span> ` + list.map(v => `<span class="vchip ${v === cur ? 'sel' : ''}" data-v="${esc(v)}">${esc(nm(v))}${custom.has(v) ? '<i data-del="1" aria-label="Varyantı sil">×</i>' : ''}</span>`).join('') +
-      `<input type="text" id="chVarIn" placeholder="kendi varyantın (örn. ${esc(nm(selSym))}7)" aria-label="Özel varyant"><button id="chVarAdd">＋ Ekle</button>`;
+      `<input type="text" id="chVarIn" placeholder="kendi varyantın (örn. ${esc(nm(selSym))}7)" aria-label="Özel varyant"><button id="chVarAdd">\ue00a Ekle</button>`;
   }
   function setVariant(sym, v, preview = true) {
     const was = soloName(sym); song.sub = song.sub || {}; if (v === sym) delete song.sub[sym]; else song.sub[sym] = v; persist(); renderBody(); renderControls(); sendSolo(); highlight(true);
@@ -357,7 +357,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   const rebase = (t0) => { playPos0 = rowPos; playT0 = t0 ?? (eng.ac ? eng.ac.currentTime : 0); lastT = performance.now(); };
   const seek = pos => { rowPos = Math.max(0, Math.min(rowEls.length - 0.001, pos)); rebase(playT0 > (eng.ac?.currentTime ?? 0) ? playT0 : undefined); highlight(true); };
   let countEnd = 0;
-  function syncPlayBtn() { $('chPlay').textContent = playing ? '❚❚ Dur' : '▶ Başlat'; $('chPlay').classList.toggle('on', playing); }
+  function syncPlayBtn() { $('chPlay').textContent = playing ? '\ue004 Dur' : '\ue001 Başlat'; $('chPlay').classList.toggle('on', playing); }
   function play(on) {
     if (!song) return; if (on && rowPos > rowEls.length - 0.05) rowPos = 0; const was = playing; playing = on; lastT = performance.now(); syncPlayBtn(); $('chFollow').hidden = true;
     clearInterval(countTimer); countTimer = null;
@@ -366,7 +366,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     // count-in: N empty bars of metronome, then drums / accompaniment / the sheet start together
     const beat = 60 / song.bpm, nb = run && !was ? Math.max(0, Math.min(8, S.chart.count | 0)) * 4 : 0, tc = run ? ac.currentTime + 0.1 : 0, t1 = run ? tc + nb * beat : 0;
     if (nb && eng.drums) { let k = 0; const sched = () => { while (k < nb && tc + k * beat < ac.currentTime + 0.25) { eng.drums.click(tc + k * beat, k % 4 === 0 ? 1 : 0.55); k++; } if (k >= nb) { clearInterval(countTimer); countTimer = null; } }; sched(); if (k < nb) countTimer = setInterval(sched, 25); }
-    if (S.chart.drums && eng.drums && run && !eng.drums.running) { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(t1); $('drPlay').textContent = '■ Durdur'; $('drPlay').classList.add('on'); }
+    if (S.chart.drums && eng.drums && run && !eng.drums.running) { eng.drums.pattern = S.pattern; eng.drums.volume = S.drVol; eng.drums.start(t1); $('drPlay').textContent = '\ue002 Durdur'; $('drPlay').classList.add('on'); }
     const ts = eng.drums?.running && S.chart.drums ? Math.max(t1, eng.drums.startTime) : t1;
     rebase(ts); userScrollT = -1e9; countEnd = ts; manualMute = false;
     if (S.chart.comp) { const c = ensureComp(); if (c) { wireComp(); c.start(run ? ts : undefined); } } else comp?.stop();
@@ -388,7 +388,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   function frame(now) {
     if (!song) return;
     if (playing) { if (eng.ac && eng.ac.state === 'running') rowPos = playPos0 + Math.max(0, eng.ac.currentTime - playT0) * rate(); else { rowPos += Math.min(1.5, (now - lastT) / 1000) * rate(); } lastT = now; if (rowPos >= rowEls.length) { rowPos = 0; play(false); highlight(true); toast('Şarkı bitti'); } }
-    if (playing && eng.ac && eng.ac.currentTime < countEnd) { const left = Math.ceil((countEnd - eng.ac.currentTime) / (60 / song.bpm)); $('chPlay').textContent = `❚❚ Giriş ${Math.ceil(left / 4)}·${((left - 1) % 4) + 1}`; counting = true; } else if (counting) { counting = false; syncPlayBtn(); }
+    if (playing && eng.ac && eng.ac.currentTime < countEnd) { const left = Math.ceil((countEnd - eng.ac.currentTime) / (60 / song.bpm)); $('chPlay').textContent = `\ue004 Giriş ${Math.ceil(left / 4)}·${((left - 1) % 4) + 1}`; counting = true; } else if (counting) { counting = false; syncPlayBtn(); }
     if (S.tab === 'chart') { highlight(false); paintStrip(); tcUpdate(false); }
     if (stageOn) { stageFrame(); soloUi.frame(); }
   }
@@ -430,7 +430,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // fills one diagram card (ids cdXxx on the stage, tcXxx on the Şarkı tab)
   function fillDiag(pre, sym, pinned) {
     const name = shown(sym), p = parseSym(name), list = shapesOf(name), i = shapeIdx(sym), sh = list[i], g = x => $(pre + x);
-    g('Name').textContent = name; g('Mode').textContent = pinned ? (pre === 'cd' ? 'yalnız bu akor' : '📌 seçili') : 'çalan akor';
+    g('Name').textContent = name; g('Mode').textContent = pinned ? (pre === 'cd' ? 'yalnız bu akor' : '\ue03f seçili') : 'çalan akor';
     g('Svg').innerHTML = sh ? diagram(sh) : '<p class="small">Bu akor için şekil bulunamadı.</p>';
     g('Tab').textContent = sh ? tabText(sh) : ''; g('Label').textContent = sh ? sh.label : ''; g('Note').textContent = [triOn() ? '' : p?.approx, p?.bass ? 'bas: ' + p.bass : ''].filter(Boolean).join(' · ');
     g('Idx').textContent = list.length ? `${i + 1}/${list.length}` : ''; g('Follow').hidden = !pinned; return list.length;
@@ -521,7 +521,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     soloUi.refresh(); if (stageOn) arpUi.draw(); const jz = jazzOn(); $('stTri').value = triOn(); $('stTri').parentNode.classList.toggle('sel', !!triOn()); $('stJazz').classList.toggle('sel', jz); $('stJazz').setAttribute('aria-pressed', jz); $('stModB').firstElementChild.textContent = triOn() ? 'Tarz: Triad' : jz ? 'Tarz: Caz' : 'Tarz'; $('stMeta').textContent = `Ton ${k}${sh ? ` (orijinal ${song.key})` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`; void `Orijinal ${song.key}${sh ? ` · ${sh > 0 ? '+' : ''}${sh} ton` : ''}${song.capo ? ' · Kapo ' + song.capo : ''} · ${song.bpm} BPM`;
   }
     // only the chords change: tempo, drums and the accompaniment's rhythm stay as they are
-  const modeSet = (jazz, tri) => { delete song.jazz; delete song.tri; if (tri) song.tri = tri; else if (jazz) song.jazz = 1; persist(); rerender(); stageMeta(); cdKey = ''; flowKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(tri ? '🎸 ' + TRI[tri] : jazz ? '🎷 Caz akorları açık' : 'Şarkının kendi akorları'); };
+  const modeSet = (jazz, tri) => { delete song.jazz; delete song.tri; if (tri) song.tri = tri; else if (jazz) song.jazz = 1; persist(); rerender(); stageMeta(); cdKey = ''; flowKey = ''; diagUpdate(pinSym || curSymNow(), true); flowShow(); toast(tri ? '\ue01a ' + TRI[tri] : jazz ? '\ue034 Caz akorları açık' : 'Şarkının kendi akorları'); };
   $('stJazz').onclick = () => modeSet(!jazzOn(), '');
   $('stTri').innerHTML = '<option value="">Kapalı: şarkının akorları</option>' + Object.entries(TRI).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   $('stTri').onchange = e => { const v = e.target.value; e.target.blur(); modeSet(0, v); };
@@ -544,13 +544,13 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   // song list on the stage: own full-screen list (native dropdowns are unreliable in fullscreen on phones)
   let stSort = false; // the chosen list is being put in order: only its rows, no search
   function stListFill() {
-    if (!sets.numbered()) stSort = false; else $('stNote').hidden = true; const top = $('stItems').scrollTop; $('stList').classList.toggle('ord', stSort); $('stItems').classList.toggle('srt', stSort); $('stListT').textContent = stSort ? '📋 ' + sets.name : 'Şarkılar'; $('stSort').textContent = stSort ? '✓ Bitti' : '⇅ Sırala'; $('stSort').setAttribute('aria-pressed', stSort);
+    if (!sets.numbered()) stSort = false; else $('stNote').hidden = true; const top = $('stItems').scrollTop; $('stList').classList.toggle('ord', stSort); $('stItems').classList.toggle('srt', stSort); $('stListT').textContent = stSort ? '\ue007 ' + sets.name : 'Şarkılar'; $('stSort').textContent = stSort ? '\ue006 Bitti' : '\ue013 Sırala'; $('stSort').setAttribute('aria-pressed', stSort);
     $('stItems').innerHTML = songRows(stSort ? '' : $('stSearch').value, 'Şarkı yok. Aşağıdan şarkı dosyanı içe aktar.', stSort); $('stItems').scrollTop = top;
   }
   const stNote = t => { $('stNote').textContent = t; $('stNote').hidden = !t; };
   $('stSort').onclick = () => {
     stNote(''); if (!stSort) {
-      if (!sets.numbered()) { stNote(sets.size ? 'Tüm şarkılar alfabetik durur. Sıralamak için üstten bir liste seç.' : 'Sıralamak için önce 📋 Listelerim’den bir liste yap.'); const b = $('stList').querySelector(sets.size ? '.setsel' : '.setopen'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return; }
+      if (!sets.numbered()) { stNote(sets.size ? 'Tüm şarkılar alfabetik durur. Sıralamak için üstten bir liste seç.' : 'Sıralamak için önce \ue007 Listelerim’den bir liste yap.'); const b = $('stList').querySelector(sets.size ? '.setsel' : '.setopen'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return; }
       if (sets.apply(lib, s => fold(s.title)).length < 2) { stNote('Sıralamak için listede en az iki şarkı olmalı.'); return; }
     }
     stSort = !stSort; $('stSearch').value = ''; stListFill(); $('stItems').querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
@@ -771,7 +771,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   $('chSolo').onchange = e => { S.chart.solo = e.target.checked; save(); sendSolo(); };
   $('chPlay').onclick = () => play(!playing);
   function fillCSound() {
-    const opts = [...Object.entries(SOUND_NAMES), [STRINGS, STRINGS_NAME], ...bank.sounds.map(x => ['u:' + x.id, '📁 ' + x.name])];
+    const opts = [...Object.entries(SOUND_NAMES), [STRINGS, STRINGS_NAME], ...bank.sounds.map(x => ['u:' + x.id, x.name])];
     if (S.chart.csound?.startsWith('u:') && !bank.sounds.some(x => 'u:' + x.id === S.chart.csound)) { S.chart.csound = 'strings'; save(); if (comp) comp.cfg.sound = 'strings'; }
     $('chCSound').innerHTML = opts.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join(''); $('chCSound').value = S.chart.csound;
   }
@@ -782,7 +782,7 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
   bindC('chComp', 'comp', v => v, () => { if (!S.chart.comp) comp?.stop(); else if (playing) { ensureComp()?.start(); wireComp(); } });
   bindC('chSnap', 'snap', v => v, () => { renderBody(); highlight(true); }); bindC('chRhy', 'rhy', v => v.replace(/[^DUBdu1-5-]/g, '').slice(0, 32) || 'D-DU-UDU');
   const rhyShow = () => { $('chRhyRow').hidden = S.chart.cstyle !== 'custom'; }; $('chCStyle').addEventListener('change', rhyShow); rhyShow();
-  bindC('chCSound', 'csound', v => v, () => { if (S.chart.csound === STRINGS) loadStrings(eng.ac).catch(() => toast('🎻 Keman sesi yüklenemedi, internete bağlanıp yeniden dene')); }); bindC('chCStyle', 'cstyle'); bindC('chCLevel', 'clevel', Number); bindC('chCBass', 'cbass'); bindC('chCFx', 'cfx');
+  bindC('chCSound', 'csound', v => v, () => { if (S.chart.csound === STRINGS) loadStrings(eng.ac).catch(() => toast('\ue026 Keman sesi yüklenemedi, internete bağlanıp yeniden dene')); }); bindC('chCStyle', 'cstyle'); bindC('chCLevel', 'clevel', Number); bindC('chCBass', 'cbass'); bindC('chCFx', 'cfx');
   bindC('chNotes', 'notes', v => v, () => solo?.refresh());
   $('chRew').onclick = () => { userScrollT = -1e9; seek(0); $('chBody').scrollTop = 0; };
   let scrubEnd = 0;
@@ -814,11 +814,11 @@ $('chNow').innerHTML = song ? esc(song.title) + (artistOf(song) ? ` <span>${esc(
     frame,
     act(id) {
       if (S.tab !== 'chart') return;
-      if (id === 'cplay') { if (!playing) { play(true); toast('▶ Başladı'); } }
-      else if (id === 'cstop') { if (playing) { play(false); toast('■ Durdu'); } }
+      if (id === 'cplay') { if (!playing) { play(true); toast('\ue001 Başladı'); } }
+      else if (id === 'cstop') { if (playing) { play(false); toast('\ue002 Durdu'); } }
     },
     panic() { play(false); comp?.stop(); },
-    start() { if (!song) return false; if (!playing) { play(true); toast('▶ Başladı'); } return true; },
+    start() { if (!song) return false; if (!playing) { play(true); toast('\ue001 Başladı'); } return true; },
     openKey(k) { const s = lib.find(x => fold(x.title) === k); if (s && s !== song && !playing && !editing) open(s.id); },
     get lib() { return lib; }, get song() { return song; }, get rowPos() { return rowPos; }, get playing() { return playing; }, addSong, putAuto, dropAuto, open, setShift,
   };

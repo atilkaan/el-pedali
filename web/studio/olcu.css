@@ -1,0 +1,534 @@
+/* Written by tools/olcu.py from style.css: the same rules with every padding, margin and gap on the 8-point grid (8, 16, 24, 32, 48), for the look "sade". */
+@layer imp,base,olcu;
+@layer olcu{
+[data-tema=sade] body{margin:0}
+[data-tema=sade] .app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+[data-tema=sade] .top{gap:8px}
+[data-tema=sade] h1{margin:0}
+[data-tema=sade] h2{margin:8px 0}
+[data-tema=sade] h3{margin:16px 0 8px}
+[data-tema=sade] .chips{gap:8px;margin-top:8px}
+[data-tema=sade] .chip{padding:0 8px}
+[data-tema=sade] .topbtns{gap:8px}
+[data-tema=sade] .round{padding:0}
+[data-tema=sade] .rec span{margin:auto}
+[data-tema=sade] .gauges{gap:8px}
+[data-tema=sade] .gauge{gap:8px}
+[data-tema=sade] .board{gap:8px}
+[data-tema=sade] .board button{padding:8px 16px}
+[data-tema=sade] .toast{padding:8px 16px}
+[data-tema=sade] .start{padding:24px}
+[data-tema=sade] .start p{margin:8px auto}
+[data-tema=sade] .panel{padding:0 16px 16px}
+[data-tema=sade] .tabs{gap:8px;padding:8px 0 8px}
+[data-tema=sade] .tabs button{padding:8px 16px}
+[data-tema=sade] button,[data-tema=sade] .btn{padding:8px 16px}
+[data-tema=sade] button.big{padding:8px 32px}
+[data-tema=sade] select,[data-tema=sade] input[type=number]{padding:8px}
+[data-tema=sade] input[type=range]{margin:0}
+[data-tema=sade] input[type=file]::file-selector-button{margin-right:8px;padding:8px 16px}
+[data-tema=sade] label{gap:0;margin:8px 0}
+[data-tema=sade] label.check{gap:8px;margin:0}
+[data-tema=sade] .row{gap:8px;margin:8px 0}
+[data-tema=sade] .presets{gap:8px;margin-top:8px}
+[data-tema=sade] .presets button{padding:8px}
+[data-tema=sade] .pd{padding:8px 8px;margin:8px 0}
+[data-tema=sade] .pd .hd{gap:8px}
+[data-tema=sade] .pd .hd button{padding:8px 8px}
+[data-tema=sade] .pd .ps{gap:0 16px}
+[data-tema=sade] .pd .ex{gap:8px;margin-top:8px;padding-top:8px}
+[data-tema=sade] .pd .ex label{margin:0}
+[data-tema=sade] .loopview{padding:16px;margin-top:8px}
+[data-tema=sade] .loopbar{margin:8px 0}
+[data-tema=sade] .grid4{gap:8px;margin:8px 0}
+[data-tema=sade] .seg{gap:8px}
+[data-tema=sade] .beats{gap:8px;margin-left:8px}
+[data-tema=sade] .tuner{padding:16px;margin-top:8px}
+[data-tema=sade] .needle{margin:8px 0}
+[data-tema=sade] .needle i{margin-left:-8px}
+[data-tema=sade] .strings{gap:8px;margin:8px 0}
+[data-tema=sade] .strings span{padding:8px 0}
+[data-tema=sade] .legend{gap:8px;margin:8px 0}
+[data-tema=sade] .legend span{padding:8px 8px}
+[data-tema=sade] .live{gap:8px 8px;margin-top:8px}
+[data-tema=sade] .mm{gap:8px;margin:8px 0}
+[data-tema=sade] dialog{padding:16px}
+[data-tema=sade] .tabs button{padding:8px 16px}
+[data-tema=sade] details{padding:0 16px;margin:16px 0}
+[data-tema=sade] details[open]{padding-bottom:16px}
+[data-tema=sade] summary{margin:0 -16px;padding:8px 8px 8px 16px;gap:8px}
+[data-tema=sade] [open]>summary{margin-bottom:8px}
+[data-tema=sade] summary::after{margin-left:auto}
+[data-tema=sade] input[type=text],[data-tema=sade] input[type=url],[data-tema=sade] input[type=file]{padding:8px}
+[data-tema=sade] .padgrid{gap:8px;margin:8px 0}
+[data-tema=sade] .pad{gap:0;padding:8px}
+[data-tema=sade] .chords{gap:8px;margin:8px 0}
+[data-tema=sade] .chords button{gap:0}
+[data-tema=sade] .strip{margin:8px 0 0}
+[data-tema=sade] .soinfo{margin:8px 0 8px}
+[data-tema=sade] .mute{padding:0 16px}
+[data-tema=sade] .top>div:first-child{margin-top:48px}
+[data-tema=sade] .layers{gap:8px;margin:8px 0}
+[data-tema=sade] .layers .ly{gap:8px;padding:8px 8px}
+[data-tema=sade] .layers .ly button{padding:0}
+[data-tema=sade] textarea{padding:8px}
+[data-tema=sade] .chart{padding:16px 8px 40dvh}
+[data-tema=sade] .chrow{padding:8px 8px}
+[data-tema=sade] .bmk{padding:8px 16px;margin:8px 0}
+[data-tema=sade] .varrow{gap:8px;margin:8px 0}
+[data-tema=sade] .vchip{padding:8px 16px}
+[data-tema=sade] .vchip i{margin-left:8px}
+[data-tema=sade] details.chp{margin:8px 0}
+[data-tema=sade] dialog.how{padding:16px}
+[data-tema=sade] .hgrid{gap:8px}
+[data-tema=sade] .hc{padding:8px;gap:8px}
+[data-tema=sade] #btnHowStart{margin-top:8px}
+[data-tema=sade] #chain{gap:8px}
+[data-tema=sade] #chain .pd{margin:0;padding:8px 8px}
+[data-tema=sade] #chain .pd .hd{gap:8px}
+[data-tema=sade] #chain .pd .hd button{padding:0 8px}
+[data-tema=sade] #chain .pd .hd .sw{margin-left:0}
+[data-tema=sade] #chain .pd .ps{gap:0 8px}
+[data-tema=sade] #padLine{margin:8px 0}
+[data-tema=sade] .edbar{padding:8px 8px;margin:8px 0}
+[data-tema=sade] #chEdDone{margin-left:auto}
+[data-tema=sade] .chart.editing .chrow{margin:0 0}
+[data-tema=sade] .edbar{padding:8px 8px;margin:8px 0}
+[data-tema=sade] .chart.editing .chrow{margin:0 0}
+[data-tema=sade] .gchips{gap:8px;margin:8px 0}
+[data-tema=sade] .gbtn{padding:8px 8px;gap:0}
+[data-tema=sade] .gwarn,[data-tema=sade] .gw{padding:8px 8px;margin:8px 0}
+[data-tema=sade] .gi{padding:8px 8px;margin:8px 0}
+[data-tema=sade] .gpick{gap:8px;padding:8px}
+[data-tema=sade] h4{margin:16px 0 8px}
+[data-tema=sade] .chpop{padding:8px}
+[data-tema=sade] .chpop ul{margin:8px 0 0;padding:0}
+[data-tema=sade] .chpop li{padding:8px 8px}
+[data-tema=sade] .mutebar{gap:8px}
+[data-tema=sade] .grid2{gap:8px 8px;margin:8px 0}
+[data-tema=sade] .grid2 label{margin:0}
+[data-tema=sade] .chart:not(.editing) .chl{padding-top:.55em}
+[data-tema=sade] .chrow.g{padding:0 0}
+[data-tema=sade] .gl b{padding:0 0}
+[data-tema=sade] .gl em{padding-left:0}
+[data-tema=sade] #chCur{margin-left:0}
+[data-tema=sade] .hc .hg:has(.hp){padding:0}
+[data-tema=sade] h1 .verTag{margin-left:8px}
+[data-tema=sade] .stbar{gap:8px 8px;padding:24px 16px 8px}
+[data-tema=sade] .sttitle{gap:0;padding-left:128px}
+[data-tema=sade] #liveStage .chart{padding:8px 16px 55dvh}
+[data-tema=sade] #liveStage .chrow.g{padding:8px 0}
+[data-tema=sade] #liveStage .gl b{padding:.02em .16em}
+[data-tema=sade] #liveStage .gl .bt{margin:0 auto}
+[data-tema=sade] #liveStage #stChordPanel{padding:8px 8px}
+[data-tema=sade] #liveStage #stChordPanel::before{margin:0 auto 8px}
+[data-tema=sade] .stx{gap:8px}
+[data-tema=sade] #stMute{padding:0}
+[data-tema=sade] .cdh{gap:8px}
+[data-tema=sade] .cdh button{padding:0 8px}
+[data-tema=sade] .cdt{gap:0}
+[data-tema=sade] .cdn{gap:8px;margin-top:8px}
+[data-tema=sade] .cdhint{margin-top:8px}
+[data-tema=sade] .chdrop{margin-left:0}
+[data-tema=sade] #stUndo{gap:16px;padding:0 16px}
+[data-tema=sade] #tcCard{gap:16px;padding:8px;margin:8px 0}
+[data-tema=sade] #liveStage #stChordPanel .cdn button{padding:0 8px}
+[data-tema=sade] #liveStage #stChordPanel:not([hidden]){gap:8px 8px}
+[data-tema=sade] #liveStage #stChordPanel :is(.cdh,.cdhint){margin:0}
+[data-tema=sade] #stChordPanel #cdSvg svg{margin:0 auto}
+[data-tema=sade] .cdk{gap:8px;margin-bottom:8px}
+[data-tema=sade] #liveStage #stChordPanel .cdk :is(button,select){padding:0;margin:0}
+[data-tema=sade] #liveStage #cdKind{padding:0 16px 0 8px}
+[data-tema=sade] #liveStage #stChordPanel .cdn{margin:0;gap:8px}
+[data-tema=sade] #liveStage #stChordPanel :is(#cdAll,#cdReset){padding:0 8px}
+@media (max-width:700px){[data-tema=sade] #liveStage #stChordPanel{padding:8px 8px}[data-tema=sade] #liveStage #stChordPanel .cdn button{padding:0 8px}}
+[data-tema=sade] .slh{padding:24px 8px 0 16px}
+[data-tema=sade] .slh h2{margin:0}
+[data-tema=sade] #stSearch{margin:0}
+[data-tema=sade] .stsr{gap:8px;padding:8px 8px 0}
+[data-tema=sade] #stNote{margin:8px 8px 0;padding:8px 16px}
+[data-tema=sade] #stList .slimp{padding:0 8px 16px}
+[data-tema=sade] #stItems{margin:8px}
+[data-tema=sade] #bkBox h4{margin:16px 0 8px}
+[data-tema=sade] .bkrow{gap:8px;padding:8px;margin:8px 0}
+[data-tema=sade] .bkrow label{gap:8px}
+[data-tema=sade] .bkpill{padding:0 8px;margin:0}
+[data-tema=sade] .verFix{padding:8px 8px}
+[data-tema=sade] .verFix.old{padding:8px 8px}
+[data-tema=sade] .slimp{padding:8px 8px;gap:8px}
+[data-tema=sade] body.running .verFix{padding:0 8px}
+[data-tema=sade] #stFlow{gap:8px;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+[data-tema=sade] .sfc{padding:8px 8px}
+[data-tema=sade] .sfc.th{gap:8px}
+@media (max-width:700px){[data-tema=sade] #stFlow{gap:8px}[data-tema=sade] .sfc{padding:0 8px}[data-tema=sade] .sfc.th{gap:8px}}
+[data-tema=sade] #liveStage:is(.flow,.solo) .chart{padding-bottom:18dvh}
+@media (min-width:701px) and (min-height:501px){[data-tema=sade] #liveStage .chrow.g{padding:8px 0}[data-tema=sade] .sttitle b{padding:0 24px 0 24px;margin:0 -24px 0 -24px}}
+@media (min-width:701px) and (max-width:1060px) and (min-height:501px){[data-tema=sade] .stbar{padding:24px 8px 8px}[data-tema=sade] .sttitle{padding-left:8px}}
+@media (min-width:1061px) and (min-height:501px){[data-tema=sade] .stbar{padding-bottom:8px}[data-tema=sade] .sttitle{gap:16px}}
+@media (max-height:500px) and (orientation:landscape){[data-tema=sade] #stFlow{padding:8px;gap:8px}[data-tema=sade] #stFlow .sfc.th{gap:8px;padding:8px 8px}}
+[data-tema=sade] .orcard{gap:16px;padding:16px}
+[data-tema=sade] .orinfo h3{margin:0}
+[data-tema=sade] .orinfo p{margin:0 0 8px}
+[data-tema=sade] .orbtn{gap:8px}
+[data-tema=sade] #orMsg{margin:0}
+[data-tema=sade] .orlink{gap:8px}
+[data-tema=sade] #orSearch{margin:0 0 8px}
+[data-tema=sade] #orListBox{margin:0 0 16px}
+[data-tema=sade] #orListBox .setbar{margin:8px 0}
+[data-tema=sade] .krnov{margin:0 0 8px}
+[data-tema=sade] .subnav{gap:8px;padding:8px;margin-bottom:8px}
+[data-tema=sade] .setbar{gap:8px;margin:0 0 8px}
+[data-tema=sade] .star{padding:0}
+[data-tema=sade] #stList .setbar{padding:8px 8px 0;margin:0}
+[data-tema=sade] .seth{padding:8px 16px}
+[data-tema=sade] .seth h2{margin:0}
+[data-tema=sade] .setb{margin:0 auto;padding:16px 16px 48px}
+[data-tema=sade] .setb h3{margin:16px 0 8px}
+[data-tema=sade] .setl{margin-bottom:8px}
+[data-tema=sade] .orfoot{gap:16px;padding-top:16px}
+[data-tema=sade] .orhead{gap:16px;margin-bottom:16px}
+[data-tema=sade] .pnl{padding:0}
+[data-tema=sade] .orhead .pnl{margin-left:auto}
+[data-tema=sade] #chList{margin-top:8px}
+[data-tema=sade] .songs p{padding:0 16px}
+[data-tema=sade] .orfile{gap:8px}
+[data-tema=sade] .noset{padding:16px 16px}
+[data-tema=sade] .noset p{margin:0 0 16px}
+[data-tema=sade] .xbtn{padding:0}
+[data-tema=sade] .seth{padding-top:24px}
+[data-tema=sade] .rech h3{margin:0}
+[data-tema=sade] .rech{margin-bottom:8px}
+[data-tema=sade] #chCount{margin-left:8px}
+@media (max-width:580px){[data-tema=sade] .mutebar{gap:var(--mg)}}
+[data-tema=sade] .mod{margin:0 0 16px;padding-top:16px}
+[data-tema=sade] .tab>.mod:first-child{padding-top:8px}
+[data-tema=sade] .modh{gap:8px;margin-bottom:8px}
+[data-tema=sade] .modh h2{margin:0}
+[data-tema=sade] #arrBox{gap:8px;margin:0 0 16px;padding:8px 8px 8px 16px}
+[data-tema=sade] #arrBox p{margin:0}
+[data-tema=sade] .arranging .mod{margin:0 0 8px;padding:0}
+[data-tema=sade] .arranging .modh{margin:0;padding:8px 8px 8px 0}
+[data-tema=sade] .arranging .modmv{padding:0}
+[data-tema=sade] .arranging .modb{padding:8px 8px}
+[data-tema=sade] .tabs{padding-top:16px}
+@media (min-width:1000px){[data-tema=sade] .tabs{padding-top:24px}}
+[data-tema=sade] .accbox{margin:8px 0;padding:8px 16px}
+[data-tema=sade] .pool{gap:8px;margin:0 0 8px;padding:8px 8px 8px 16px}
+[data-tema=sade] #stList .pool{margin:8px 8px 0}
+[data-tema=sade] .settabs{gap:8px;margin-bottom:16px}
+[data-tema=sade] .settabs button{padding:8px 16px}
+[data-tema=sade] .settabs small{margin-left:0}
+[data-tema=sade] #setTools .setbar{margin-bottom:8px}
+[data-tema=sade] .seth3{gap:8px}
+[data-tema=sade] #setAllBox{margin:16px 0 0}
+[data-tema=sade] #setMove{padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:8px}
+[data-tema=sade] #setMove>div{gap:8px;margin:0 auto}
+[data-tema=sade] .songs .slm{gap:8px;margin:0;padding:8px 8px 8px 16px}
+[data-tema=sade] .slt{gap:0}
+[data-tema=sade] .slm input[type=checkbox]{margin:0}
+[data-tema=sade] .songs .slx{padding:0}
+[data-tema=sade] .setact{gap:8px;margin:8px 0 8px}
+[data-tema=sade] .iorow{gap:8px}
+[data-tema=sade] .io{gap:0;padding:8px 8px}
+[data-tema=sade] #krGo{margin-bottom:8px}
+[data-tema=sade] #krMsg{margin:0}
+[data-tema=sade] .subnav button{padding-left:8px;padding-right:8px}
+[data-tema=sade] #krLines{margin:8px 0}
+[data-tema=sade] #krLines button{gap:16px;padding:8px 16px}
+[data-tema=sade] #krStage{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+[data-tema=sade] .krtop{gap:8px;padding:24px 16px 8px}
+[data-tema=sade] #krBig{gap:min(3vh,24px);padding:0 5vw}
+[data-tema=sade] #krBig p{margin:0}
+[data-tema=sade] #krTap{gap:8px}
+[data-tema=sade] .krbot{gap:8px;padding:8px 16px 16px}
+[data-tema=sade] #krCtl{gap:8px}
+[data-tema=sade] #krCtl label{gap:8px;margin:0}
+[data-tema=sade] #krDock{gap:8px;margin:0 16px}
+[data-tema=sade] #krLogo{gap:8px}
+@media (orientation:landscape){[data-tema=sade] .yt #krBig{padding:0 2vw 0 calc(2vw + 228px)}[data-tema=sade] .vid #krLogo{padding:16px 0}}
+[data-tema=sade] .krsrc{gap:8px;margin:8px 0 8px}
+[data-tema=sade] .krsrc button{padding:8px}
+[data-tema=sade] .krrow{gap:8px;margin:8px 0}
+[data-tema=sade] .krrow label{gap:8px;margin:0}
+[data-tema=sade] .krrow span{margin-left:auto}
+[data-tema=sade] #krChs{gap:8px}
+[data-tema=sade] #krLyr{margin-top:8px}
+[data-tema=sade] #krYtFind{padding:16px 0}
+[data-tema=sade] #krFind,[data-tema=sade] #krFind2,[data-tema=sade] #krOwn{margin:8px 0}
+[data-tema=sade] #krRes button{gap:0 8px;margin-bottom:8px;padding:8px 16px}
+[data-tema=sade] #krRes small{margin-left:auto}
+[data-tema=sade] #krYtAlt{margin-bottom:8px}
+[data-tema=sade] #krListBox{margin:0 0 16px}
+[data-tema=sade] #krTon{gap:8px}
+[data-tema=sade] .krrow label span{margin:0}
+[data-tema=sade] #krSk{gap:8px}
+[data-tema=sade] #krShift{gap:8px}
+[data-tema=sade] #krShift p{margin:0}
+[data-tema=sade] #krCtl #krShift button{padding:0}
+[data-tema=sade] #krCatB{padding:0 16px}
+[data-tema=sade] #krFix{gap:8px;margin-bottom:8px}
+[data-tema=sade] #krFix p{margin:0}
+[data-tema=sade] #krFix button{padding:0 16px}
+[data-tema=sade] #krFix [data-h=ok]{padding:0}
+[data-tema=sade] #krCatch{gap:8px;padding:8px 16px}
+[data-tema=sade] #krCatch h3{margin:0}
+@media (max-width:700px){[data-tema=sade] #krFix button{padding:0 8px}}
+@media (orientation:landscape) and (max-height:520px){[data-tema=sade] #krCtl>button{padding:0 16px}[data-tema=sade] #krFix{margin:0}}
+[data-tema=sade] #krEd{gap:8px;padding:8px 16px 16px}
+[data-tema=sade] .edt{gap:8px}
+[data-tema=sade] .edt button{padding:0 16px}
+[data-tema=sade] #krENow{margin-left:auto}
+[data-tema=sade] .edtip{margin:0}
+[data-tema=sade] .edl{gap:8px;padding:8px 16px}
+[data-tema=sade] .edn button{padding:0 8px}
+[data-tema=sade] .edr.sel .edn{gap:8px;padding:0 8px 8px}
+@media (min-width:700px){[data-tema=sade] .edr.sel .edn{padding:8px 8px}}
+[data-tema=sade] .edo{gap:8px 16px}
+[data-tema=sade] .edo label{gap:8px;margin:0}
+[data-tema=sade] #krEdN{margin-left:auto}
+[data-tema=sade] .edb{gap:8px}
+[data-tema=sade] #krTap{padding:8px 16px}
+@media (orientation:landscape) and (min-height:521px){[data-tema=sade] #krEd{margin:0 auto}}
+@media (orientation:landscape) and (max-height:520px){[data-tema=sade] .yt.sync #krEd{margin-right:0}[data-tema=sade] #krEd{gap:8px;padding:0 16px 8px}[data-tema=sade] .edl{padding:0 8px}[data-tema=sade] .edb button{padding:0 8px}[data-tema=sade] .sync .krtop{padding-top:24px;padding-bottom:8px}}
+[data-tema=sade] #krScan{padding:16px}
+[data-tema=sade] #krScanT{margin:0 48px 8px 0}
+[data-tema=sade] #krScanL summary{gap:8px}
+[data-tema=sade] #krScanL .small{margin:0 0 8px}
+[data-tema=sade] .mdr{gap:8px}
+[data-tema=sade] .mdr label{gap:8px;margin:0}
+[data-tema=sade] .mdr span{gap:0 8px}
+[data-tema=sade] #krScanOk{margin-top:8px}
+[data-tema=sade] .howh{gap:8px;padding-bottom:8px}
+[data-tema=sade] .howh h2{gap:8px;margin:0}
+[data-tema=sade] .hback{padding:0 0 8px}
+[data-tema=sade] .hgoals{gap:8px}
+[data-tema=sade] .hgoals button{gap:16px;padding:8px 16px}
+[data-tema=sade] .hgoals span{gap:0}
+[data-tema=sade] .htips{margin-top:16px;padding-top:8px}
+[data-tema=sade] .htips p{margin:8px 0}
+[data-tema=sade] .hsteps{margin:8px 0 16px;padding:0;gap:16px}
+[data-tema=sade] .hsteps li>div:last-child{padding:8px 16px 16px}
+[data-tema=sade] .hsteps li div>b{gap:8px}
+[data-tema=sade] .hsteps p{margin:8px 0 0}
+[data-tema=sade] .hpic{gap:8px;padding:8px}
+[data-tema=sade] .mr{gap:8px}
+[data-tema=sade] .mb{padding:8px 8px}
+[data-tema=sade] .ms{padding:8px 16px}
+[data-tema=sade] .hall{margin-top:16px}
+[data-tema=sade] .hl{margin:8px 0 16px;padding:0}
+[data-tema=sade] .hl li{padding:8px 0}
+[data-tema=sade] .mhelp{padding:0}
+@media (max-width:700px){[data-tema=sade] .hpic{padding:8px;gap:8px}[data-tema=sade] .hpic .mb{padding:8px 8px}[data-tema=sade] .hpic .ms{padding:8px 8px}}
+@media (max-width:999px){[data-tema=sade] .topbtns,[data-tema=sade] .mutebar{margin-top:16px}}
+[data-tema=sade] .tabs{gap:8px}
+[data-tema=sade] .tabs button[data-t]{padding:8px 0}
+[data-tema=sade] .subnav.four button{padding:0 0}
+[data-tema=sade] #chListBox{margin:0 0 8px}
+[data-tema=sade] #chListBox .setbar{margin:8px 0}
+[data-tema=sade] #chAddBox{margin:8px 0 0}
+[data-tema=sade] .keyrow{gap:16px;margin:0 0 8px}
+[data-tema=sade] .keyrow .kt{gap:8px}
+[data-tema=sade] .keyrow label{gap:8px;margin:0}
+[data-tema=sade] .keyrow button{padding:0}
+[data-tema=sade] .playrow{gap:8px;margin:0 0 8px}
+[data-tema=sade] #chSet h4{margin:16px 0 8px}
+[data-tema=sade] #chSet h4:first-of-type{margin-top:8px}
+@media (max-width:700px){[data-tema=sade] .tabs{gap:8px}[data-tema=sade] .keyrow{gap:8px}[data-tema=sade] .keyrow{margin-top:24px}}
+@media (max-width:999px){[data-tema=sade] body:is([data-tab=chart],[data-tab=orig],[data-tab=kara]) .start{padding:72px 16px 16px}[data-tema=sade] body:is([data-tab=chart],[data-tab=orig],[data-tab=kara]) .start #loadInfo{margin:8px auto 0}}
+@media (max-width:999px){[data-tema=sade] .top h1{margin-top:8px}[data-tema=sade] .tabs{padding-top:24px}}
+@media (max-width:700px){[data-tema=sade] .playrow button{padding:8px}[data-tema=sade] .keyrow #chKeySel{padding:8px 8px 8px 8px}}
+[data-tema=sade] .fillbox{padding:16px;margin:0 0 8px;gap:8px}
+[data-tema=sade] .fillbox p{margin:0;gap:0}
+[data-tema=sade] .fillbox.msg>p{margin-right:48px}
+[data-tema=sade] #krStage.only .wd{margin:0 .8em}
+@media (max-width:700px){[data-tema=sade] .stbar{padding:32px 8px 8px;gap:8px}[data-tema=sade] .sttitle{padding:0 8px}}
+@media (orientation:landscape) and (max-height:500px){[data-tema=sade] .stbar{padding:8px 8px;gap:8px 8px}[data-tema=sade] #cdSvg svg{margin:0 auto}[data-tema=sade] #liveStage #stChordPanel .cdn{margin-top:0}[data-tema=sade] .seth,[data-tema=sade] .slh{padding-top:8px}}
+[data-tema=sade] .htips .mb{padding:0 8px}
+[data-tema=sade] input[type=checkbox]{margin:0}
+[data-tema=sade] #krChB{gap:8px}
+@media (orientation:portrait) and (max-width:700px){[data-tema=sade] .yt #krShT,[data-tema=sade] .yt #krSPlay,[data-tema=sade] .yt #krCatB{padding:0 8px}}
+@media (orientation:landscape) and (max-height:520px){[data-tema=sade] .yt #krDock #krLogo{padding:0}[data-tema=sade] .yt .krtop>div{margin-right:auto}[data-tema=sade] .yt:not(.sync) #krBig{margin-top:-48px}[data-tema=sade] .yt.sync #krDock{margin-bottom:8px}}
+@media (orientation:landscape) and (min-height:521px){[data-tema=sade] #krStage:not(.yt) #krBig :is(#krNext,#krNext2){padding:0 calc(190px - 5vw)}}
+@media (orientation:portrait),(orientation:landscape) and (max-height:520px){[data-tema=sade] #krStage:not(.yt) #krLogo{padding:0 16px}}
+@media (orientation:landscape) and (max-height:520px){[data-tema=sade] #krStage:not(.yt) #krDock{margin:0}[data-tema=sade] #krStage:not(.yt) .krtop>div{margin-right:auto}}
+[data-tema=sade] .round.rec.on::after{padding:0 8px}
+[data-tema=sade] #recDlg .rech{gap:8px;padding:8px 0;margin:0}
+[data-tema=sade] #recGo{gap:16px}
+[data-tema=sade] .rcset{gap:8px 16px;margin:16px 0 8px}
+[data-tema=sade] .rcset>div{gap:8px}
+[data-tema=sade] .rcset button{padding:8px 8px}
+[data-tema=sade] .rclv{margin:0 0 8px 32px}
+[data-tema=sade] #recDlg h4{margin:16px 0 8px}
+[data-tema=sade] .rcrow button{gap:16px;margin:0 0 8px;padding:8px 16px 8px 8px}
+[data-tema=sade] .rcrow span:last-child{gap:0}
+[data-tema=sade] .rcact{gap:8px;margin-top:8px}
+[data-tema=sade] .rcact p{margin:0}
+[data-tema=sade] #recMsg{padding:8px 16px}
+@media (orientation:landscape) and (max-height:520px){[data-tema=sade] #recOne{gap:16px}[data-tema=sade] .rcact{margin:0}[data-tema=sade] #recMenu{gap:8px 16px}[data-tema=sade] #recMenu>h4{margin:0}[data-tema=sade] .rcset{margin:8px 0 0}}
+[data-tema=sade] #recPill{gap:8px;padding:0 24px}
+[data-tema=sade] #recPill.rcfull{padding:0 16px;gap:8px}
+[data-tema=sade] .mutebar .mute{padding:0}
+[data-tema=sade] #stFps,[data-tema=sade] #stLat{padding:0 0}
+[data-tema=sade] .mutebar .camb{gap:8px}
+[data-tema=sade] .camoff{margin:0;gap:8px;padding:120px 64px 48px}
+@media (max-width:580px){[data-tema=sade] .mutebar .camb{gap:8px}}
+@media (max-width:429px){[data-tema=sade] #btnFlip{gap:8px}}
+@media (max-width:389px){[data-tema=sade] .mutebar .camb{gap:0}}
+@media (max-height:500px){[data-tema=sade] .camoff{padding:72px 64px 0}}
+@media (max-width:999px){[data-tema=sade] body:is([data-tab=chart],[data-tab=orig],[data-tab=kara]) .camoff{padding:96px 64px 48px}}
+@media (max-width:700px){[data-tema=sade] body:not(.recon) #liveStage .sttitle{margin-top:-24px}}
+[data-tema=sade] body.glass .tabs{margin:0 -16px;padding-left:16px;padding-right:16px}
+[data-tema=sade] .stt{gap:16px}
+[data-tema=sade] #stSolo{padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:0}
+[data-tema=sade] .slbar{gap:8px}
+[data-tema=sade] .slbar button{padding:0 8px}
+[data-tema=sade] .slbar #slPlay{gap:8px;padding:0 16px}
+[data-tema=sade] .slrow{gap:16px}
+[data-tema=sade] #stSolo:not(.wide) .slrow{gap:0}
+[data-tema=sade] .sdin{margin:0 auto;padding:24px 16px 0;gap:8px}
+[data-tema=sade] .sdh{gap:8px}
+[data-tema=sade] .sdh h2{margin:0}
+[data-tema=sade] #sdFind{gap:8px}
+[data-tema=sade] #sdTip{margin:0}
+[data-tema=sade] #sdText{padding:8px}
+[data-tema=sade] .sdl{margin:0;gap:0 16px}
+[data-tema=sade] .nh.me::before,[data-tema=sade] .nh.me::after{margin-top:-8px}
+[data-tema=sade] .sdk{gap:8px}
+[data-tema=sade] .sdk button{padding:8px 8px}
+[data-tema=sade] .sdo{margin:0;gap:8px}
+[data-tema=sade] #sdPrev{padding:8px 0}
+[data-tema=sade] .sdp{gap:16px}
+[data-tema=sade] .sdp button{padding:0}
+[data-tema=sade] .sda{gap:8px;padding:8px 0 max(16px,env(safe-area-inset-bottom))}
+[data-tema=sade] .sda button{gap:8px}
+@media (max-width:700px){[data-tema=sade] .stt{gap:8px}}
+@media (max-width:480px){[data-tema=sade] .slbar #slPlay{padding:0}}
+@media (orientation:landscape) and (max-height:500px){[data-tema=sade] #stSolo{padding-top:0;gap:0}[data-tema=sade] .sdin{padding-top:8px}[data-tema=sade] #liveStage.solo .chrow.g{padding:8px 0}}
+[data-tema=sade] #apList{margin:0 0 16px}
+[data-tema=sade] .apget{margin-right:8px;padding:8px 16px}
+[data-tema=sade] #stFold{gap:8px;padding:0}
+[data-tema=sade] #liveStage .chart{padding-top:32px}
+[data-tema=sade] #liveStage.fold .stbar{gap:8px;padding:0 64px 0 8px}
+[data-tema=sade] body #liveStage.fold .sttitle{margin:0;padding:0;gap:16px}
+[data-tema=sade] #liveStage.fold .stt b{margin:0;padding:0}
+[data-tema=sade] #liveStage.fold .chart{padding-top:8px}
+[data-tema=sade] body.recon #liveStage.fold .stbar{padding-left:112px}
+@media (max-width:700px){[data-tema=sade] #liveStage.fold .stbar{gap:8px;padding:0 64px 0 8px}}
+@media (orientation:landscape) and (max-height:500px){[data-tema=sade] #liveStage.fold .stbar{padding-right:8px}[data-tema=sade] #liveStage.fold #stFold{margin-left:48px}}
+[data-tema=sade] #akBox{gap:8px;margin:0;padding:0 8px}
+[data-tema=sade] #akBox input{margin:-8px 0}
+@media (max-width:429px){[data-tema=sade] #akBox{gap:8px;padding:0 8px 0 8px}}
+[data-tema=sade] #fsFold{gap:8px;padding:0 16px}
+[data-tema=sade] #loopBox{gap:8px;margin-bottom:8px}
+[data-tema=sade] #loopSrc button{padding:0 8px}
+[data-tema=sade] .lph{gap:8px 16px}
+[data-tema=sade] .lpn{gap:0 8px}
+[data-tema=sade] .lpn button{padding:0}
+[data-tema=sade] .lpn select{margin:0}
+[data-tema=sade] .lpl{margin:0;gap:0}
+[data-tema=sade] .lpl select{margin:0}
+[data-tema=sade] .chords.lps{gap:8px 8px;margin:0}
+[data-tema=sade] .lc{gap:0;padding:0}
+[data-tema=sade] .chords .lc button{padding:0}
+[data-tema=sade] .lc select{margin:0;padding:0 16px 0 8px}
+[data-tema=sade] .lpa input[type=number]{margin:0 0}
+[data-tema=sade] .lpf{margin:0}
+[data-tema=sade] #loopOld{margin:0}
+[data-tema=sade] .arpgo{gap:8px}
+[data-tema=sade] #soArpS{margin:0}
+[data-tema=sade] #stArp{padding:0 16px max(8px,env(safe-area-inset-bottom))}
+[data-tema=sade] #stArpIn{margin:0 auto}
+[data-tema=sade] .arh{gap:8px;margin:0 auto;padding:8px 0}
+[data-tema=sade] #stArpP{padding:0 16px}
+[data-tema=sade] .arh label.check{gap:8px}
+[data-tema=sade] #stArp #loopBox{margin-top:0}
+[data-tema=sade] #stArp .chords.lps{padding-bottom:8px}
+@media (min-width:700px) and (min-height:501px){[data-tema=sade] #stArp .lpa{margin:-8px 0}}
+@media (max-width:480px),(max-height:500px){[data-tema=sade] .arh{gap:8px 8px}[data-tema=sade] #stArpP{padding:0 16px}[data-tema=sade] .arh label.check{gap:8px;margin-left:auto}}
+[data-tema=sade] #loopSaved{gap:8px}
+[data-tema=sade] #loopSaved button{margin:0;padding:0 16px}
+[data-tema=sade] #loopForm{gap:8px;padding:8px}
+[data-tema=sade] #loopForm label{margin:0}
+[data-tema=sade] #loopForm input{margin:0}
+[data-tema=sade] #loopForm button{margin:0;padding:0 16px}
+[data-tema=sade] #loopForm p{margin:0}
+[data-tema=sade] .rise{gap:8px;padding:0 16px}
+[data-tema=sade] #arpSet>.small{margin:8px 0}
+[data-tema=sade] #arpUp{margin:8px 0 0}
+[data-tema=sade] #arpCells{gap:8px}
+[data-tema=sade] #arpCells button{margin:0;padding:8px 8px}
+[data-tema=sade] body:not(.glass) :is(.mutebar,.topbtns){margin-top:0;gap:8px}
+[data-tema=sade] body:not(.glass) .mutebar .mute{padding:0 16px}
+[data-tema=sade] body:not(.glass) .mutebar #btnMute{padding:0 24px}
+[data-tema=sade] body:not(.glass) .round{padding:0 16px;gap:8px}
+[data-tema=sade] body:not(.glass) .rec span{margin:0}
+[data-tema=sade] body:not(.glass) #btnMore{gap:8px;padding:0}
+[data-tema=sade] body:not(.glass) .moremenu{padding:8px;gap:8px}
+[data-tema=sade] body:not(.glass) .moremenu .round{gap:16px}
+[data-tema=sade] body.nocam .stage{padding-top:72px}
+[data-tema=sade] body.nocam .start{padding:0 16px 8px}
+[data-tema=sade] body.nocam .start>div{gap:8px 16px}
+[data-tema=sade] body.nocam .start #loadInfo{margin:0}
+[data-tema=sade] body.nocam[data-tab=pedals] .board{padding:0 16px 8px}
+[data-tema=sade] .panel{padding:0 16px}
+[data-tema=sade] .tabs{gap:24px;padding:8px 0 8px}
+@media (max-width:999px){[data-tema=sade] .tabs{padding-top:8px}}
+@media (min-width:1000px){[data-tema=sade] .tabs{padding-top:8px}}
+[data-tema=sade] .tabs button[data-t]{padding:0 0 0}
+[data-tema=sade] .tabs .mhelp{margin-left:auto}
+[data-tema=sade] .subnav{gap:24px;padding:0 0;margin:8px 0 16px}
+[data-tema=sade] .subnav button,[data-tema=sade] .subnav.four button{padding:0}
+[data-tema=sade] .mod{padding-top:0;margin-bottom:16px}
+[data-tema=sade] .tab>.mod:first-child{padding-top:0}
+[data-tema=sade] details.flat{padding:0;margin:0}
+[data-tema=sade] .dock{margin:auto -16px 0}
+[data-tema=sade] .dtabs{padding:0 8px;margin-bottom:0}
+[data-tema=sade] .dtab{padding:8px 48px 0;margin:0 -24px 0 0}
+[data-tema=sade] .dtab:last-child{margin-right:0}
+[data-tema=sade] .dbody{padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+[data-tema=sade] .dbody .mod{margin:0}
+[data-tema=sade] #t-chart.sel>.mod[data-m=sheet]{margin-bottom:0}
+[data-tema=sade] #chHead{padding:0;margin:0 0 8px}
+[data-tema=sade] #chHead small{margin-top:8px}
+[data-tema=sade] .playrow{margin:0}
+[data-tema=sade] #t-chart>.mod[data-m=song]{margin-bottom:8px}
+[data-tema=sade] .chart{padding:8px 0 16dvh}
+[data-tema=sade] #tcCard{padding:0;margin:0 0 8px}
+[data-tema=sade] .pd{padding:0 0 8px}
+[data-tema=sade] .pd .hd{padding:8px 8px 8px 16px}
+[data-tema=sade] .pd>:not(.hd){margin-left:16px;margin-right:16px}
+@media (max-width:700px){[data-tema=sade] .tabs{gap:24px}[data-tema=sade] .subnav{gap:16px}[data-tema=sade] .subnav.four{gap:16px}[data-tema=sade] .dtab{padding:0 24px 0;margin-right:-16px}[data-tema=sade] .dtabs{padding:0 0}[data-tema=sade] body:not(.glass) :is(.mutebar,.topbtns){gap:8px}[data-tema=sade] body:not(.glass) .mutebar .mute,[data-tema=sade] body:not(.glass) .round{padding:0 8px}[data-tema=sade] body:not(.glass) .mutebar #btnMute{padding:0 16px}[data-tema=sade] body.nocam .stage{padding-top:64px}[data-tema=sade] .playrow button{padding:8px}}
+[data-tema=sade] .stbar{gap:8px 16px;padding:16px 16px 8px}
+[data-tema=sade] .sttitle,[data-tema=sade] body:not(.recon) #liveStage .sttitle{margin:0;padding:0;gap:0}
+[data-tema=sade] .stx{gap:8px}
+[data-tema=sade] .sttabs{padding:0 8px}
+[data-tema=sade] .sttabs .rise{margin-left:8px}
+[data-tema=sade] .stpane{gap:16px 24px;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+[data-tema=sade] .stpane :is(.sttr,.stcapo,.stsz,.sttri){gap:8px;margin:0}
+[data-tema=sade] #stFlow{padding-top:16px}
+[data-tema=sade] .slh{padding-top:16px}
+[data-tema=sade] #liveStage .chart{padding-top:32px}
+[data-tema=sade] #liveStage.fold .stbar{padding:8px 16px}
+@media (max-width:700px){[data-tema=sade] .stbar{padding:8px 8px 8px}[data-tema=sade] .stpane{padding:16px;gap:8px 16px}[data-tema=sade] .stpane select{padding-left:8px}}
+@media (orientation:landscape) and (max-height:500px){[data-tema=sade] .stbar{padding:8px 16px}[data-tema=sade] .dtab,[data-tema=sade] #liveStage.fold .dtab{padding:0 24px 0;margin-right:-16px}[data-tema=sade] .stpane{padding:8px 16px}[data-tema=sade] body.nocam .stage{padding-top:56px}}
+[data-tema=sade] body.glass .tabs{margin:0 -16px;padding-left:16px;padding-right:16px}
+[data-tema=sade] details.pick{padding:0}
+[data-tema=sade] .pd .ex{padding-top:8px}
+[data-tema=sade] #loopBox:not(.led) .lc{padding:0}
+@media (max-width:700px){[data-tema=sade] #loopEd{padding:8px 8px}}
+[data-tema=sade] #chain .pd{padding:0 0 8px}
+@media (max-width:700px){[data-tema=sade] .dtab{padding:0 16px 0;margin-right:-16px}[data-tema=sade] .dtabs,[data-tema=sade] .sttabs{padding:0}}
+[data-tema=sade] body:not(.glass) .chips{margin-top:72px}
+[data-tema=sade] body.full:not(.keysoff) .dock{padding-bottom:48px}
+[data-tema=sade] body.full.keysoff .dock{padding:0}
+[data-tema=sade] .temas{gap:16px}
+[data-tema=sade] .temas button{gap:8px;padding:16px}
+[data-tema=sade] #sdKeyBox{gap:8px;padding:16px}
+[data-tema=sade] #sdKeyBox label{gap:8px}
+[data-tema=sade] #sdKeyBox :is(input,select){padding:0 16px}
+[data-tema=sade] #sdKeyBox div{gap:8px}
+[data-tema=sade] .sdai{gap:8px}
+[data-tema=sade] #sdFind .sdai #sdAiSet{padding:0}
+@media (max-width:700px){[data-tema=sade] #sdFind .btn,[data-tema=sade] #sdFind button{padding:0 8px}}
+[data-tema=sade] #sdFind #sdPaste{padding-left:8px;padding-right:8px}
+}

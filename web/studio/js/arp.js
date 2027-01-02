@@ -10,7 +10,7 @@ import { jazzChord } from './jazz.js';
 import { tastyTriad, plainTriad, triadKinds } from './triads.js';
 
 const MAX = 16, ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const LOOKS = { '': ['Normal', b => b], j: ['🎷 Caz', jazzChord], r: ['△ Lezzetli triad', tastyTriad], p: ['△ Sade triad', plainTriad] };
+const LOOKS = { '': ['Normal', b => b], j: ['Caz', jazzChord], r: ['Lezzetli triad', tastyTriad], p: ['Sade triad', plainTriad] };
 const BASIC = ['', 'm', '7', 'm7', 'maj7', '6', 'm6', 'sus2', 'sus4', 'add9', '5', 'dim', 'aug'], JAZZ = ['maj9', 'm9', '9', '13', '7b9', '7#9', '7sus4', 'm11', 'm7b5', 'dim7', 'mmaj7'];
 const LENS = [[0.5, '½ ölçü'], [1, '1 ölçü'], [2, '2 ölçü'], [3, '3 ölçü'], [4, '4 ölçü'], [8, '8 ölçü']], lenOk = v => typeof v === 'number' && v >= 0.5 && v <= 16 && v * 2 === Math.round(v * 2);
 // the sound settings: general ones, those of a song, those of a kept loop
@@ -116,7 +116,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
     const c = clock(), T = now(), t1 = c.anchor + Math.ceil(barAt(T, c) + o.riseBars - 0.5) * 240 / c.bpm; rise = { t0: T, t1, bar: 240 / c.bpm, k: c.k, stop: api.riser(t1) }; riseShow(); // ends on a bar line
   }
   function riseShow() {
-    const T = now(), on = !!rise && T < rise.t1, tx = on ? '✕ ' + Math.ceil((rise.t1 - T) / rise.bar - 0.02) : '⏫', p = on ? Math.round((T - rise.t0) / (rise.t1 - rise.t0) * 100) : 0;
+    const T = now(), on = !!rise && T < rise.t1, tx = on ? '\ue005 ' + Math.ceil((rise.t1 - T) / rise.bar - 0.02) : '\ue015', p = on ? Math.round((T - rise.t0) / (rise.t1 - rise.t0) * 100) : 0;
     for (const id of ['soRise', 'stRise', 'stRiseT']) { const b = $(id); if (b.firstElementChild.textContent !== tx) { b.firstElementChild.textContent = tx; b.classList.toggle('on', on); b.setAttribute('aria-label', on ? 'Yükselişi durdur' : 'Yükselt: arpej ölçü başına kadar açılıp yükselir'); } if (b.style.getPropertyValue('--p') !== p + '%') b.style.setProperty('--p', p + '%'); }
   }
 
@@ -129,7 +129,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   }
   const running = () => was;
   function turn(v) {
-    if (onStage()) { if (o.from === 'song') { const s = api.page().song; if (s && v && !s.arps) s.arps = snap(); api.page().setArp(v); if (v && o.arpSrc !== 'hand' && !api.page().playing) toast('🎹 Arpej hazır: ▶ Başlat’a basınca şarkıyla çalar'); } else loopOn = v; } else { o.arp = v; save(); }
+    if (onStage()) { if (o.from === 'song') { const s = api.page().song; if (s && v && !s.arps) s.arps = snap(); api.page().setArp(v); if (v && o.arpSrc !== 'hand' && !api.page().playing) toast('\ue00f Arpej hazır: \ue001 Başlat’a basınca şarkıyla çalar'); } else loopOn = v; } else { o.arp = v; save(); }
     if (v && !o.auto && !o.autoSet && !(onStage() && o.from === 'song')) { o.auto = true; $('soAuto').checked = true; save(); }  // chords that never move are no backing; the box says so and can be unticked
     draw();
   }
@@ -157,13 +157,13 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   // why it is on and yet nothing is heard; empty when it should sound
   function quiet() {
     const c = cfg(), hand = o.arpSrc === 'hand'; if (!was || !eng.ac) return '';
-    if (eng.muted) return '🔇 MUTE açık: ses çıkmaz'; if (eng.ac.state !== 'running') return 'Ses uykuda: ekrana bir kez dokun'; if (!(c.arpLevel > 0)) return 'Arpejin ses düzeyi 0: “Ses düzeyi”ni aç';
+    if (eng.muted) return '\ue040 Ses kapalı, çalınca duyulmaz'; if (eng.ac.state !== 'running') return 'Ses uykuda: ekrana bir kez dokun'; if (!(c.arpLevel > 0)) return 'Arpejin ses düzeyi 0: “Ses düzeyi”ni aç';
     if (c.arpOwn && !/[12]/.test(String(c.arpSteps).slice(0, ARP_CELLS[c.arpRate] || 16))) return 'Desendeki kutuların hepsi boş: birine dokun';
-    return hand && !api.handOn() ? '✋ Notaları elin çalar: elini kameraya göster. Akorlar kendi çalsın istersen “Notalar nereden” → “Akorun sesleri”' : '';
+    return hand && !api.handOn() ? '\ue010 Notaları elin çalar: elini kameraya göster. Akorlar kendi çalsın istersen “Notalar nereden” → “Akorun sesleri”' : '';
   }
   function status() {
     const s = o.from === 'song', p = api.page(), q = quiet(); if ($('soArpS').textContent !== q) $('soArpS').textContent = q; if (!open) return;
-    const t = !isOn() ? '' : q ? q : o.arpSrc === 'hand' ? 'Elini gezdir' : s ? (p.playing ? 'Şarkıyla çalıyor' : '▶ Başlat’a basınca şarkıyla çalar') : queue ? 'Ölçü başında geçecek' : 'Çalıyor'; if ($('stArpS').textContent !== t) $('stArpS').textContent = t;
+    const t = !isOn() ? '' : q ? q : o.arpSrc === 'hand' ? 'Elini gezdir' : s ? (p.playing ? 'Şarkıyla çalıyor' : '\ue001 Başlat’a basınca şarkıyla çalar') : queue ? 'Ölçü başında geçecek' : 'Çalıyor'; if ($('stArpS').textContent !== t) $('stArpS').textContent = t;
   }
   const val = (id, v) => { if ($(id).value !== String(v)) $(id).value = v; };
   function draw() {
@@ -172,8 +172,8 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
     $('loopBox').classList.toggle('follow', st && s); val('loopN', Math.min(MAX, l.length)); $('loopMinus').disabled = l.length < 2; $('loopPlus').disabled = l.length >= MAX; val('loopLook', song() && !st ? '' : o.look); $('loopOld').hidden = !o.old || (st && s);
     $('soAuto').checked = !!o.auto; if (document.activeElement !== $('soBars')) val('soBars', o.bars);
     if (document.activeElement !== $('soProg') && !bad) $('soProg').value = l.join(' ');
-    $('soArpB').textContent = o.arp ? '■ Arpeji durdur' : '▶ Arpeji çal'; $('soArpB').classList.toggle('on', o.arp);
-    $('stArpP').textContent = on ? (s ? '■ Kapat' : '■ Durdur') : (matchMedia('(max-width:480px),(max-height:500px)').matches ? '▶ Çal' : s ? '▶ Şarkıyla çal' : '▶ Dizimi çal'); $('stArpP').classList.toggle('on', on); $('stArpC').checked = !!S.chart?.comp;
+    $('soArpB').textContent = o.arp ? '\ue002 Arpeji durdur' : '\ue001 Arpeji çal'; $('soArpB').classList.toggle('on', o.arp);
+    $('stArpP').textContent = on ? (s ? '\ue002 Kapat' : '\ue002 Durdur') : (matchMedia('(max-width:480px),(max-height:500px)').matches ? '\ue001 Çal' : s ? '\ue001 Şarkıyla çal' : '\ue001 Dizimi çal'); $('stArpP').classList.toggle('on', on); $('stArpC').checked = !!S.chart?.comp;
     controls(); chips(); $('stRise').hidden = o.arpSrc === 'hand'; $('stRiseT').hidden = !(st && was && !open && o.arpSrc !== 'hand'); riseShow();
     const h = $('stArpT'); h.classList.toggle('on', st && on); h.setAttribute('aria-expanded', open); h.setAttribute('aria-label', open ? 'Arpej şeridini kapat' : `Arpej${st && on ? ' açık' : ''}: ayarlarını aç`); status();
   }
@@ -198,7 +198,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
     wear(p); o.auto = !!p.auto; Object.assign(o, cleanArps(p.set)); o.loopName = p.name; o.mine = 1; bad = 0; if (o.from !== 'own') source('own'); else done();
   }
   function chips() {
-    const st = onStage(), h = o.loops.map((p, i) => { const on = p.name === o.loopName && !(song() && !st); return `<button data-i="${i}" class="${on ? 'sel' : ''}${queue?.i === i ? ' wait' : ''}" aria-pressed="${on}">${esc(p.name)}${on && !same(p) ? ' •' : ''}</button>`; }).join('') + '<button class="lsv" aria-expanded="' + asking + '">💾 Dizimi kaydet</button>' + (gone ? '<button class="lsu">↶ Silineni geri al</button>' : '');
+    const st = onStage(), h = o.loops.map((p, i) => { const on = p.name === o.loopName && !(song() && !st); return `<button data-i="${i}" class="${on ? 'sel' : ''}${queue?.i === i ? ' wait' : ''}" aria-pressed="${on}">${esc(p.name)}${on && !same(p) ? ' •' : ''}</button>`; }).join('') + '<button class="lsv" aria-expanded="' + asking + '">\ue02d Dizimi kaydet</button>' + (gone ? '<button class="lsu">\ue00b Silineni geri al</button>' : '');
     if ($('loopSaved')._h !== h) $('loopSaved').innerHTML = $('loopSaved')._h = h; $('loopForm').hidden = !asking; $('loopDel').hidden = !o.loops.some(p => p.name === $('loopName').value.trim());
   }
   const ask = v => { asking = v; if (v) { gone = null; $('loopName').value = o.loops.some(p => p.name === o.loopName) ? o.loopName : names().slice(0, 4).join(' '); } draw(); if (v && !matchMedia('(pointer: coarse)').matches) $('loopName').select(); };
@@ -219,7 +219,7 @@ export function initArp({ S, save, eng, $, esc, toast, api }) {
   $('arpRoot').innerHTML = Array.from({ length: 73 }, (_, i) => `<option value="${24 + i}">${midiLabel(24 + i)}</option>`).join('');
   const fillSound = () => { $('soArpSound').innerHTML = `<optgroup label="Çalgılar">${optS({ [STRINGS]: STRINGS_NAME, ...TONE_NAMES })}</optgroup><optgroup label="Synth">${optS(SOUND_NAMES)}</optgroup>` + (bank.sounds.length ? `<optgroup label="Kendi seslerim">${optS(Object.fromEntries(bank.sounds.map(x => ['u:' + x.id, x.name])))}</optgroup>` : ''); controls(); };
   const mySound = () => bank.sounds.find(x => 'u:' + x.id === cfg().arpSound), IDS = { soArpPat: 'arpPat', soArpRate: 'arpRate', soArpOct: 'arpOct', soArpSound: 'arpSound', soArpLevel: 'arpLevel', soArpGate: 'arpGate', soArpSwing: 'arpSwing', soArpBass: 'arpBass', soArpDly: 'arpDly', soArpVerb: 'arpVerb' };
-  for (const [id, k] of Object.entries(IDS)) { const e = $(id), v = () => e.type === 'range' || k === 'arpOct' ? +e.value : e.value; if (e.type === 'range') e.oninput = () => put(k, v(), false); e.onchange = () => { put(k, v()); if (v() === STRINGS) loadStrings(eng.ac).catch(() => toast('🎻 Keman sesi yüklenemedi, internete bağlanıp yeniden dene')); }; }
+  for (const [id, k] of Object.entries(IDS)) { const e = $(id), v = () => e.type === 'range' || k === 'arpOct' ? +e.value : e.value; if (e.type === 'range') e.oninput = () => put(k, v(), false); e.onchange = () => { put(k, v()); if (v() === STRINGS) loadStrings(eng.ac).catch(() => toast('\ue026 Keman sesi yüklenemedi, internete bağlanıp yeniden dene')); }; }
   function controls() {
     const c = cfg(), st = onStage() && o.from === 'song' ? api.page().song : null, u = mySound(); for (const [id, k] of Object.entries(IDS)) val(id, k === 'arpSound' && c[k] !== STRINGS && !SOUND_NAMES[c[k]] && !TONE_NAMES[c[k]] && !u ? 'pluck' : c[k]);
     $('arpFor').hidden = !st; if (st) $('arpFor').textContent = `Bu ses ayarları “${st.title}” şarkısına özel, onunla saklanır.`; $('arpOwn').checked = !!c.arpOwn; $('arpCells').hidden = $('arpCellsT').hidden = !c.arpOwn;

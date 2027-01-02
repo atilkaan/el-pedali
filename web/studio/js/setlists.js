@@ -39,15 +39,15 @@ export const sets = {
   },
 };
 const newId = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const star = (k, esc, title) => { const on = sets.isFav(k); return `<button class="star${on ? ' on' : ''}" data-star="${esc(k)}" aria-pressed="${on}" aria-label="${esc(title)}: seç">${on ? '★' : '☆'}</button>`; };
+const star = (k, esc, title) => { const on = sets.isFav(k); return `<button class="star${on ? ' on' : ''}" data-star="${esc(k)}" aria-pressed="${on}" aria-label="${esc(title)}: seç">${on ? '\ue019' : '\ue018'}</button>`; };
 // The one song row used by every song list. attr: attributes of the row button; lead: html before the title; tools: html at the right end (default: the star); check: the row ticks a box instead
 export function songRow(esc, { k, title, artist, attr = '', lead = '', tools, cur, check, cls = '' }) {
-  const t = sets.of(k), body = `${lead}<span class="slt"><b>${esc(title)}</b>${t.length ? `<em>📋 ${esc(t.join(', '))}</em>` : ''}</span><small>${esc(artist || '')}</small>`;
+  const t = sets.of(k), body = `${lead}<span class="slt"><b>${esc(title)}</b>${t.length ? `<em>\ue007 ${esc(t.join(', '))}</em>` : ''}</span><small>${esc(artist || '')}</small>`;
   return `<div class="slr${cur ? ' cur' : ''}${cls ? ' ' + cls : ''}">${check ? `<label class="slm">${body}</label>` : `<button class="slm" ${attr}>${body}</button>`}${tools ?? star(k, esc, title)}</div>`;
 }
 
 // "Sırala": the right end of a row while a list is being put in order: one step up, one step down, and the handle for dragging
-export const sortTools = (esc, k, title, first, last) => { const t = esc(title); k = esc(k); return `<button class="slx" data-up="${k}" aria-label="${t}: yukarı"${first ? ' disabled' : ''}>▲</button><button class="slx" data-dn="${k}" aria-label="${t}: aşağı"${last ? ' disabled' : ''}>▼</button><span class="slg" title="Tut, sürükle" aria-hidden="true">☰</span>`; };
+export const sortTools = (esc, k, title, first, last) => { const t = esc(title); k = esc(k); return `<button class="slx" data-up="${k}" aria-label="${t}: yukarı"${first ? ' disabled' : ''}>\ue00c</button><button class="slx" data-dn="${k}" aria-label="${t}: aşağı"${last ? ' disabled' : ''}>\ue00d</button><span class="slg" title="Tut, sürükle" aria-hidden="true">\ue017</span>`; };
 // Rows made with sortTools can be moved. done(keys) gets the new order and draws the list again
 export function sortable(box, done) {
   let g = null; // { m: the held row, id: pointer, y: finger, grab: finger distance from the top of the row, was: order before }
@@ -87,10 +87,10 @@ export function initSets({ $, esc, toast, songs }) {
   onFail = () => toast('Kaydedilemedi');
   let cur = 'fav', delArm = false, clrArm = 0, sorting = false, picked = new Set(), target = '';
   const cnt = ks => { const all = new Set(songs().map(s => s.k)); return ks.filter(k => all.has(k)).length; };
-  const opt = l => `<option value="${esc(l.id)}">📋 ${esc(l.name)} (${cnt(l.songs)})</option>`;
+  const opt = l => `<option value="${esc(l.id)}">${esc(l.name)} (${cnt(l.songs)})</option>`;
   function pickers() {
     for (const s of document.querySelectorAll('select.setsel')) { s.innerHTML = '<option value="all">Tüm şarkılar</option>' + d.lists.map(opt).join(''); s.value = d.active; }
-    const n = cnt(d.fav); for (const p of document.querySelectorAll('.pool')) { p.hidden = !n; p.innerHTML = `<span>★ <b>${n}</b> şarkı seçtin</span><button data-clearpool>${clrArm ? 'Emin misin?' : 'Temizle'}</button><button class="setopen" data-pool>Listeye aktar →</button>`; }
+    const n = cnt(d.fav); for (const p of document.querySelectorAll('.pool')) { p.hidden = !n; p.innerHTML = `<span>\ue019 <b>${n}</b> şarkı seçtin</span><button data-clearpool>${clrArm ? 'Emin misin?' : 'Temizle'}</button><button class="setopen" data-pool>Listeye aktar →</button>`; }
     $('setClr').textContent = clrArm ? 'Emin misin? Temizle' : 'Seçilenleri temizle';
   }
   const others = k => d.lists.filter(l => l.id !== cur && l.songs.includes(k)).map(l => l.name);
@@ -99,20 +99,20 @@ export function initSets({ $, esc, toast, songs }) {
   function draw() {
     if ($('setDlg').hidden) return;
     const l = get(cur), pool = cur === 'fav', [inL, by] = visible(), set = new Set(keys(cur) || []); picked = new Set(inL.filter(k => picked.has(k)));
-    $('setTabs').innerHTML = [{ id: 'fav', name: '★ Seçtiklerim', songs: d.fav }, ...d.lists].map(x => `<button data-src="${esc(x.id)}" class="${x.id === cur ? 'sel' : ''}" aria-pressed="${x.id === cur}">${esc(x.name)} <small>${cnt(x.songs)}</small></button>`).join('');
+    $('setTabs').innerHTML = [{ id: 'fav', name: '\ue019 Seçtiklerim', songs: d.fav }, ...d.lists].map(x => `<button data-src="${esc(x.id)}" class="${x.id === cur ? 'sel' : ''}" aria-pressed="${x.id === cur}">${esc(x.name)} <small>${cnt(x.songs)}</small></button>`).join('');
     $('setTools').hidden = !l; if (l && document.activeElement !== $('setName')) $('setName').value = l.name;
-    $('setDel').textContent = delArm ? 'Emin misin? Sil' : 'Listeyi sil'; $('setUse').textContent = d.active === cur ? '✓ Kullanılıyor' : 'Bu listeyi kullan'; $('setUse').disabled = d.active === cur;
+    $('setDel').textContent = delArm ? 'Emin misin? Sil' : 'Listeyi sil'; $('setUse').textContent = d.active === cur ? '\ue006 Kullanılıyor' : 'Bu listeyi kullan'; $('setUse').disabled = d.active === cur;
     $('setInT').textContent = pool ? 'Yıldızladığın şarkılar' : 'Listedeki şarkılar'; $('setAllBox').hidden = !inL.length; $('setAll').checked = inL.length > 0 && picked.size === inL.length; $('setAll').indeterminate = picked.size > 0 && picked.size < inL.length;
-    $('setClr').hidden = !pool || !inL.length; $('setSort').hidden = pool || inL.length < 2; $('setSort').textContent = sorting ? '✓ Bitti' : '⇅ Sırala'; $('setSort').classList.toggle('fin', sorting); if (sorting) $('setAllBox').hidden = true;
+    $('setClr').hidden = !pool || !inL.length; $('setSort').hidden = pool || inL.length < 2; $('setSort').textContent = sorting ? '\ue006 Bitti' : '\ue013 Sırala'; $('setSort').classList.toggle('fin', sorting); if (sorting) $('setAllBox').hidden = true;
     $('setIn').classList.toggle('srt', sorting); $('setIn').innerHTML = inL.map((k, i) => { const s = by.get(k), t = esc(s.title); return songRow(esc, { ...s, title: (pool || sorting ? '' : i + 1 + '. ') + s.title, cur: picked.has(k), check: true,
       lead: sorting ? '' : `<input type="checkbox" data-pick="${esc(k)}"${picked.has(k) ? ' checked' : ''} aria-label="${t}: seç">`,
-      tools: pool ? undefined : sorting ? sortTools(esc, k, s.title, !i, i === inL.length - 1) : `<button class="slx" data-rm="${esc(k)}" aria-label="${t}: listeden çıkar">✕</button>` }); }).join('')
-      || `<p class="small">${pool ? 'Henüz şarkı seçmedin. Şarkı listesinde ☆ işaretine dokun ya da aşağıdan ekle.' : 'Liste boş. Aşağıdan ekle ya da yıldızladığın şarkıları buraya aktar.'}</p>`;
+      tools: pool ? undefined : sorting ? sortTools(esc, k, s.title, !i, i === inL.length - 1) : `<button class="slx" data-rm="${esc(k)}" aria-label="${t}: listeden çıkar">\ue005</button>` }); }).join('')
+      || `<p class="small">${pool ? 'Henüz şarkı seçmedin. Şarkı listesinde \ue018 işaretine dokun ya da aşağıdan ekle.' : 'Liste boş. Aşağıdan ekle ya da yıldızladığın şarkıları buraya aktar.'}</p>`;
     // transfer bar
     const to = d.lists.filter(x => x.id !== cur); if (target !== 'new' && !to.some(x => x.id === target)) target = to.at(-1)?.id || 'new';
-    $('setMove').hidden = !picked.size || sorting; $('setCp').hidden = pool; $('setMv').textContent = pool ? 'Listeye aktar →' : 'Listeye taşı →'; $('setMoveN').textContent = `${picked.size} şarkıyı`; $('setTo').innerHTML = to.map(opt).join('') + '<option value="new">＋ Yeni liste…</option>'; $('setTo').value = target; $('setToName').hidden = target !== 'new';
+    $('setMove').hidden = !picked.size || sorting; $('setCp').hidden = pool; $('setMv').textContent = pool ? 'Listeye aktar →' : 'Listeye taşı →'; $('setMoveN').textContent = `${picked.size} şarkıyı`; $('setTo').innerHTML = to.map(opt).join('') + '<option value="new">Yeni liste…</option>'; $('setTo').value = target; $('setToName').hidden = target !== 'new';
     const q = fold($('setSearch').value), fresh = $('setFresh').checked, rest = songs().filter(s => !set.has(s.k) && (!q || fold(s.title + ' ' + s.artist).includes(q)) && !(fresh && others(s.k).length));
-    $('setOut').innerHTML = rest.map(s => songRow(esc, { ...s, attr: `data-add="${esc(s.k)}"`, tools: pool ? undefined : `<button class="slx add" data-add="${esc(s.k)}" aria-label="${esc(s.title)}: ekle">＋</button>` })).join('') || '<p class="small">Eklenecek şarkı yok.</p>';
+    $('setOut').innerHTML = rest.map(s => songRow(esc, { ...s, attr: `data-add="${esc(s.k)}"`, tools: pool ? undefined : `<button class="slx add" data-add="${esc(s.k)}" aria-label="${esc(s.title)}: ekle">\ue00a</button>` })).join('') || '<p class="small">Eklenecek şarkı yok.</p>';
   }
   const openDlg = pool => { $('setSearch').value = ''; $('setNewRow').hidden = true; $('setDlg').hidden = false; show(pool ? 'fav' : get(d.active) ? d.active : d.lists.at(-1)?.id || 'fav'); $('setDlg').querySelector('.setb').scrollTop = 0; };
   const close = () => { $('setDlg').hidden = true; };
@@ -147,7 +147,7 @@ export function initSets({ $, esc, toast, songs }) {
   $('setSearch').oninput = draw; $('setFresh').onchange = draw; $('setX').onclick = close;
   addEventListener('keydown', e => { if (!$('setDlg').hidden && e.key === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener('click', e => {
-    const s = e.target.closest?.('[data-star]'); if (s) { toast(sets.toggleFav(s.dataset.star) ? `★ Seçildi (${cnt(d.fav)})` : 'Seçimden çıkarıldı'); return; }
+    const s = e.target.closest?.('[data-star]'); if (s) { toast(sets.toggleFav(s.dataset.star) ? `\ue019 Seçildi (${cnt(d.fav)})` : 'Seçimden çıkarıldı'); return; }
     if (e.target.closest?.('[data-clearpool]')) { // two taps, so that a slip does not empty the basket
       clearTimeout(clrArm); if (!clrArm) { clrArm = setTimeout(() => { clrArm = 0; pickers(); }, 4000); pickers(); return; }
       clrArm = 0; d.fav = []; picked = cur === 'fav' ? new Set() : picked; changed(); toast('Seçilenler temizlendi'); return;

@@ -1,6 +1,6 @@
 // "Keman": four bowed strings (cello, viola, two violins) as ready recordings, so a chord costs the device next to nothing. ses/yayli.mp3 was rendered
 // once with the violin engine of v109, whose tone was measured on VS Chamber Orchestra: Community Edition (public domain, CC0 1.0). Loaded only when chosen.
-export const STRINGS = 'keman', STRINGS_NAME = '🎻 Keman (yaylı dörtlü)';
+export const STRINGS = 'keman', STRINGS_NAME = 'Keman (yaylı dörtlü)';
 // [midi, start in the file, length of the part that repeats exactly, where that part begins], in seconds
 const NOTES = [[38, 0.0, 2.317042, 1.0], [42, 3.557, 1.966729, 0.75], [46, 6.5138, 2.286604, 0.88], [50, 9.9204, 2.321271, 1.0], [54, 13.4816, 2.314354, 0.62], [58, 16.656, 1.976687, 0.62], [62, 19.4927, 2.313938, 1.0], [66, 23.0466, 2.131, 1.0], [70, 26.4176, 2.128125, 1.0], [74, 29.7858, 2.314062, 0.88], [78, 33.2198, 2.314479, 0.88], [82, 36.6543, 2.328396, 0.62], [86, 39.8427, 2.153188, 0.62], [90, 42.8559, 1.979979, 0.62], [94, 45.6959, 2.307417, 0.88]];
 const mod = (a, n) => ((a % n) + n) % n;

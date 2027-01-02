@@ -33,12 +33,12 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     g.gain.setValueAtTime(soft ? 0.24 : 0.36, t); g.gain.setTargetAtTime(0, t + Math.max(0.08, len), 0.05); src.connect(g).connect(eng.master); src.start(t); src.stop(t + len + 0.5); return src;
   }
   const barSec = () => 240 / song().bpm;
-  function stop() { if (!demo) return; for (const s of demo.src) { try { s.stop(); } catch {} } demo = null; for (const id of ['slPlay', 'sdPlay']) { $(id).innerHTML = '▶ <span>Dinle</span>'; $(id).classList.remove('on'); } key = ''; }
+  function stop() { if (!demo) return; for (const s of demo.src) { try { s.stop(); } catch {} } demo = null; for (const id of ['slPlay', 'sdPlay']) { $(id).innerHTML = '\ue001 <span>Dinle</span>'; $(id).classList.remove('on'); } key = ''; }
   function listen(where, bars, from, capo) {
     if (demo) { stop(); return; } if (!eng.ac) { toast('Ses başlayamadı'); return; } api.pause();
     const list = bars.flatMap((b, k) => b.n.map(x => ({ ...x, at: k + x.p }))).sort((a, b) => a.at - b.at); if (!list.length) return;
     demo = { where, bars, list, i: list.findIndex(x => x.at >= from), t0: eng.ac.currentTime + 0.12 - from * barSec(), src: [], capo }; if (demo.i < 0) demo.i = 0;
-    const b = $(where === 'dlg' ? 'sdPlay' : 'slPlay'); b.innerHTML = '■ <span>Dur</span>'; b.classList.add('on');
+    const b = $(where === 'dlg' ? 'sdPlay' : 'slPlay'); b.innerHTML = '\ue002 <span>Dur</span>'; b.classList.add('on');
   }
   const headOf = () => demo ? (eng.ac.currentTime - demo.t0) / barSec() : -1;
   function pump() {   // called for every picture: notes are handed to the sound card a little ahead
@@ -108,11 +108,11 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     $('sdRow').innerHTML = '<option value="">Belli değil, elimle açarım</option>' + a.map((r, i) => `<option value="${i}">${i + 1}. satır${r.section && r.section !== 'N' ? ' · ' + esc(r.section) : ''} · ${esc((r.lyric.trim() || r.chords.map(c => c.sym).join(' ')).slice(0, 26))}</option>`).join(''); $('sdRow').value = sol ? sol.r ?? '' : guess < 0 ? '' : guess;
     const m = isMinor(s.key) ? 'm' : '', at = pc(sol?.k || s.key); $('sdKey').innerHTML = KEY_ROOTS.map((_, i) => { const n = transposeSym('C' + m, i, api.flats()); return `<option value="${n}"${i === at ? ' selected' : ''}>${n}${i === pc(s.key) ? ' (orijinal)' : i === ((pc(s.key) + s.shift) % 12 + 12) % 12 ? ' (şu anki)' : ''}</option>`; }).join('');
     const hit = PAGE.get(fold(s.title)), q = 'https://www.google.com/search?q=' + encodeURIComponent(`${s.title} ${api.artist()} gitar solo tab`), site = hit && (/songsterr/.test(hit.u) ? 'Songsterr' : 'Ultimate Guitar');
-    $('sdFind').innerHTML = `<button id="sdGet"></button><div class="sdai"><select id="sdPart" aria-label="Hangi solo">${Object.entries(PARTS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select><button id="sdAi"></button><button id="sdAiSet" aria-label="Yapay zekâ ve anahtar" title="Yapay zekâ ve anahtar">⚙</button></div><button id="sdPaste">📋 Kopyaladığım</button>` + (hit && site === 'Songsterr' ? `<a class="btn hit" target="_blank" rel="noopener" href="${esc(hit.u)}">${site} ↗</a>` : '') + `<a class="btn" target="_blank" rel="noopener" href="${esc(q)}">Google ↗</a>`;
+    $('sdFind').innerHTML = `<button id="sdGet"></button><div class="sdai"><select id="sdPart" aria-label="Hangi solo">${Object.entries(PARTS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select><button id="sdAi"></button><button id="sdAiSet" aria-label="Yapay zekâ ve anahtar" title="Yapay zekâ ve anahtar">\ue02a</button></div><button id="sdPaste">\ue008 Kopyaladığım</button>` + (hit && site === 'Songsterr' ? `<a class="btn hit" target="_blank" rel="noopener" href="${esc(hit.u)}">${site} \ue016</a>` : '') + `<a class="btn" target="_blank" rel="noopener" href="${esc(q)}">Google \ue016</a>`;
     web = { l: null, i: 0 }; getLabel(); aiLabel(); $('sdKeyBox').hidden = true; $('sdAi').onclick = fromAi; $('sdAiSet').onclick = () => { if ($('sdKeyBox').hidden) aiBox(); else $('sdKeyBox').hidden = true; }; $('sdPart').value = !sol && $('sdRow').value === '0' ? 'intro' : 'main'; $('sdGet').onclick = () => fromWeb(); $('sdPaste').onclick = fromClip; $('sdTip').textContent = TIP;
     was = JSON.stringify(draft()); dp = 0; $('soloDlg').hidden = false; $('soloDlg').scrollTop = 0; reread(); cur = E.curOf(prev.t.notes[0]); paint2({ turn: false }); const f = prev.bars.flatMap(b => b.n.map(x => x.f)).filter(x => x > 0), mid = f.length ? (Math.min(...f) + Math.max(...f)) / 2 : 7; fret.scrollLeft = neckGeo(0, 22, NW).mid(Math.round(mid)) - fret.clientWidth / 2;
   }
-  const close = () => { if (JSON.stringify(draft()) !== was && area.value.trim() && !close.sure) { close.sure = true; setTimeout(() => { close.sure = false; }, 4000); toast('Kaydedilmedi. Kapatmak için ✕’e bir daha bas'); return; } close.sure = false; dialog(false); };
+  const close = () => { if (JSON.stringify(draft()) !== was && area.value.trim() && !close.sure) { close.sure = true; setTimeout(() => { close.sure = false; }, 4000); toast('Kaydedilmedi. Kapatmak için \ue005’e bir daha bas'); return; } close.sure = false; dialog(false); };
   const PIC = () => ({ w: $('sdPrev').clientWidth || $('soloDlg').clientWidth - 26, gap: 17, fs: 15 });
   function reread() { $('sdPrev').hidden = false; prev = build(draft(), false); prev.t = E.read(draft().t); prev.pages = pages(prev.bars, PIC().w, false); }
   // the tab as a picture: big numbers to tap
@@ -196,10 +196,10 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     toast(!t.trim() ? 'Kopyalanmış metin yok' : put(t) ? 'Tab kutuya yazıldı' : 'Kopyaladığın metinde altı satırlık tab yok');
   }
   // the tab of this song from the internet: the first press takes the best one, the next presses the others
-  const getLabel = t => { const w = web, b = $('sdGet'); b.disabled = !!t; b.textContent = t || (w.l?.length > 1 ? `🌐 Başka tab getir (${(w.i % w.l.length) + 1}/${w.l.length})` : '🌐 İnternetten getir'); };
+  const getLabel = t => { const w = web, b = $('sdGet'); b.disabled = !!t; b.textContent = t || (w.l?.length > 1 ? `\ue009 Başka tab getir (${(w.i % w.l.length) + 1}/${w.l.length})` : '\ue009 İnternetten getir'); };
   async function fromWeb(url) {
-    const w = web, mine = () => w === web && !$('soloDlg').hidden, tries = what => n => { if (mine()) getLabel(`⏳ ${what}${n > 3 ? ', ' + n + '. deneme' : ''}`); }, s = song(); let end = '';
-    getLabel('⏳ Aranıyor');
+    const w = web, mine = () => w === web && !$('soloDlg').hidden, tries = what => n => { if (mine()) getLabel(`\ue02e ${what}${n > 3 ? ', ' + n + '. deneme' : ''}`); }, s = song(); let end = '';
+    getLabel('\ue02e Aranıyor');
     try {
       let t = '', solo = false; if (url) t = await getTab(url, tries('Tab alınıyor'));
       if (!mine()) return;
@@ -210,20 +210,20 @@ export function initStageSolo({ S, save, $, esc, toast, eng, api }) {
     getLabel(); toast(end);
   }
   // the solo of the recording, found by the user's own AI
-  const aiLabel = t => { const b = $('sdAi'); b.disabled = !!t; b.textContent = t || '✨ Orijinalini bul'; }, SURE = { high: 'yüksek', medium: 'orta', low: 'düşük' };
-  function aiShow() { const a = aiLoad(), p = $('sdAiP').value, x = AIS[p]; $('sdGem').value = ''; $('sdGem').placeholder = a.key(p) ? 'Kayıtlı, değiştirmek için yapıştır' : 'Anahtarı yapıştır'; $('sdAiM').value = a.model(p); $('sdAiM').placeholder = x.m; $('sdAiL').href = x.page; $('sdAiL').textContent = x.n + ' anahtarı al ↗'; $('sdAiN').textContent = x.note; $('sdAiDel').hidden = !a.key(p); }
+  const aiLabel = t => { const b = $('sdAi'); b.disabled = !!t; b.textContent = t || '\ue02c Orijinalini bul'; }, SURE = { high: 'yüksek', medium: 'orta', low: 'düşük' };
+  function aiShow() { const a = aiLoad(), p = $('sdAiP').value, x = AIS[p]; $('sdGem').value = ''; $('sdGem').placeholder = a.key(p) ? 'Kayıtlı, değiştirmek için yapıştır' : 'Anahtarı yapıştır'; $('sdAiM').value = a.model(p); $('sdAiM').placeholder = x.m; $('sdAiL').href = x.page; $('sdAiL').textContent = x.n + ' anahtarı al \ue016'; $('sdAiN').textContent = x.note; $('sdAiDel').hidden = !a.key(p); }
   function aiBox(text) { $('sdAiP').innerHTML = Object.entries(AIS).map(([k, x]) => `<option value="${k}">${x.n}</option>`).join(''); $('sdAiP').value = aiLoad().p; $('sdKeyBox').hidden = false; aiShow(); if (text) toast(text); }
   $('sdAiP').onchange = aiShow; $('sdAiDel').onclick = () => { forget($('sdAiP').value); aiShow(); toast('Anahtar silindi'); };
   $('sdKeyBox').onsubmit = e => { e.preventDefault(); const no = aiKeep($('sdAiP').value, $('sdGem').value, $('sdAiM').value); if (no) { toast(no); return; } $('sdGem').value = ''; $('sdKeyBox').hidden = true; fromAi(); };
   async function fromAi() {
     const ai = aiLoad(), name = AIS[ai.p].n; if (!ai.key(ai.p)) { aiBox(); return; } const w = web, s = song(), part = $('sdPart').value, mine = () => w === web && !$('soloDlg').hidden, tip = $('sdTip'); let end = '';
-    aiLabel(`⏳ ${name} ${ai.p === 'gemini' ? 'dinliyor' : 'arıyor'}, birkaç dakika sürebilir`);
+    aiLabel(`\ue02e ${name} ${ai.p === 'gemini' ? 'dinliyor' : 'arıyor'}, birkaç dakika sürebilir`);
     try {
       const r = await findSolo({ title: s.title, artist: api.artist() || '', key: s.key, bpm: s.bpm, part, chords: api.rows().flatMap(x => x.chords.map(c => c.sym)).slice(0, 24) }, AbortSignal.timeout(300000)); if (!mine()) return;
       if (!r) { end = `${name} ${PARTS[part][0].toLocaleLowerCase('tr')} için güvenilir nota bulamadı`; tip.textContent = end + '. Başka bir bölüm ya da yapay zekâ seç. Kutuya bir şey yazılmadı.'; }
       else {
         const k = r.key || s.key, bad = fits(r.tab, k) < .7; $('sdKey').selectedIndex = pc(k); if (part === 'intro' && $('sdRow').value === '') $('sdRow').value = '0'; put(r.tab); end = PARTS[part][0] + ' kutuya yazıldı';
-        tip.textContent = `${name}: ${r.how === 'kayıt' ? 'kaydı dinleyip yazdı' + (r.at ? ` (${r.at})` : '') : r.how === 'sayfa' ? 'bu sayfadan aldığını söylüyor: ' : 'bir sayfa bulamadı, ezberinden yazdı'}`; if (r.url) { const l = document.createElement('a'); l.href = r.url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = new URL(r.url).hostname + ' ↗'; tip.append(l); }
+        tip.textContent = `${name}: ${r.how === 'kayıt' ? 'kaydı dinleyip yazdı' + (r.at ? ` (${r.at})` : '') : r.how === 'sayfa' ? 'bu sayfadan aldığını söylüyor: ' : 'bir sayfa bulamadı, ezberinden yazdı'}`; if (r.url) { const l = document.createElement('a'); l.href = r.url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = new URL(r.url).hostname + ' \ue016'; tip.append(l); }
         tip.append(`. Kendi güveni ${SURE[r.sure]}. ${bad ? 'Dikkat: notaların çoğu şarkının tonuna uymuyor. ' : ''}Kayıtla karşılaştırarak dinle, yanlış notayı sapta düzelt.`);
       }
     } catch (e) { if (!mine()) return; end = e.message; if (e.key) aiBox(); }

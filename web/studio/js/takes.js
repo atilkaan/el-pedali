@@ -23,7 +23,7 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
   async function list() {
     try { items = (await shelf.all()).sort((a, b) => b[0] - a[0]); } catch { items = []; }
     $('recN').textContent = items.length ? `${items.length} video · ${mb(items.reduce((n, [, v]) => n + v.blob.size, 0))}` : '';
-    $('recList').innerHTML = items.map(([k, v]) => `<div class="rcrow"><button data-k="${k}"><span class="rcpic">${v.thumb ? `<img src="${esc(v.thumb)}" alt="">` : ''}<i>▶</i></span><span><b>${esc(v.title || 'Video')}</b><small>${day(k)} · ${mmss(v.sec)} · ${mb(v.blob.size)}</small></span></button></div>`).join('') || '<p class="small">Çektiğin videolar burada saklanır.</p>';
+    $('recList').innerHTML = items.map(([k, v]) => `<div class="rcrow"><button data-k="${k}"><span class="rcpic">${v.thumb ? `<img src="${esc(v.thumb)}" alt="">` : ''}<i>\ue001</i></span><span><b>${esc(v.title || 'Video')}</b><small>${day(k)} · ${mmss(v.sec)} · ${mb(v.blob.size)}</small></span></button></div>`).join('') || '<p class="small">Çektiğin videolar burada saklanır.</p>';
   }
   // a finished video. All sound stays off while it is watched or shared
   function one(k, v, fresh) {
@@ -44,7 +44,7 @@ export function initTakes({ S, save, $, esc, toast, rec, eng, ready, begin, hd, 
     if (!cur) return; vid.pause(); say(); try { await navigator.share({ files: [cur.file] }); } catch (e) { if (e.name !== 'AbortError') say('Paylaşım açılamadı. İndir’e dokun, videoyu galeriden paylaş.'); }
   };
   $('recDl').addEventListener('click', () => { vid.pause(); say('İndiriliyor. Videoyu İndirilenler klasöründe bulursun.'); });
-  const arm = on => { $('recDel').classList.toggle('warn', on); $('recDel').textContent = on ? 'Silinsin mi? Evet, sil' : '🗑 Sil'; };
+  const arm = on => { $('recDel').classList.toggle('warn', on); $('recDel').textContent = on ? 'Silinsin mi? Evet, sil' : '\ue025 Sil'; };
   $('recDel').onclick = async () => { if (!$('recDel').classList.contains('warn')) return arm(true); const k = cur?.k; try { await shelf.del(k); } catch {} menu(); };
   $('recNew').onclick = () => go(); $('recGo').onclick = () => go();
   const pick = (id, k, num) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rec[k] = num ? +b.dataset.v : b.dataset.v; save(); paint(); }; };
