@@ -27,14 +27,14 @@
 [data-tema=sade] .note{font:600 96px/1.2 var(--font);color:var(--text)}[data-tema=sade] .note.ok{color:var(--accent)}
 
 /* ---------- controls: 48 high, one radius, no frame, no shadow ---------- */
-[data-tema=sade] :is(button,.btn){min-height:48px;padding:8px 16px;border:0;border-radius:var(--r);background:var(--control);color:var(--text);box-shadow:none;text-shadow:none}
+[data-tema=sade] :is(button,.btn){min-height:48px;padding:8px 16px;border:0;border-radius:var(--r);background:var(--control);color:var(--text);box-shadow:var(--edge);text-shadow:none}
 [data-tema=sade] :is(select,input[type=text],input[type=url],input[type=number],input[type=password],input[type=file],textarea){min-height:48px;padding:8px 16px;border:0;border-radius:var(--r);background-color:var(--control);color:var(--text);box-shadow:none}
 [data-tema=sade] ::placeholder{color:var(--text2);opacity:1}
-[data-tema=sade] button:is(.go,.go.on,.big,.mainb){background:var(--accent);color:var(--onaccent)}
-[data-tema=sade] button:is(.sel,.on):not(.go,.dtab,[data-t],[data-go]){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] button:is(.go,.go.on,.big,.mainb){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
+[data-tema=sade] button:is(.sel,.on):not(.go,.dtab,[data-t],[data-go]){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] button:is(.sel,.on,.go,.big) :is(small,em,span,b,kbd,i){color:inherit}
 [data-tema=sade] button.warn{background:var(--control);color:var(--text)}
-[data-tema=sade] button:disabled{background:var(--raised);color:var(--text2);opacity:.6;filter:none}
+[data-tema=sade] button:disabled{background:var(--raised);box-shadow:none;color:var(--text2);opacity:.6;filter:none}
 [data-tema=sade] :is(button,.btn,select,input,summary,textarea,a):focus-visible{outline:2px solid var(--text);outline-offset:2px}
 [data-tema=sade] .xbtn{width:48px;height:48px;min-height:48px;padding:0;flex:none}
 [data-tema=sade] input[type=checkbox]{width:24px;height:24px;border:1.5px solid var(--text2);border-radius:8px;background-color:transparent}
@@ -75,7 +75,7 @@
 [data-tema=sade] body:not(.glass) #btnMute::before{content:'\e042'}[data-tema=sade] body:not(.glass) #btnMute[aria-pressed=true]::before{content:'\e040'}[data-tema=sade] body:not(.glass) #btnStop::before{content:'\e002'}[data-tema=sade] body:not(.glass) #btnRec::before{content:'\e003'}[data-tema=sade] body:not(.glass) #btnMore::before{content:'\e04d'}
 [data-tema=sade] body:not(.glass) :is(#btnRec span,#btnMore i,.camb b,.camb .ct){display:none}[data-tema=sade] .ic{font:var(--body)}
 [data-tema=sade] body:not(.glass) :is(#btnRec,.mutebar .camb)::after{display:none}[data-tema=sade] body:not(.glass) #btnRec.on::after{display:block;margin-left:8px;font-size:13px;color:inherit}[data-tema=sade] body:not(.glass) .topbtns>#btnRec.on{width:auto;padding:0 16px}
-[data-tema=sade] body:not(.glass) :is(#btnMute[aria-pressed=true],#btnRec.on,.mutebar .camb:not(.off)){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] body:not(.glass) :is(#btnMute[aria-pressed=true],#btnRec.on,.mutebar .camb:not(.off)){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] body:not(.glass) .moremenu{top:56px;padding:8px;gap:0;border-radius:24px;background:#22252afa;box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff52}
 [data-tema=sade] body:not(.glass) .moremenu .round{padding:0 16px;gap:16px;border-radius:16px;background:none;font-size:16px;color:var(--text)}[data-tema=sade] body:not(.glass) .moremenu .round::after{font:var(--body)}
 [data-tema=sade] body.nocam .stage{padding-top:64px;background:var(--surface)}
@@ -86,7 +86,7 @@
 [data-tema=sade] body:not(.glass) .tabs button[data-t]{flex:1;height:48px;min-height:48px;padding:0;border:0;border-radius:24px;background:none;color:var(--gtext);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 [data-tema=sade] .tabs button[data-t]::before{font:var(--body)}
 [data-tema=sade] .tabs [data-t=pedals]::before{content:'\e04c'}[data-tema=sade] .tabs [data-t=chart]::before{content:'\e00e'}[data-tema=sade] .tabs [data-t=solo]::before{content:'\e01a'}[data-tema=sade] .tabs [data-t=hands]::before{content:'\e02a'}
-[data-tema=sade] body:not(.glass) .tabs button[data-t].sel{background:#ffffff1f;color:var(--accent)}
+[data-tema=sade] body:not(.glass) .tabs button[data-t].sel{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] .tabs .mhelp{display:none}
 [data-tema=sade] body:not(.glass) .tab.sel:not(#t-chart){padding-bottom:96px}[data-tema=sade] body:not(.glass) .arranging .tab.sel{padding-bottom:96px}
 [data-tema=sade] .dockb{display:none}
@@ -95,13 +95,13 @@
 [data-tema=sade] .dtabs{display:none}[data-tema=sade] .dock:has(.dbody:not([hidden])) .dtabs,[data-tema=sade] .sttabs{display:flex}
 [data-tema=sade] .dtabs{gap:0;padding:8px;margin:0;overflow-x:auto}
 [data-tema=sade] button.dtab,[data-tema=sade] #liveStage.fold .dtab{flex:1 0 auto;height:48px;min-height:48px;margin:0;padding:0 16px;border:0;border-radius:24px;background:none;color:var(--gtext);-webkit-mask:none;mask:none}
-[data-tema=sade] button.dtab:is([aria-expanded=true],[data-up="1"]){background:#ffffff1f;color:var(--accent)}[data-tema=sade] .dtab span{text-decoration:none}
-[data-tema=sade] .dtab:only-child{justify-content:start;background:none;color:var(--text);pointer-events:none}
+[data-tema=sade] button.dtab:is([aria-expanded=true],[data-up="1"]){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}[data-tema=sade] .dtab span{text-decoration:none}
+[data-tema=sade] .dtab:only-child{justify-content:start;background:none;box-shadow:none;color:var(--text);pointer-events:none}
 [data-tema=sade] .dbody,[data-tema=sade] .dbody.mavi{background:none;height:auto;max-height:min(48dvh,560px);padding:8px 16px 16px;border-radius:0 0 var(--rs) var(--rs)}
 [data-tema=sade] :is(.dbody,.stpane,.dw,.sari){--ink:var(--text);--dim:var(--gtext);--btn:#ffffff1a;--card:#ffffff0f;--line:#ffffff1f;--tr:#ffffff3d;--pedal:var(--accent);color:var(--text)}
 [data-tema=sade] :is(.dbody,.stpane,.dw) :is(select,input:not([type=checkbox],[type=range]),textarea,button:not(.go,.on,.sel,.dtab)){background-color:#ffffff1a;color:var(--text)}
 [data-tema=sade] :is(.dbody,.stpane,.dw) :is(small,.small,label:not(.check),::placeholder){color:var(--gtext)}[data-tema=sade] :is(.dbody,.stpane,.dw) ::placeholder{color:var(--gtext)}
-[data-tema=sade] .dbody button:is(.go,.on,.sel),[data-tema=sade] :is(.stpane,.dw) button:is(.go,.on,.sel):not(.dtab){background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] .dbody button:is(.go,.on,.sel),[data-tema=sade] :is(.stpane,.dw) button:is(.go,.on,.sel):not(.dtab){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] .dbody h4{margin:16px 0 8px;color:var(--text)}[data-tema=sade] .dbody .mp>:first-child h4:first-child{margin-top:0}
 
 /* ---------- song: title, then play, then the sheet takes the rest ---------- */
@@ -120,13 +120,13 @@
 [data-tema=sade] .keyrow{gap:16px}[data-tema=sade] .keyrow #chKeySel{font-weight:400;min-width:0}
 
 /* ---------- effect ---------- */
-[data-tema=sade] body.nocam .board{display:none}[data-tema=sade] .board button{border-radius:24px;background:#111214b8;color:var(--text)}[data-tema=sade] .board button.on{background:#111214b8;color:var(--accent)}
+[data-tema=sade] body.nocam .board{display:none}[data-tema=sade] .board button{border-radius:24px;background:#111214b8;color:var(--text)}[data-tema=sade] .board button.on{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] .presets{gap:8px;margin:0}[data-tema=sade] .presets button{min-height:64px;padding:8px}
-[data-tema=sade] #t-pedals .row{gap:8px;margin:0 0 16px;flex-wrap:nowrap}[data-tema=sade] #btnBypass{flex:none;background:var(--control);color:var(--text)}
+[data-tema=sade] #t-pedals .row{gap:8px;margin:0 0 16px;flex-wrap:nowrap}[data-tema=sade] #btnBypass{flex:none}
 [data-tema=sade] .pd,[data-tema=sade] #chain .pd{margin:0 0 16px;padding:16px;overflow:hidden}[data-tema=sade] .pd>:not(.hd){margin-left:0;margin-right:0}
 [data-tema=sade] .pd .hd{display:flex;flex-wrap:nowrap;align-items:center;gap:0;margin:0 0 8px;padding:0;background:none}
 [data-tema=sade] .pd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}[data-tema=sade] .pd.off .nm{color:var(--text2)}
-[data-tema=sade] .pd .hd button{flex:none;width:44px;padding:0;background:none;color:var(--text2)}[data-tema=sade] .pd .hd .sw{width:88px;margin-left:8px;background:var(--control);color:var(--text)}[data-tema=sade] .pd .hd .sw.on{background:var(--control);color:var(--accent)}
+[data-tema=sade] .pd .hd button{flex:none;width:44px;padding:0;background:none;color:var(--text2)}[data-tema=sade] .pd .hd .sw{width:88px;margin-left:8px;background:var(--control);color:var(--text)}[data-tema=sade] .pd .hd .sw.on{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] .pd .ps{gap:0 16px}[data-tema=sade] .pd .ex{gap:8px;padding:8px 0 0;margin:8px 0 0;border-top:1px solid var(--border)}[data-tema=sade] .pd .ex select{flex:1 1 96px}[data-tema=sade] .pd .ex i{font-style:normal}
 
 [data-tema=sade] #chain{gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,344px),1fr))}[data-tema=sade] #chain .pd{margin:0}[data-tema=sade] #chain .pd .nm{font:var(--headline)}
@@ -134,7 +134,7 @@
 /* ---------- play ---------- */
 [data-tema=sade] #loopBox{gap:16px;padding:0;background:none;border:0}[data-tema=sade] .seg{gap:8px}[data-tema=sade] #loopSrc{gap:8px;padding:0;background:none}
 [data-tema=sade] .chords{gap:8px;margin:0}[data-tema=sade] #soChords .lc button{border-radius:var(--r)}
-[data-tema=sade] #t-solo #loopBox:not(.led) .lc button{min-height:88px}[data-tema=sade] .lc button span{font:var(--headline);color:inherit}[data-tema=sade] .lc.sel{border-color:transparent;background:none}[data-tema=sade] .lc.sel button{background:var(--accent);color:var(--onaccent)}[data-tema=sade] #loopSrc button{font:var(--caption);color:inherit}[data-tema=sade] #loopSrc button.sel{color:var(--onaccent)}
+[data-tema=sade] #t-solo #loopBox:not(.led) .lc button{min-height:88px}[data-tema=sade] .lc button span{font:var(--headline);color:inherit}[data-tema=sade] .lc.sel{border-color:transparent;background:none}[data-tema=sade] .lc.sel button{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}[data-tema=sade] #loopSrc button{font:var(--caption);color:inherit}[data-tema=sade] #loopSrc button.sel{color:#fff}
 [data-tema=sade] .padgrid{gap:8px;margin:0}[data-tema=sade] .pad{min-height:88px;padding:8px}
 [data-tema=sade] .grid4{gap:8px;margin:16px 0}[data-tema=sade] .arpgo{gap:8px}[data-tema=sade] .rise{color:var(--text)}
 [data-tema=sade] .strip{border:0;border-radius:var(--r);background:var(--raised)}
@@ -145,15 +145,15 @@
 
 /* ---------- settings, lists ---------- */
 [data-tema=sade] .gmap b,[data-tema=sade] #t-hands [data-gc] b{color:var(--text2);font-weight:400}
-[data-tema=sade] .krcard{display:flex;flex-direction:column;align-items:stretch;padding:16px}[data-tema=sade] .krcard>*{width:100%;margin-left:0;margin-right:0}[data-tema=sade] .krcard>.kradd{order:2;margin-top:16px}[data-tema=sade] .krcard>.fillbox{order:3;padding:0;background:none}[data-tema=sade] .krcard>.orinfo{order:0}[data-tema=sade] #krPlay{background:var(--control);color:var(--text)}
+[data-tema=sade] .krcard{display:flex;flex-direction:column;align-items:stretch;padding:16px}[data-tema=sade] .krcard>*{width:100%;margin-left:0;margin-right:0}[data-tema=sade] .krcard>.kradd{order:2;margin-top:16px}[data-tema=sade] .krcard>.fillbox{order:3;padding:0;background:none}[data-tema=sade] .krcard>.orinfo{order:0}[data-tema=sade] #krPlay{background:var(--control);color:var(--text);box-shadow:var(--edge)}
 [data-tema=sade] .io{background:var(--control);color:var(--text)}
 
 [data-tema=sade] .songs{border:0;border-radius:var(--r);background:none}[data-tema=sade] .songs .slr{border-bottom:1px solid var(--line)}
 [data-tema=sade] .songs :is(button,.slm){background:none;border-radius:0}[data-tema=sade] :is(.dbody,.dw) .songs button:not(.go,.on,.sel){background:none}[data-tema=sade] .songs .slm{padding:8px 0;min-height:48px;gap:16px}
 [data-tema=sade] .songs .cur{background:none}[data-tema=sade] .songs .cur b{color:var(--accent)}[data-tema=sade] .songs .slm b{font-weight:400}[data-tema=sade] .songs .cur .slm b{font-weight:600}
 [data-tema=sade] .songs button[aria-pressed=true]{color:var(--accent)}[data-tema=sade] :is(#setDlg,#krStage){background:var(--surface)}
-[data-tema=sade] .temas{gap:16px}[data-tema=sade] .temas button{padding:16px;gap:8px;border-radius:var(--rc);background:var(--raised);box-shadow:none}[data-tema=sade] .temas button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);background:var(--raised)}
-.tmp.sd{background:#111214}.tmp.sd b{font:600 24px/1 'IBM Plex Sans',sans-serif;color:#f4f5f6}.tmp.sd em{font-family:'IBM Plex Sans',sans-serif;color:#ff8a3d}.tmp.sd i{background:#ff8a3d;border-radius:8px}.tmp.sd p{border:0;margin:auto 24px 12px;padding:6px;gap:6px;border-radius:16px;background:#2a2d32}.tmp.sd p u,.tmp.sd p u:nth-child(n){flex:1;height:18px;border-radius:9px;background:#4a4f57}.tmp.sd p u:nth-child(2){background:#ff8a3d}
+[data-tema=sade] .temas{gap:16px}[data-tema=sade] .temas button{padding:16px;gap:8px;border-radius:var(--rc);background:var(--raised);box-shadow:none}[data-tema=sade] .temas button[aria-pressed=true]{box-shadow:inset 0 0 0 2px rgb(var(--g));background:var(--raised)}
+.tmp.sd{background:#111214}.tmp.sd b{font:600 24px/1 'IBM Plex Sans',sans-serif;color:#f4f5f6}.tmp.sd em{font-family:'IBM Plex Sans',sans-serif;color:#ff8a3d}.tmp.sd i{background:#ece22e;border-radius:8px}.tmp.sd p{border:0;margin:auto 24px 12px;padding:6px;gap:6px;border-radius:16px;background:#2a2d32}.tmp.sd p u,.tmp.sd p u:nth-child(n){flex:1;height:18px;border-radius:9px;background:#4a4f57}.tmp.sd p u:nth-child(2){background:#7c6cff}
 
 [data-tema=sade] p{margin:8px 0}[data-tema=sade] :is(#perfModeS,#perfModeS+.btn){margin:8px 0!important}[data-tema=sade] .lc.sel button small{color:inherit}[data-tema=sade] #stChordPanel #cdX{font-size:16px}[data-tema=sade] #sdAiL{display:inline-flex;align-items:center;min-height:48px}[data-tema=sade] #recGo i{box-shadow:none}
 [data-tema=sade] .chp{background:none}
@@ -165,18 +165,18 @@
 [data-tema=sade] .hsteps li{border:0;border-radius:var(--r);background:var(--surface)}[data-tema=sade] .hpic{background:var(--surface)}
 [data-tema=sade] .hpic .b,[data-tema=sade] .hpic span{border-radius:8px}
 [data-tema=sade] .gpick.sel,[data-tema=sade] .gdlg button.on,[data-tema=sade] .gdlg button.sel,[data-tema=sade] .gdlg .hc.on{background:var(--control);color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}[data-tema=sade] .gdlg button:is(.on,.sel) :is(b,span,small){color:var(--text)}
-[data-tema=sade] #sdPlay{background:var(--control);color:var(--text)}
+[data-tema=sade] #sdPlay{background:var(--control);color:var(--text);box-shadow:var(--edge)}
 /* drawings: one accent, the rest in greys */
 [data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [fill="#fbe955"]{fill:var(--accent)}[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [stroke="#fbe955"]{stroke:var(--accent)}
 [data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [fill="#ff6b6b"]{fill:var(--text2)}[data-tema=sade] :is(#tcSvg,#cdSvg,#stFlow) [stroke="#9ff"]{stroke:var(--text2)}
 
 /* ---------- until the app was started, "Başlat" is the one primary button of its screen ---------- */
 [data-tema=sade] .start{background:var(--surface)}[data-tema=sade] body.nocam .start{padding:0 16px 16px}
-[data-tema=sade] body.nocam:not(.running) :is(#t-solo,#t-drums,#t-looper) button.go{background:var(--control);color:var(--text)}
+[data-tema=sade] body.nocam:not(.running) :is(#t-solo,#t-drums,#t-looper) button.go{background:var(--control);color:var(--text);box-shadow:var(--edge)}
 
 /* ---------- stage ---------- */
 [data-tema=sade] .stbar{gap:8px 16px;padding:16px;background:var(--surface)}
-[data-tema=sade] .stx{gap:8px}[data-tema=sade] .stx button{background:var(--control)}[data-tema=sade] .stx #stPlay{background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] .stx{gap:8px}[data-tema=sade] .stx button{background:var(--control)}[data-tema=sade] .stx #stPlay{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] #stFold{border-radius:0 0 16px 16px;min-height:44px;padding:0 16px}
 [data-tema=sade] #liveStage :is(.sttabs,.stpane,#stFlow,#stArp,#stSolo){width:min(calc(100% - 32px),720px);margin:0 auto 16px;border-radius:var(--rs)}
 [data-tema=sade] #liveStage .sttabs{flex:none;padding:8px}
@@ -210,5 +210,30 @@
 /* song rows: the lit row reaches 8px past its words, the playhead stands in that margin */
 [data-tema=sade] .chart .chrow.g{padding-inline:8px;border-radius:var(--r)}[data-tema=sade] .chart .chrow.g.on{background:var(--raised)}[data-tema=sade] .chart .chrow.g.on .gl{background-color:transparent!important}
 [data-tema=sade] #chCur{margin-left:-6px}[data-tema=sade] .chart .chsec{padding-inline:8px}
-[data-tema=sade] body:is(.running,:not(.nocam)) #lpStep{background:var(--accent);color:var(--onaccent)}
+[data-tema=sade] body:is(.running,:not(.nocam)) #lpStep{background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
 [data-tema=sade] .chart .chsec{height:auto;line-height:1.2;padding-block:8px 0;margin-bottom:0}
+
+/* ---------- glass buttons (v117): smoked glass with a light inside, colours taken from the video the player sent.
+   --g the light of a button · --lit full light (play, chosen) · --soft a small light at the left edge · --rim / --edge the rim. Behind the words the light is dimmed, so white text keeps 4.5:1. ---------- */
+[data-tema=sade] :is(button,.btn){--g:124 108 255;--d:.56;--edge:inset 0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff2e;
+ --lit:radial-gradient(28px 130% at 0 85%,rgb(var(--g)/.95),rgb(var(--g)/0)),radial-gradient(75% 170% at 72% 20%,rgb(var(--g)/var(--d)),rgb(var(--g)/.1) 100%),#22252b;
+ --soft:radial-gradient(40px 120% at 0 90%,rgb(var(--g)/.6),rgb(var(--g)/0)),radial-gradient(70% 150% at 20% 100%,rgb(var(--g)/.2),rgb(var(--g)/0)),#2a2d32;
+ --rim:inset 0 0 0 1px rgb(var(--g)/.5),inset 0 1px 0 #ffffff59,inset 0 -1px 0 rgb(var(--g))}
+/* yellow: start, play */
+[data-tema=sade] :is(.go,.big,#stPlay,#btnStart){--g:236 226 46;--ont:#17160a;
+ --lit:radial-gradient(44px 110% at 0 0,#3b3a22,#3b3a2200),radial-gradient(60px 90% at 100% 100%,#fffbe0cc,#fffbe000),linear-gradient(rgb(var(--g)),rgb(var(--g)))}
+/* green: add, save, switched on */
+[data-tema=sade] :is(#chSave,#loopSave,#krYtSave,#sdSave,.lsv,[data-p=save],#chCUp,#arpUp,#bkAdd,#bkDrumAdd,#midiAdd,#setPlus,#chFetch,#arrDone,.sw.on,#btnBypass.on,.board button.on){--g:94 216 148;--d:.42}
+/* blue: fetched from the internet, opens the stage */
+[data-tema=sade] :is(#krFind,#krFind2,#sdGet,#chStage,#apGo,#stImp){--g:64 184 220;--d:.44}
+/* pink: the AI · red: delete, recording, muted */
+[data-tema=sade] :is(#sdAi,#sdKeyBox .go){--g:236 74 140;--ont:#fff;--lit:radial-gradient(28px 130% at 0 85%,rgb(var(--g)/.95),rgb(var(--g)/0)),radial-gradient(75% 170% at 72% 20%,rgb(var(--g)/.56),rgb(var(--g)/.1) 100%),#22252b}
+[data-tema=sade] :is(#chDel,#chEdDel,#loopDel,#lpClear,#bkClear,#recDel,#setDel,#krEClr,#sdAiDel,#sdDel,#sdCut,.warn,#lpStep,#btnMute,#btnRec){--g:255 82 98}
+[data-tema=sade] :is(#sdAi,#chSave,#krYtSave,.lsv,[data-p=save],#chCUp,#arpUp,#bkAdd,#bkDrumAdd,#midiAdd,#setPlus,#chFetch,#krFind,#krFind2,#sdGet,.playrow #chStage,#apGo,#stImp,#chDel,#chEdDel,#loopDel,#lpClear,#bkClear,#recDel,#setDel,#krEClr,#sdAiDel,#sdDel,#sdCut):not(:disabled,.round,[aria-pressed=true]){background:var(--soft)!important;color:#fff;box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff2e,inset 0 -1px 0 rgb(var(--g)/.7)}
+[data-tema=sade] :is(.warn,.gbtn.warn):not(:disabled){background:var(--lit);color:var(--ont,#fff);box-shadow:var(--rim)}
+/* bare buttons stand in glass already, or are words and rows */
+[data-tema=sade] :is(.subnav button,.tabs button:not(.sel),.dtab:not([aria-expanded=true],[data-up="1"]),.moremenu .round,.pd .hd button:not(.sw),.songs button,.star,#chHead,.chp){box-shadow:none}
+[data-tema=sade] body:not(.glass) :is(.mutebar .mute:not([aria-pressed=true]),.topbtns>.round:not(.on)){box-shadow:none}[data-tema=sade] body:not(.glass) .mutebar .camb:not(.off){box-shadow:var(--rim)}
+/* little room beside the words: the light stays at the rim */
+[data-tema=sade] .tabs button{--lit:radial-gradient(14px 120% at 0 85%,rgb(var(--g)/.9),rgb(var(--g)/0)),radial-gradient(75% 170% at 72% 20%,rgb(var(--g)/.5),rgb(var(--g)/.1) 100%),#22252b}
+[data-tema=sade] .presets button[data-p=save] small{color:#fff}
