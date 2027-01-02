@@ -3,7 +3,7 @@ self.FILES = {
  "index.html": "1779367d08c1a81c",
  "style.css": "2febfb536ab70cb4",
  "olcu.css": "2a4660b9081dcae9",
- "sade.css": "4102a6018c01f482",
+ "sade.css": "d7d7a52afedf7bca",
  "manifest.json": "8541eb5a242018ed",
  "icon-192.png": "876d3f6b39a7afe0",
  "icon-512.png": "b9c4fb16f9beb488",
@@ -66,7 +66,7 @@ self.FILES = {
  "js/tones.js": "824549ad5952afe0",
  "js/triads.js": "16b7c7c93cf73861",
  "js/tuner.js": "5cc21656554869e5",
- "js/version.js": "c4a96c3a10a42948",
+ "js/version.js": "af4a41ba0051475d",
  "js/worklets.js": "a484b2d008261bc0",
  "js/yayli.js": "600e0e8eb920ddaf"
 };
